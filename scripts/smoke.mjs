@@ -26,7 +26,13 @@ for (const [method, path, expected] of checks) {
 }
 
 const spec = await fetch(`${base}/openapi.json`).then((r) => r.json()).catch(() => null);
-const requiredPaths = ['/health', '/auth/miniapp', '/api/incentives/current', '/api/incentives/import'];
+const requiredPaths = [
+  '/health',
+  '/auth/miniapp',
+  '/api/incentives/current',
+  '/api/incentives/import',
+  '/api/feedback/reply-routes',
+];
 for (const path of requiredPaths) {
   const ok = Boolean(spec?.paths?.[path]);
   console.log(`${ok ? 'PASS' : 'FAIL'} OpenAPI path ${path}`);

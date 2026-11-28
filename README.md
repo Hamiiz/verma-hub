@@ -23,6 +23,8 @@ src/domain/
 src/api/                Express REST API, OpenAPI at /docs and /openapi.json
 src/bot/                single Telegraf bot: menu, domain commands, durable wizards
 src/jobs/               outbox delivery, deadline sweep, state pruning
+src/web/                React Mini App: Telegram auth, Home hub, admin console
+src/uitokens/           design kit source (style only, no copied assets or copy)
 prisma/                 schema and migrations
 tests/                  rule-parity, anonymity and platform tests
 scripts/                original-repo checksums, smoke checks
@@ -66,6 +68,15 @@ npm run dev:jobs
 - Health: `GET /health` (DB-backed)
 - Bot: long-polling when `TELEGRAM_WEBHOOK_URL` is empty; otherwise a secret-validated webhook at `/telegram/webhook`
 
+### Mini App
+
+- Telegram `initData` is the only auth flow. The app calls `POST /auth/miniapp`; there is no password form.
+- JWT scopes gate the admin tabs. Feedback replies use sealed one-shot routes and never expose sender identity.
+- React/Vite source lives in `src/web`. Tokens are generated from `src/uitokens/tokens.json`; the design kit supplies style only.
+- `npm run dev:web` serves the app at `http://localhost:5173/app/` and proxies API, auth, internal and health requests to port 3000.
+- `npm run build` emits the static app to `dist/web`. The same Express service serves it at `/app`; there is no separate Mini App deployment.
+- `npm run tokens:generate` regenerates CSS variables. `npm run check:contrast` verifies both Telegram themes.
+
 With Docker instead:
 
 ```bash
@@ -78,8 +89,9 @@ docker compose up --build
 npm run build          # TypeScript build
 npm test               # rule-parity, anonymity and platform tests
 npm run verify:originals  # proves the live original repos remain byte-identical
+npm run check:contrast # verifies dark and light token contrast
 npm run audit:links    # fails if a Telegram ID has >1 nameId or vice versa
-npm run smoke          # requires a running API in API_BASE_URL
+npm run smoke          # requires a running API in API_BASE_URL; checks /app/
 ```
 
 ## Migration and cutover
