@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { signIn, type Session } from '../lib/api';
+import { COPY } from '../lib/copy';
 import { setupTelegram } from '../lib/telegram';
 
 export type SessionState =
@@ -21,7 +22,7 @@ export function useSession() {
 
     const webApp = setupTelegram();
     if (!webApp?.initData) {
-      setState({ status: 'error', session: null, error: 'Open Verma Hub in Telegram.' });
+      setState({ status: 'error', session: null, error: COPY.telegramRequired });
       return () => {
         active = false;
       };

@@ -1,3 +1,5 @@
+import { COPY } from './copy';
+
 export interface TelegramUser {
   id: number;
   first_name: string;
@@ -85,6 +87,6 @@ export function haptic(style: 'light' | 'success' | 'error' = 'light'): void {
 
 export function requireInitData(): string {
   const initData = telegramWebApp()?.initData;
-  if (!initData) throw new Error('Open Verma Hub in Telegram.');
+  if (!initData) throw new Error(COPY.telegramRequired);
   return initData;
 }

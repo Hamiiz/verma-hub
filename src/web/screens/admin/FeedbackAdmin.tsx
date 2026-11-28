@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Card, DataTable, Field, Input, Select, Textarea, Toast } from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api } from '../../lib/api';
+import { COPY } from '../../lib/copy';
 
 interface FeedbackStats {
   totalUsers: number;
@@ -47,7 +48,7 @@ export function FeedbackAdmin() {
       setRoutes(nextRoutes.routes);
       setLoadError('');
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "That didn't work.");
+      setLoadError(error instanceof Error ? error.message : COPY.error);
     }
   }, []);
 

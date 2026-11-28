@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { AppShell, Card, ErrorState, Skeleton } from './components';
 import { useSession } from './hooks/useSession';
+import { COPY } from './lib/copy';
 import { isAdmin } from './lib/session';
 import { AdminConsole } from './screens/AdminConsole';
 import { HomeScreen } from './screens/HomeScreen';
@@ -15,7 +16,7 @@ export function App() {
     return (
       <AppShell
         eyebrow="Department hub"
-        subtitle="Checking your Telegram session."
+        subtitle={COPY.checkingSession}
         title="Verma Hub"
       >
         <Card compact className="vh-stack">
@@ -30,7 +31,7 @@ export function App() {
     return (
       <AppShell
         eyebrow="Department hub"
-        subtitle="Telegram handles auth through telegram_id."
+        subtitle={COPY.auth}
         title="Telegram Access"
       >
         <ErrorState body={error} onRetry={retry} title="Open In Telegram" />

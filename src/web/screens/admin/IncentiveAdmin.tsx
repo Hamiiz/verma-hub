@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Card, DataTable, Field, Input, Select, Textarea, Toast } from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api } from '../../lib/api';
+import { COPY } from '../../lib/copy';
 import { fileToBase64 } from '../../lib/download';
 
 interface EmployeeLink {
@@ -85,7 +86,7 @@ export function IncentiveAdmin() {
       setIncentiveMonth((current) => current || latest.month);
       setLoadError('');
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "That didn't work.");
+      setLoadError(error instanceof Error ? error.message : COPY.error);
     }
   }, []);
 

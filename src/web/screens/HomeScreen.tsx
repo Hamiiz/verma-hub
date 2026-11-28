@@ -1,6 +1,7 @@
 import { AppShell, Badge, Card, CardButton, Rail } from '../components';
 import type { Session } from '../lib/api';
 import { haptic } from '../lib/telegram';
+import { COPY } from '../lib/copy';
 import { isAdmin, scopeLabel } from '../lib/session';
 
 interface HomeScreenProps {
@@ -35,7 +36,7 @@ export function HomeScreen({ session, onAdmin }: HomeScreenProps) {
       eyebrow="Department hub"
       scopeLabel={scopeLabel(session)}
       subtitle="One place for feedback, overtime and incentives."
-      title="Department Hub"
+      title={COPY.departmentHub}
     >
       <Rail items={['Feedback', 'Overtime', 'Incentives', 'Telegram Auth']} />
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AppShell, Button, Tabs } from '../components';
 import type { Session } from '../lib/api';
+import { COPY } from '../lib/copy';
 import { canManage, scopeLabel, SCOPES } from '../lib/session';
 import { FeedbackAdmin } from './admin/FeedbackAdmin';
 import { IncentiveAdmin } from './admin/IncentiveAdmin';
@@ -38,7 +39,7 @@ export function AdminConsole({ session, onHome }: AdminConsoleProps) {
       scopeLabel={scopeLabel(session)}
       showBack
       subtitle="Manage the three department services and platform roles."
-      title="Admin Console"
+      title={COPY.adminConsole}
     >
       <Tabs
         items={available.map((item) => ({ id: item.id, label: item.label }))}

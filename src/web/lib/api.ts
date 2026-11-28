@@ -1,3 +1,5 @@
+import { COPY } from './copy';
+
 export interface Session {
   token: string;
   scopes: string[];
@@ -40,14 +42,14 @@ export async function signIn(value: string): Promise<Session> {
 }
 
 export async function refreshSession(): Promise<Session> {
-  if (!initData) throw new ApiError(401, 'NO_INIT_DATA', 'Open Verma Hub in Telegram.');
+  if (!initData) throw new ApiError(401, 'NO_INIT_DATA', COPY.telegramRequired);
   const response = await fetch('/auth/miniapp', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ initData }),
   });
   if (!response.ok) {
-    throw new ApiError(response.status, 'AUTH_FAILED', 'Telegram verification failed.');
+    throw new ApiError(response.status, 'AUTH_FAILED', COPY.authFailed);
   }
   const body = (await response.json()) as TokenResponse;
   session = {
@@ -77,7 +79,7 @@ async function authorizedFetch(path: string, init: RequestInit = {}, allowRetry 
   }
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
-    throw new ApiError(response.status, body.code ?? 'REQUEST_FAILED', body.message ?? 'The request failed.');
+    throw new ApiError(response.status, body.code ?? 'REQUEST_FAILED', body.message ?? COPY.requestFailed);
   }
   return response;
 }

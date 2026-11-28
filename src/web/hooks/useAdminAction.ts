@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ApiError } from '../lib/api';
+import { COPY } from '../lib/copy';
 
 export interface AdminActionState {
   busy: boolean;
@@ -22,7 +23,7 @@ export function useAdminAction() {
         setState({ busy: false, message: successMessage, error: '' });
         return true;
       } catch (error) {
-        const message = error instanceof ApiError || error instanceof Error ? error.message : "That didn't work.";
+        const message = error instanceof ApiError || error instanceof Error ? error.message : COPY.error;
         setState({ busy: false, message: '', error: message });
         return false;
       }

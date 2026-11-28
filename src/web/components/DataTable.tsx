@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { COPY } from '../lib/copy';
 import { EmptyState } from './States';
 
 export interface DataColumn<T> {
@@ -14,7 +15,7 @@ export interface DataTableProps<T> {
   emptyTitle?: string;
 }
 
-export function DataTable<T>({ columns, rows, getRowKey, emptyTitle = 'Nothing here yet' }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, getRowKey, emptyTitle = COPY.empty }: DataTableProps<T>) {
   if (rows.length === 0) return <EmptyState title={emptyTitle} />;
 
   return (

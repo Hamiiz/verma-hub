@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Badge } from './Badge';
+import { COPY } from '../lib/copy';
 import { telegramWebApp } from '../lib/telegram';
 
 export interface AppShellProps {
@@ -60,7 +61,7 @@ export function AppShell({
         </div>
         {children}
       </main>
-      <footer className="vh-footer">Telegram handles auth through telegram_id.</footer>
+      <footer className="vh-footer">{COPY.auth}</footer>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { COPY } from '../lib/copy';
 import { Button } from './Button';
 
 export interface EmptyStateProps {
@@ -23,14 +24,14 @@ export interface ErrorStateProps {
   onRetry?: () => void;
 }
 
-export function ErrorState({ title = "That didn't work", body, onRetry }: ErrorStateProps) {
+export function ErrorState({ title = COPY.error, body, onRetry }: ErrorStateProps) {
   return (
     <div className="vh-state">
       <div className="vh-state__title">{title}</div>
       {body ? <div className="vh-state__body">{body}</div> : null}
       {onRetry ? (
         <Button onClick={onRetry} variant="outline">
-          Try Again
+          {COPY.retry}
         </Button>
       ) : null}
     </div>

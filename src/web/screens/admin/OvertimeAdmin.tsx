@@ -13,6 +13,7 @@ import {
 } from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, apiText } from '../../lib/api';
+import { COPY } from '../../lib/copy';
 import { downloadText } from '../../lib/download';
 
 interface OvertimeEvent {
@@ -104,7 +105,7 @@ export function OvertimeAdmin() {
       }
       setLoadError('');
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "That didn't work.");
+      setLoadError(error instanceof Error ? error.message : COPY.error);
     }
   }, [selectedId]);
 
