@@ -20,6 +20,8 @@
     "smoke": "node scripts/smoke.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "tokens:generate": "node scripts/generate-design-tokens.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
     "verify:originals": "node scripts/verify-originals.mjs",
     "checksums:originals": "node scripts/generate-original-checksums.mjs"
   },
