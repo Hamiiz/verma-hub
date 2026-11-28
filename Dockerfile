@@ -1,0 +1,34 @@
+FROM node:22-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci
+COPY prisma ./prisma
+RUN npx prisma generate
+
+FROM deps AS build
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+FROM node:22-alpine AS runtime-base
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=deps /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=build /app/dist ./dist
+COPY prisma ./prisma
+USER node
+EXPOSE 3000
+
+# One-off migration job: docker build --target migrate
+FROM runtime-base AS migrate
+USER root
+CMD ["npx", "prisma", "migrate", "deploy"]
+
+# Default image. SERVICE=api|bot|jobs is set by the platform/compose.
+FROM runtime-base AS app
+ENV SERVICE=api
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["sh", "-c", "node dist/${SERVICE}/server.js"]

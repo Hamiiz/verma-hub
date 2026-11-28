@@ -1,0 +1,291 @@
+import type { Context, Telegraf } from 'telegraf';
+import { api, ApiError, getScopes, type ApiContext } from './apiClient';
+import { setWizard, takeWizard, peekWizard } from './wizards';
+import { logger } from '../infra/logger';
+import { feedbackKeyboard } from './views';
+
+export interface FeedbackWizardPayload {
+  stage?: 'anonymous' | 'category' | 'compose';
+  anonymous?: boolean;
+  categoryId?: number;
+}
+
+function identity(ctx: Context) {
+  const from = ctx.from!;
+  return {
+    telegramId: String(from.id),
+    username: from.username,
+    firstName: from.first_name,
+    lastName: from.last_name,
+    chatId: String(ctx.chat?.id ?? from.id),
+  };
+}
+
+async function isFeedbackAdmin(ctx: Context): Promise<boolean> {
+  const c = identity(ctx);
+  try {
+    const scopes = await getScopes(c.telegramId, c);
+    return scopes.includes('feedback.admin') || scopes.includes('platform_admin');
+  } catch {
+    return false;
+  }
+}
+
+/** `/feedback` — per-submission anonymity, never a sticky user setting. */
+export async function startFeedback(ctx: Context): Promise<void> {
+  const c = identity(ctx);
+  const profile = await api<{ isAnonymousDefault: boolean; isBanned: boolean }>(
+    c.telegramId,
+    '/api/feedback/profile',
+    {},
+    c,
+  ).catch(() => ({ isAnonymousDefault: false, isBanned: false }));
+  if (profile.isBanned) return void ctx.reply('⛔ You are not allowed to submit feedback.');
+
+  await api(c.telegramId, '/api/feedback/identity', { method: 'POST', body: {} }, c).catch(() => {});
+  await setWizard(c.telegramId, 'feedback', { stage: 'anonymous' });
+  await ctx.reply(
+    '💬 *Submit Feedback*\n\n' +
+      'Your message goes to the administrators. Choose how it should appear for this submission:\n\n' +
+      '• *Named* — admins can see who sent it and reply directly.\n' +
+      '• *Anonymous* — admins see only a random code; replies still reach you.\n\n' +
+      'This choice applies only to this submission.',
+    {
+      parse_mode: 'Markdown',
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '🙋 Named', callback_data: 'fb:anon:no' },
+            { text: '🕶️ Anonymous', callback_data: 'fb:anon:yes' },
+          ],
+        ],
+      },
+    },
+  );
+}
+
+export function registerFeedbackCommands(bot: Telegraf): void {
+  bot.command('feedback', (ctx) => void startFeedback(ctx));
+  bot.action(/^fb:anon:(yes|no)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    const c = identity(ctx);
+    const anonymous = ctx.match?.[1] === 'yes';
+    await setWizard(c.telegramId, 'feedback', { stage: 'category', anonymous });
+    const categories = await api<{ categories: Array<{ id: number; name: string }> }>(
+      c.telegramId,
+      '/api/feedback/categories',
+      {},
+      c,
+    ).catch(() => ({ categories: [] as Array<{ id: number; name: string }> }));
+    const buttons = categories.categories.map((cat) => [
+      { text: cat.name, callback_data: `fb:cat:${cat.id}` },
+    ]);
+    buttons.push([{ text: '➡️ General / Skip', callback_data: 'fb:cat:0' }]);
+    await ctx.reply('📂 Choose a category (or skip):', {
+      reply_markup: { inline_keyboard: buttons },
+    });
+  });
+
+  bot.action(/^fb:cat:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    const c = identity(ctx);
+    const categoryId = Number(ctx.match?.[1] ?? 0) || undefined;
+    await setWizard(c.telegramId, 'feedback', {
+      stage: 'compose',
+      anonymous: (await peekWizard<{ anonymous?: boolean }>(c.telegramId))?.anonymous,
+      categoryId,
+    });
+    await ctx.reply('✍️ Send your feedback as text or media (photo/video/voice/file). Use /cancel to stop.');
+  });
+
+  bot.command('myanon', async (ctx) => {
+    const c = identity(ctx);
+    const profile = await api<{ isAnonymousDefault: boolean }>(c.telegramId, '/api/feedback/profile', {}, c);
+    const next = await api<{ isAnonymous: boolean }>(
+      c.telegramId,
+      '/api/feedback/anonymous-default',
+      { method: 'POST' },
+      c,
+    );
+    await ctx.reply(
+      `🕶️ Default anonymity is now *${next.isAnonymous ? 'ON' : 'OFF'}*. ` +
+        'You can still choose per submission with /feedback.',
+      { parse_mode: 'Markdown' },
+    );
+    void profile;
+  });
+
+  bot.command('ban', async (ctx) => {
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    const id = ctx.match?.toString().trim();
+    if (!id) return void ctx.reply('Usage: /ban <telegram_id> [reason]');
+    const [telegramId, ...reason] = id.split(/\s+/);
+    await api(cOr(ctx), '/api/feedback/ban', {
+      method: 'POST',
+      body: { telegramId, reason: reason.join(' ') || undefined },
+    }, identity(ctx));
+    await ctx.reply(`🚫 Banned ${telegramId}.`);
+  });
+
+  bot.command('unban', async (ctx) => {
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    const id = ctx.match?.toString().trim();
+    if (!id) return void ctx.reply('Usage: /unban <telegram_id>');
+    await api(cOr(ctx), '/api/feedback/unban', { method: 'POST', body: { telegramId: id } }, identity(ctx));
+    await ctx.reply(`✅ Unbanned ${id}.`);
+  });
+
+  bot.command('fbstats', async (ctx) => {
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    const c = identity(ctx);
+    const stats = await api<{ totalUsers: number; bannedUsers: number; categories: string[] }>(
+      c.telegramId,
+      '/api/feedback/stats',
+      {},
+      c,
+    );
+    await ctx.reply(
+      `📊 *Feedback Stats*\n\nUsers: ${stats.totalUsers}\nBanned: ${stats.bannedUsers}\nCategories: ${stats.categories.join(', ') || 'none'}`,
+      { parse_mode: 'Markdown' },
+    );
+  });
+
+  bot.action('menu:feedback', async (ctx) => {
+    await ctx.answerCbQuery();
+    await ctx.reply('💬 Feedback', feedbackKeyboard());
+  });
+
+  bot.action('fb:start', async (ctx) => {
+    await ctx.answerCbQuery();
+    await startFeedback(ctx);
+  });
+
+  bot.action('fb:myanon', async (ctx) => {
+    await ctx.answerCbQuery();
+    const c = identity(ctx);
+    const result = await api<{ isAnonymous: boolean }>(
+      c.telegramId,
+      '/api/feedback/anonymous-default',
+      { method: 'POST' },
+      c,
+    );
+    await ctx.reply(`🕶️ Default anonymity is now *${result.isAnonymous ? 'ON' : 'OFF'}*.`, {
+      parse_mode: 'Markdown',
+    });
+  });
+
+  bot.command('cancel', async (ctx) => {
+    const c = identity(ctx);
+    await takeWizard(c.telegramId);
+    await ctx.reply('❌ Cancelled.');
+  });
+}
+
+function cOr(ctx: Context): string {
+  return String(ctx.from?.id ?? '0');
+}
+
+const MEDIA_TYPES: Record<string, 'PHOTO' | 'VIDEO' | 'VOICE' | 'AUDIO' | 'DOCUMENT' | 'STICKER' | 'VIDEO_NOTE'> = {
+  photo: 'PHOTO',
+  video: 'VIDEO',
+  voice: 'VOICE',
+  audio: 'AUDIO',
+  document: 'DOCUMENT',
+  sticker: 'STICKER',
+  video_note: 'VIDEO_NOTE',
+};
+
+/** Handle inbound feedback text while a feedback wizard is active. */
+export async function handleFeedbackText(ctx: Context, anonymous: boolean, categoryId?: number): Promise<boolean> {
+  const text = ctx.message && 'text' in ctx.message ? ctx.message.text : undefined;
+  if (!text) return false;
+  if (text.startsWith('/')) return false;
+  const c = identity(ctx);
+  await submitFeedback(ctx, c, { content: text, anonymous, categoryId });
+  return true;
+}
+
+/** Handle inbound feedback media while a feedback wizard is active. */
+export async function handleFeedbackMedia(ctx: Context, anonymous: boolean, categoryId?: number): Promise<boolean> {
+  const message = ctx.message;
+  if (!message) return false;
+  const kind = Object.keys(MEDIA_TYPES).find(
+    (key) => key in message && (message as unknown as Record<string, unknown>)[key],
+  );
+  if (!kind) return false;
+  const media = (message as unknown as Record<string, unknown>)[kind];
+  const fileId =
+    typeof media === 'object' && media !== null && 'file_id' in media
+      ? String((media as { file_id: string }).file_id)
+      : undefined;
+  if (!fileId) return false;
+  const caption = 'caption' in message ? String((message as { caption?: string }).caption ?? '') : '';
+  const c = identity(ctx);
+  await submitFeedback(ctx, c, {
+    content: caption || undefined,
+    mediaType: MEDIA_TYPES[kind],
+    mediaFileId: fileId,
+    anonymous,
+    categoryId,
+  });
+  return true;
+}
+
+async function submitFeedback(
+  ctx: Context,
+  c: ApiContext & { telegramId: string },
+  body: {
+    content?: string;
+    mediaType?: 'PHOTO' | 'VIDEO' | 'VOICE' | 'AUDIO' | 'DOCUMENT' | 'STICKER' | 'VIDEO_NOTE';
+    mediaFileId?: string;
+    anonymous: boolean;
+    categoryId?: number;
+  },
+) {
+  try {
+    const result = await api<{ alias: string; anonymous: boolean; categoryName: string }>(
+      c.telegramId,
+      '/api/feedback/submit',
+      { method: 'POST', body },
+      c,
+    );
+    await takeWizard(c.telegramId);
+    await ctx.reply(
+      `✅ Feedback received (${result.categoryName}).\n\n` +
+        (result.anonymous
+          ? `Your submission is anonymous. Reference code: \`${result.alias}\``
+          : 'The admins can reply to you directly.'),
+      { parse_mode: 'Markdown' },
+    );
+  } catch (error) {
+    const message = error instanceof ApiError ? error.message : 'Could not submit feedback.';
+    await ctx.reply(`❌ ${message}`);
+    logger.warn({ err: error }, 'Feedback submission failed');
+  }
+}
+
+/**
+ * Admin replies to a notification message. The bot looks up the sealed route
+ * by the replied-to message id; the one-shot token prevents relinking.
+ */
+export async function handleAdminReply(ctx: Context): Promise<boolean> {
+  const message = ctx.message;
+  if (!message || !('text' in message) || !message.text || message.text.startsWith('/')) return false;
+  if (!('reply_to_message' in message) || !message.reply_to_message) return false;
+  const replyTo = message.reply_to_message;
+  if (replyTo.from?.is_bot !== true) return false;
+
+  const c = identity(ctx);
+  try {
+    const result = await api<{ ok: boolean }>(
+      c.telegramId,
+      '/api/feedback/reply',
+      { method: 'POST', body: { messageId: replyTo.message_id, text: message.text } },
+      c,
+    );
+    if (result.ok) await ctx.reply('✅ Your reply has been delivered.');
+    return result.ok;
+  } catch {
+    return false;
+  }
+}

@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: verma
+      POSTGRES_PASSWORD: verma
+      POSTGRES_DB: verma_hub
+    ports:
+      - "5432:5432"
+    volumes:
+      - verma-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verma -d verma_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://verma:verma@postgres:5432/verma_hub
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      target: app
+    env_file: .env
+    environment:
+      SERVICE: api
+      DATABASE_URL: postgresql://verma:verma@postgres:5432/verma_hub
+      API_BASE_URL: http://api:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  bot:
+    build:
+      context: .
+      target: app
+    env_file: .env
+    environment:
+      SERVICE: bot
+      DATABASE_URL: postgresql://verma:verma@postgres:5432/verma_hub
+      API_BASE_URL: http://api:3000
+    depends_on:
+      api:
+        condition: service_started
+
+  jobs:
+    build:
+      context: .
+      target: app
+    env_file: .env
+    environment:
+      SERVICE: jobs
+      PORT: "3001"
+      DATABASE_URL: postgresql://verma:verma@postgres:5432/verma_hub
+      API_BASE_URL: http://api:3000
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  verma-db:

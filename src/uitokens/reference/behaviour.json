@@ -1,0 +1,239 @@
+{
+ "url": "https://www.koyeb.com/",
+ "idle": [],
+ "scroll": {
+  "movers": [
+   {
+    "path": "div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+    "property": "--play",
+    "changes": 1,
+    "from": "paused",
+    "to": "running",
+    "settleMs": 23,
+    "lerp": null,
+    "range": 0
+   },
+   {
+    "path": "div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(3)",
+    "property": "--play",
+    "changes": 1,
+    "from": "paused",
+    "to": "running",
+    "settleMs": 23,
+    "lerp": null,
+    "range": 0
+   },
+   {
+    "path": "section.bg-noise.bg-gradient-bottom:nth-of-type(1) > div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2)",
+    "property": "--pause-on-hover",
+    "changes": 1,
+    "from": "paused",
+    "to": "running",
+    "settleMs": 23,
+    "lerp": null,
+    "range": 0
+   },
+   {
+    "path": "section.bg-noise.bg-gradient-bottom:nth-of-type(1) > div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2)",
+    "property": "--pause-on-click",
+    "changes": 1,
+    "from": "paused",
+    "to": "running",
+    "settleMs": 23,
+    "lerp": null,
+    "range": 0
+   }
+  ],
+  "settleMs": 23,
+  "lerp": null
+ },
+ "pointer": [
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(7)",
+   "property": "class",
+   "changes": 1,
+   "from": "+hover:text-light/90 +text-light/30 -text-green",
+   "to": "+hover:text-light/90 +text-light/30 -text-green",
+   "settleMs": 696,
+   "lerp": null,
+   "range": 0
+  },
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors.text-green:nth-of-type(8)",
+   "property": "class",
+   "changes": 1,
+   "from": "+text-green -hover:text-light/90 -text-light/30",
+   "to": "+text-green -hover:text-light/90 -text-light/30",
+   "settleMs": 696,
+   "lerp": null,
+   "range": 0
+  }
+ ],
+ "header": null,
+ "navigation": [
+  {
+   "label": "Pricing",
+   "from": "/",
+   "to": "/pricing",
+   "mechanism": "pushState",
+   "durationMs": 125,
+   "changes": [
+    {
+     "path": "div.max-w-content.mx-auto > div.mt-16.hidden:nth-of-type(2) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+     "property": "--duration",
+     "from": "0s",
+     "to": "86.4s",
+     "atMs": 119,
+     "count": 1
+    },
+    {
+     "path": "div.max-w-content.mx-auto > div.mt-16.hidden:nth-of-type(2) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(3)",
+     "property": "--duration",
+     "from": "0s",
+     "to": "86.4s",
+     "atMs": 119,
+     "count": 1
+    },
+    {
+     "path": "main > div.max-w-content.mx-auto > div",
+     "property": "height",
+     "from": "",
+     "to": "9296px",
+     "atMs": 119,
+     "count": 1
+    },
+    {
+     "path": "div.max-w-content.mx-auto > div.mt-16.hidden:nth-of-type(2) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+     "property": "--play",
+     "from": "paused",
+     "to": "running",
+     "atMs": 125,
+     "count": 1
+    },
+    {
+     "path": "div.max-w-content.mx-auto > div.mt-16.hidden:nth-of-type(2) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(3)",
+     "property": "--play",
+     "from": "paused",
+     "to": "running",
+     "atMs": 125,
+     "count": 1
+    },
+    {
+     "path": "section.bg-noise.bg-grid:nth-of-type(1) > div.max-w-content.mx-auto > div.mt-16.hidden:nth-of-type(2) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2)",
+     "property": "--pause-on-hover",
+     "from": "paused",
+     "to": "running",
+     "atMs": 125,
+     "count": 1
+    },
+    {
+     "path": "section.bg-noise.bg-grid:nth-of-type(1) > div.max-w-content.mx-auto > div.mt-16.hidden:nth-of-type(2) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2)",
+     "property": "--pause-on-click",
+     "from": "paused",
+     "to": "running",
+     "atMs": 125,
+     "count": 1
+    }
+   ],
+   "animations": [],
+   "film": {
+    "frames": [
+     0,
+     269,
+     404,
+     552,
+     680,
+     828,
+     981,
+     1133,
+     1279
+    ]
+   }
+  },
+  {
+   "label": "Docs",
+   "from": "/pricing",
+   "to": "/docs",
+   "mechanism": "document",
+   "durationMs": 2172,
+   "changes": [],
+   "animations": [],
+   "film": {
+    "frames": [
+     0,
+     151,
+     293,
+     473,
+     848,
+     1037
+    ]
+   }
+  }
+ ],
+ "menu": null,
+ "hovers": [
+  {
+   "path": "div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > h1.typo-heading-md.max-w-2xl > span.relative:nth-of-type(2) > span.whitespace-pre-wrap:nth-of-type(1)",
+   "label": "div.row.items-center",
+   "changes": [],
+   "text": [
+    {
+     "path": "div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > h1.typo-heading-md.max-w-2xl > span.relative:nth-of-type(2) > span.whitespace-pre-wrap:nth-of-type(1)",
+     "kind": "typewriter",
+     "sequence": [
+      "Inf",
+      "Infe",
+      "Infer",
+      "Infere",
+      "Inferen"
+     ],
+     "durationMs": 604,
+     "during": "on hover"
+    }
+   ],
+   "animations": [],
+   "film": {
+    "frames": [
+     0,
+     148,
+     317,
+     477,
+     685,
+     814
+    ]
+   }
+  }
+ ],
+ "canvases": [],
+ "text": [
+  {
+   "path": "div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > h1.typo-heading-md.max-w-2xl > span.relative:nth-of-type(2) > span.whitespace-pre-wrap:nth-of-type(1)",
+   "kind": "scramble",
+   "sequence": [
+    "Inf",
+    "In",
+    "I",
+    "L",
+    "LL",
+    "LLM",
+    "LLMs"
+   ],
+   "durationMs": 1052,
+   "during": "on its own"
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > h1.typo-heading-md.max-w-2xl > span.relative:nth-of-type(2) > span.whitespace-pre-wrap:nth-of-type(1)",
+   "kind": "typewriter",
+   "sequence": [
+    "Inf",
+    "Infe",
+    "Infer",
+    "Infere",
+    "Inferen"
+   ],
+   "durationMs": 604,
+   "during": "on hover"
+  }
+ ],
+ "notes": []
+}

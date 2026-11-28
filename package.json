@@ -1,0 +1,52 @@
+{
+  "name": "verma-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Verma Hub - unified Department Hub platform",
+  "scripts": {
+    "dev:api": "tsx watch src/api/server.ts",
+    "dev:bot": "tsx watch src/bot/server.ts",
+    "dev:jobs": "tsx watch src/jobs/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start:api": "node dist/api/server.js",
+    "start:bot": "node dist/bot/server.js",
+    "start:jobs": "node dist/jobs/server.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "prisma:dev": "prisma migrate dev",
+    "seed": "tsx src/scripts/seed.ts",
+    "audit:links": "tsx src/scripts/audit-links.ts",
+    "migrate:incentive": "tsx src/scripts/migrate-incentive.ts",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify:originals": "node scripts/verify-originals.mjs",
+    "checksums:originals": "node scripts/generate-original-checksums.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.5.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "node-cron": "^3.0.3",
+    "pino": "^9.6.0",
+    "swagger-ui-express": "^5.0.1",
+    "telegraf": "^4.16.3",
+    "xlsx": "^0.18.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/node": "^22.13.10",
+    "@types/node-cron": "^3.0.11",
+    "@types/swagger-ui-express": "^4.1.8",
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,91 @@
+name: Deploy production (Fly.io)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA/tag to deploy
+        required: false
+        default: main
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Requires a manual approval gate configured on the "production" environment.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || 'main' }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install and verify
+        run: |
+          npm ci
+          npx prisma generate
+          npm run build
+          npm test
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push immutable image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: app
+          push: true
+          tags: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      # Expand migrations run as the API release command (see fly.toml), before
+      # the new image receives traffic. Contract migrations are a later step.
+      - name: Deploy API (expand migration + rolling deploy)
+        run: flyctl deploy -c fly.toml --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Deploy bot
+        run: flyctl deploy -c fly.bot.toml --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Deploy jobs
+        run: flyctl deploy -c fly.jobs.toml --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Production smoke tests
+        run: node scripts/smoke.mjs
+        env:
+          API_BASE_URL: ${{ secrets.PROD_API_URL }}
+
+      - name: Roll back on smoke failure
+        if: failure()
+        run: |
+          flyctl releases rollback --yes --app verma-hub-jobs || true
+          flyctl releases rollback --yes --app verma-hub-bot || true
+          flyctl releases rollback --yes --app verma-hub-api || true
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Notify on failure
+        if: failure()
+        run: echo "::error::Production deployment failed; rollback attempted."

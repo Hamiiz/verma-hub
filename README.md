@@ -1,0 +1,123 @@
+# Verma Hub
+
+Unified Department Hub platform for the three production Telegram bots (`feedback`, `incentivize`, `otlock`). One Telegraf bot, one Express REST API, one Postgres database, with OpenAPI docs at `/docs`.
+
+## Guiding rules
+
+1. **Original repositories stay untouched.** The live repos in `../feedback`, `../incentivize` and `../otlock` keep running on their own databases and webhooks until cutover. `npm run verify:originals` checks their SHA-256 hashes against `original-checksums.json` and fails if a byte changes.
+2. **`reference/` is editable source material.** `reference/{feedback,incentivize,otlock}` are working copies used for the port. Runtime code never imports from `reference/`; CI enforces this.
+3. **Business logic is preserved.** Rules from the source audit live in `src/domain/`. The only intentional divergences are true per-submission feedback anonymity with working replies, and platform hardening (durable sessions, shared idempotency, retries).
+4. **Telegram ID is the auth anchor.** Each domain keeps its own local identity: `nameId` for incentives, agent name for overtime, anonymous/ban state for feedback.
+5. **Strict 1:1 incentive links.** `incentive_links.telegram_id` is the primary key and `incentive_links.employee_id` is unique. `npm run audit:links` verifies both before migration.
+
+## Layout
+
+```
+reference/              editable copies of the legacy sources (not imported at runtime)
+src/config/             validated environment configuration
+src/infra/              Prisma, logger, JWT, rate limit, outbox, durable sessions, idempotency
+src/domain/
+  incentive/            frozen nameId rules, linking, upload, reports, notifications
+  feedback/             anonymity, categories, moderation, sealed reply routes
+  overtime/             signup/capacity/deadline rules, CSV, closure workflow
+src/api/                Express REST API, OpenAPI at /docs and /openapi.json
+src/bot/                single Telegraf bot: menu, domain commands, durable wizards
+src/jobs/               outbox delivery, deadline sweep, state pruning
+prisma/                 schema and migrations
+tests/                  rule-parity, anonymity and platform tests
+scripts/                original-repo checksums, smoke checks
+.github/workflows/      ci, deploy-staging (Render), deploy-prod (Fly.io)
+render.yaml             staging blueprint (Render)
+fly*.toml               production apps (API, bot, jobs) on Fly.io
+```
+
+## Domains
+
+### Incentives
+`Month-Year` keys, six-row history trim, `nameId` derivation and aliases, raw `0.80` similarity merge, fuzzy suggestions, Excel preview/import, broadcasts and all legacy reports. Admin actions require `incentive.admin`.
+
+### Feedback
+- Anonymity is chosen **per submission**, never inferred from a sticky profile flag.
+- Anonymous notifications show only an `ANON-XXXXX` alias; no name, username, Telegram ID or `tg://` link is written to any readable table.
+- The reply path is a sealed one-shot token keyed by the admin notification's `message_id`. An admin replies to that message and the token delivers the response to the original sender.
+- Media (photo, video, voice, audio, document, sticker, video note), categories, bans and statistics are supported.
+
+### Overtime
+- Cross-event conflicts are **same-day only across open events**; different days in overlapping open OTs are allowed.
+- Capacity counts **distinct agents**, not signup rows.
+- Signups revalidate event state, disabled days, class permissions, conflicts and capacity under a Postgres advisory lock at commit time.
+- Deadline and capacity closures are **review-first**: close + disable the group button + DM admins immediately; final list and CSV are posted only after approval. The legacy dashboard direct-close equivalent is available through the REST API.
+- `allowed_classes = []` means all classes; CSV tables use the legacy `TOPLIST, IB, DIALER, SUPERVISOR` order.
+
+## Local development
+
+```bash
+cp .env.example .env
+npm install
+npx prisma generate
+npx prisma migrate dev
+npm run seed
+npm run dev:api
+npm run dev:bot
+npm run dev:jobs
+```
+
+- API: `http://localhost:3000` — docs at `/docs`, raw spec at `/openapi.json`
+- Health: `GET /health` (DB-backed)
+- Bot: long-polling when `TELEGRAM_WEBHOOK_URL` is empty; otherwise a secret-validated webhook at `/telegram/webhook`
+
+With Docker instead:
+
+```bash
+docker compose up --build
+```
+
+## Verification
+
+```bash
+npm run build          # TypeScript build
+npm test               # rule-parity, anonymity and platform tests
+npm run verify:originals  # proves the live original repos remain byte-identical
+npm run audit:links    # fails if a Telegram ID has >1 nameId or vice versa
+npm run smoke          # requires a running API in API_BASE_URL
+```
+
+## Migration and cutover
+
+1. Point `LEGACY_INCENTIVE_DATABASE_URL`, `LEGACY_FEEDBACK_DATABASE_URL` and `LEGACY_OTLOCK_DATABASE_URL` at **read-only** replicas of the old databases.
+2. `npm run audit:links` — any 1:1 violation halts the incentive migration with a report.
+3. `npm run migrate:incentive` (dry run), then `npm run migrate:incentive -- --apply`.
+4. Replay fixture flows through both bots and diff against the frozen rule checklists.
+5. Deploy to staging (Render), run smoke + integration tests against the staging bot and group chat.
+6. Manual approval → production (Fly.io). Cutover is a Telegram webhook switch.
+7. Rollback = point the webhook back to the legacy bot. Legacy databases are never modified.
+
+## Deployment
+
+- **CI (every PR):** `npm ci` → reference-import guard → Prisma generate → build → tests → compose validation → image build → critical-vulnerability scan. Original-repo checksums are verified locally with `npm run verify:originals` because CI does not contain the live original repos.
+- **Staging (push to `main`):** build/push immutable SHA-tagged image → Render deploy hooks (migrate → API → bot → jobs) → health wait → smoke → live staging bot webhook check.
+- **Production (manual `workflow_dispatch`, protected environment):** same verification → build/push → Fly deploy (expand migration as release command) → bot → jobs → smoke → auto-rollback on failure.
+
+Secrets live only in GitHub Environments and platform secret stores. `.env.example` is the only env file in Git.
+
+Required deployment configuration:
+
+| Purpose | Variables |
+| --- | --- |
+| Unified bot | `BOT_TOKEN`, `BOT_USERNAME`, `TELEGRAM_WEBHOOK_URL`, `WEBHOOK_SECRET`, `API_BASE_URL` |
+| Bot → API auth | `JWT_SECRET`, `BOT_SERVICE_SECRET` |
+| Domain destinations | `ADMIN_CHAT_ID` (feedback), `GROUP_CHAT_ID` (overtime) |
+| Admin bootstrap | `INITIAL_ADMIN_IDS` / `ADMIN_IDS` (all receive incentive, feedback, overtime and platform admin scopes) |
+| Migration | `LEGACY_INCENTIVE_DATABASE_URL`, `LEGACY_FEEDBACK_DATABASE_URL`, `LEGACY_OTLOCK_DATABASE_URL` |
+| Staging workflow | Render deploy hooks, `STAGING_API_URL`, `STAGING_BOT_URL`, `WEBHOOK_SECRET` |
+| Production workflow | `FLY_API_TOKEN`, `PROD_API_URL` |
+
+Additional overtime admins are runtime-managed through `/api/overtime/admins`; feedback admins need the `feedback.admin` scope.
+
+## Environment notes
+
+`BOT_TOKEN` and `BOT_USERNAME` drive the unified bot and OT deep links. `ADMIN_CHAT_ID` receives feedback notifications; `GROUP_CHAT_ID` receives OT announcements and final lists. `ADMIN_IDS` and `INITIAL_ADMIN_IDS` seed super-admin scopes; additional overtime admins are managed at runtime through `/api/overtime/admins`. Feedback admins need the `feedback.admin` scope.
+
+## Frozen behaviors
+
+`Month-Year` keys, six-row history trim, `nameId` derivation and aliases, raw `0.80` merge threshold, empty `allowed_classes` = all classes, distinct-agent capacity, cross-event same-day block, review-first OT closure, and all EAT/local/UTC conventions. Only feedback anonymity and platform-level hardening are allowed to differ.

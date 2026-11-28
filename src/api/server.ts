@@ -1,0 +1,51 @@
+import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { env } from '../config/env';
+import { logger } from '../infra/logger';
+import { disconnect } from '../infra/prisma';
+import { errorHandler } from './http';
+import { openapiDocument } from './openapi';
+import { adminRouter } from './routes/admin';
+import { authRouter } from './routes/auth';
+import { feedbackRouter } from './routes/feedback';
+import { healthRouter } from './routes/health';
+import { incentiveRouter } from './routes/incentive';
+import { overtimeRouter } from './routes/overtime';
+import { internalRouter } from './routes/internal';
+
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '12mb' }));
+
+  app.use('/health', healthRouter);
+  app.get('/openapi.json', (_req, res) => res.json(openapiDocument));
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument));
+
+  app.use('/auth', authRouter);
+  app.use('/internal', internalRouter);
+  app.use('/api/incentives', incentiveRouter);
+  app.use('/api/feedback', feedbackRouter);
+  app.use('/api/overtime', overtimeRouter);
+  app.use('/api/admin', adminRouter);
+
+  app.use(errorHandler);
+  return app;
+}
+
+const isMain = require.main === module;
+if (isMain) {
+  const app = createApp();
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
+    logger.info({ port: env.PORT }, 'Verma Hub API listening');
+  });
+
+  const shutdown = async () => {
+    server.close(async () => {
+      await disconnect();
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}

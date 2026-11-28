@@ -1,0 +1,1980 @@
+{
+ "note": "Everything here is the source page as rendered at 1440px, minus its words (filler of the same length). Copy from these files rather than redrawing.",
+ "viewport": 1440,
+ "lang": "en",
+ "sections": [
+  {
+   "file": "sections/01-div.html",
+   "name": "01-div",
+   "tag": "div",
+   "bytes": 6081
+  },
+  {
+   "file": "sections/02-section.html",
+   "name": "02-section",
+   "tag": "section",
+   "bytes": 125633
+  },
+  {
+   "file": "sections/03-section.html",
+   "name": "03-section",
+   "tag": "section",
+   "bytes": 4241
+  },
+  {
+   "file": "sections/04-section.html",
+   "name": "04-section",
+   "tag": "section",
+   "bytes": 29129
+  },
+  {
+   "file": "sections/05-section.html",
+   "name": "05-section",
+   "tag": "section",
+   "bytes": 177170
+  },
+  {
+   "file": "sections/06-section.html",
+   "name": "06-section",
+   "tag": "section",
+   "bytes": 5466
+  },
+  {
+   "file": "sections/07-section.html",
+   "name": "07-section",
+   "tag": "section",
+   "bytes": 26928
+  },
+  {
+   "file": "sections/08-section.html",
+   "name": "08-section",
+   "tag": "section",
+   "bytes": 11346
+  },
+  {
+   "file": "sections/09-section.html",
+   "name": "09-section",
+   "tag": "section",
+   "bytes": 9781
+  },
+  {
+   "file": "sections/10-section.html",
+   "name": "10-section",
+   "tag": "section",
+   "bytes": 7642
+  },
+  {
+   "file": "sections/11-section.html",
+   "name": "11-section",
+   "tag": "section",
+   "bytes": 1768
+  },
+  {
+   "file": "sections/12-div.html",
+   "name": "12-div",
+   "tag": "div",
+   "bytes": 25782
+  },
+  {
+   "file": "sections/13-section.html",
+   "name": "13-section",
+   "tag": "section",
+   "bytes": 1795
+  }
+ ],
+ "svgs": [
+  {
+   "file": "reference/assets/svg/001-icon-div.svg",
+   "role": "icon",
+   "width": 16,
+   "height": 16,
+   "label": null,
+   "section": "01-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(0, 0, 0)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/002-logo-div.svg",
+   "role": "logo",
+   "width": 112,
+   "height": 29.9,
+   "label": null,
+   "section": "01-div",
+   "animated": false,
+   "copies": 1,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/003-icon-div.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "01-div",
+   "animated": false,
+   "copies": 16,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/004-icon-div.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "01-div",
+   "animated": false,
+   "copies": 16,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/005-icon-div.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "01-div",
+   "animated": false,
+   "copies": 8,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/006-icon-section.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 1,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/007-icon-section.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 1,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/008-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/009-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/010-decoration-section.svg",
+   "role": "decoration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/011-decoration-section.svg",
+   "role": "decoration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/012-decoration-section.svg",
+   "role": "decoration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/013-decoration-section.svg",
+   "role": "decoration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/014-decoration-section.svg",
+   "role": "decoration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/015-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/016-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/017-decoration-section.svg",
+   "role": "decoration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/018-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/019-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/020-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/021-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/022-illustration-section.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 35,
+   "label": null,
+   "section": "02-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/023-icon-section.svg",
+   "role": "icon",
+   "width": 12,
+   "height": 12,
+   "label": null,
+   "section": "04-section",
+   "animated": false,
+   "copies": 4,
+   "colors": [
+    "rgb(46, 255, 155)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/024-icon-section.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "04-section",
+   "animated": false,
+   "copies": 4,
+   "colors": [
+    "rgb(46, 255, 155)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/025-icon-section.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "04-section",
+   "animated": false,
+   "copies": 4,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/026-icon-section.svg",
+   "role": "icon",
+   "width": 48,
+   "height": 48,
+   "label": null,
+   "section": "06-section",
+   "animated": false,
+   "copies": 1,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/027-icon-section.svg",
+   "role": "icon",
+   "width": 48,
+   "height": 48,
+   "label": null,
+   "section": "06-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(0, 0, 0)",
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/028-icon-section.svg",
+   "role": "icon",
+   "width": 48,
+   "height": 48,
+   "label": null,
+   "section": "06-section",
+   "animated": false,
+   "copies": 1,
+   "colors": []
+  },
+  {
+   "file": "reference/assets/svg/029-decoration-section.svg",
+   "role": "decoration",
+   "width": 96,
+   "height": 96,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/030-icon-section.svg",
+   "role": "icon",
+   "width": 20,
+   "height": 20,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/031-illustration-section.svg",
+   "role": "illustration",
+   "width": 96,
+   "height": 30,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/032-illustration-section.svg",
+   "role": "illustration",
+   "width": 96,
+   "height": 30,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)",
+    "rgb(1, 1, 1)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/033-illustration-section.svg",
+   "role": "illustration",
+   "width": 96,
+   "height": 30,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/034-decoration-section.svg",
+   "role": "decoration",
+   "width": 96,
+   "height": 30,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/035-decoration-section.svg",
+   "role": "decoration",
+   "width": 96,
+   "height": 30,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/036-decoration-section.svg",
+   "role": "decoration",
+   "width": 96,
+   "height": 96,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/037-decoration-section.svg",
+   "role": "decoration",
+   "width": 96,
+   "height": 96,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/038-decoration-section.svg",
+   "role": "decoration",
+   "width": 96,
+   "height": 96,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/039-icon-section.svg",
+   "role": "icon",
+   "width": 20,
+   "height": 20,
+   "label": null,
+   "section": "07-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/040-icon-section.svg",
+   "role": "icon",
+   "width": 16,
+   "height": 16,
+   "label": null,
+   "section": "08-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/041-icon-section.svg",
+   "role": "icon",
+   "width": 16,
+   "height": 16,
+   "label": null,
+   "section": "08-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/042-icon-section.svg",
+   "role": "icon",
+   "width": 16,
+   "height": 16,
+   "label": null,
+   "section": "08-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(230, 229, 222)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/043-icon-section.svg",
+   "role": "icon",
+   "width": 14,
+   "height": 14,
+   "label": null,
+   "section": "09-section",
+   "animated": false,
+   "copies": 6,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/044-icon-section.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "09-section",
+   "animated": false,
+   "copies": 2,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/045-icon-section.svg",
+   "role": "icon",
+   "width": 32,
+   "height": 32,
+   "label": null,
+   "section": "09-section",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/046-illustration-div.svg",
+   "role": "illustration",
+   "width": 112,
+   "height": 29.9,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/047-icon-div.svg",
+   "role": "icon",
+   "width": 3,
+   "height": 9,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/048-illustration-div.svg",
+   "role": "illustration",
+   "width": 83.4,
+   "height": 96,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)",
+    "rgb(255, 73, 44)",
+    "rgb(0, 0, 0)",
+    "rgb(40, 141, 255)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/049-illustration-div.svg",
+   "role": "illustration",
+   "width": 83.4,
+   "height": 96,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(255, 255, 255)",
+    "rgb(255, 73, 44)",
+    "rgb(0, 0, 0)",
+    "rgb(255, 200, 0)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/050-icon-div.svg",
+   "role": "icon",
+   "width": 24,
+   "height": 24,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/051-icon-div.svg",
+   "role": "icon",
+   "width": 24,
+   "height": 24,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  },
+  {
+   "file": "reference/assets/svg/052-icon-div.svg",
+   "role": "icon",
+   "width": 24,
+   "height": 24,
+   "label": null,
+   "section": "12-div",
+   "animated": false,
+   "copies": 1,
+   "colors": [
+    "rgb(24, 22, 24)"
+   ]
+  }
+ ],
+ "images": [
+  {
+   "file": "reference/assets/images/010-noise-dark.svg",
+   "from": "https://www.koyeb.com/images/noise-dark.svg",
+   "bytes": 496,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/011-noise-light.svg",
+   "from": "https://www.koyeb.com/images/noise-light.svg",
+   "bytes": 482,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/012-grid.svg",
+   "from": "https://www.koyeb.com/images/grid.svg",
+   "bytes": 164,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/013-black-hole.svg",
+   "from": "https://www.koyeb.com/images/black-hole.svg",
+   "bytes": 161510,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/014-globe.svg",
+   "from": "https://www.koyeb.com/images/globe.svg",
+   "bytes": 2085,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/017-01-icon-0cv94ekwmqfea.svg",
+   "from": "https://www.koyeb.com/_next/static/media/01.icon.0cv94ekwmqfea.svg",
+   "bytes": 1060,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/018-01-illu-0qx0boik6qut.webp",
+   "from": "https://www.koyeb.com/_next/static/media/01.illu.0qx0boik6qut-.webp",
+   "bytes": 157636,
+   "width": 825,
+   "height": 854
+  },
+  {
+   "file": "reference/assets/images/019-02-icon-0zd-ninfe4-8.svg",
+   "from": "https://www.koyeb.com/_next/static/media/02.icon.0zd.ninfe4~8~.svg",
+   "bytes": 785,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/020-02-illu-107-dhu-ivpab.webp",
+   "from": "https://www.koyeb.com/_next/static/media/02.illu.107-dhu_ivpab.webp",
+   "bytes": 169408,
+   "width": 828,
+   "height": 854
+  },
+  {
+   "file": "reference/assets/images/021-03-icon-116v-jwafddxr.svg",
+   "from": "https://www.koyeb.com/_next/static/media/03.icon.116v~jwafddxr.svg",
+   "bytes": 437,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/022-03-illu-0iwzmqy-g19bd.webp",
+   "from": "https://www.koyeb.com/_next/static/media/03.illu.0iwzmqy_g19bd.webp",
+   "bytes": 88448,
+   "width": 829,
+   "height": 854
+  },
+  {
+   "file": "reference/assets/images/023-04-icon-0qwbhcf23jllw.svg",
+   "from": "https://www.koyeb.com/_next/static/media/04.icon.0qwbhcf23jllw.svg",
+   "bytes": 532,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/024-04-illu-09-w2zl18km7.webp",
+   "from": "https://www.koyeb.com/_next/static/media/04.illu.09.w2zl18km7~.webp",
+   "bytes": 111860,
+   "width": 825,
+   "height": 854
+  },
+  {
+   "file": "reference/assets/images/025-ai-inference-illu-0g-q5sqxcyd-r.webp",
+   "from": "https://www.koyeb.com/_next/static/media/ai-inference.illu.0g_q5sqxcyd~r.webp",
+   "bytes": 455602,
+   "width": 2088,
+   "height": 1413
+  },
+  {
+   "file": "reference/assets/images/026-nestjs-icon-0xkrgi16ze-40.svg",
+   "from": "https://www.koyeb.com/_next/static/media/nestjs.icon.0xkrgi16ze_40.svg",
+   "bytes": 10351,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/027-tensorflow-icon-03bucn-w-grs2.svg",
+   "from": "https://www.koyeb.com/_next/static/media/tensorflow.icon.03bucn_w~grs2.svg",
+   "bytes": 326,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/028-pytorch-icon-0zy8lp7sqyhkf.svg",
+   "from": "https://www.koyeb.com/_next/static/media/pytorch.icon.0zy8lp7sqyhkf.svg",
+   "bytes": 689,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/029-bun-icon-0fkko1rrbdh7r.svg",
+   "from": "https://www.koyeb.com/_next/static/media/bun.icon.0fkko1rrbdh7r.svg",
+   "bytes": 6100,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/030-docker-icon-16-f783h-1.svg",
+   "from": "https://www.koyeb.com/_next/static/media/docker.icon.16-~-_f783h.1.svg",
+   "bytes": 4328,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/031-fastapi-icon-0isx-ds474xly.svg",
+   "from": "https://www.koyeb.com/_next/static/media/fastapi.icon.0isx_ds474xly.svg",
+   "bytes": 4782,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/032-flask-icon-0t9hvq4-x00-k.svg",
+   "from": "https://www.koyeb.com/_next/static/media/flask.icon.0t9hvq4_x00-k.svg",
+   "bytes": 24269,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/033-go-icon-0skwsh1-j-5iw.svg",
+   "from": "https://www.koyeb.com/_next/static/media/go.icon.0skwsh1_j_5iw.svg",
+   "bytes": 2818,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/034-laravel-icon-0jxws56f8575.svg",
+   "from": "https://www.koyeb.com/_next/static/media/laravel.icon.0jxws56f8575~.svg",
+   "bytes": 3631,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/035-nextjs-icon-0nlgtpixihh2p.svg",
+   "from": "https://www.koyeb.com/_next/static/media/nextjs.icon.0nlgtpixihh2p.svg",
+   "bytes": 876,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/036-nuxt-icon-02zfi20pgsoi0.svg",
+   "from": "https://www.koyeb.com/_next/static/media/nuxt.icon.02zfi20pgsoi0.svg",
+   "bytes": 1325,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/037-vllm-icon-171xvxbrkxz52.svg",
+   "from": "https://www.koyeb.com/_next/static/media/vllm.icon.171xvxbrkxz52.svg",
+   "bytes": 18093,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/038-rails-icon-0f-1wqj7ml93.svg",
+   "from": "https://www.koyeb.com/_next/static/media/rails.icon.0f.1wqj7ml93-.svg",
+   "bytes": 3044,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/039-streamlit-icon-04p-d60bigxxf.svg",
+   "from": "https://www.koyeb.com/_next/static/media/streamlit.icon.04p.d60bigxxf.svg",
+   "bytes": 1719,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/040-tgi-icon-01prj4yf-dkqs.svg",
+   "from": "https://www.koyeb.com/_next/static/media/tgi.icon.01prj4yf_dkqs.svg",
+   "bytes": 11570,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/041-jupyter-icon-0jfjjcwemxjj7.svg",
+   "from": "https://www.koyeb.com/_next/static/media/jupyter.icon.0jfjjcwemxjj7.svg",
+   "bytes": 6335,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/042-gradio-icon-01zzpaxwxakta.svg",
+   "from": "https://www.koyeb.com/_next/static/media/gradio.icon.01zzpaxwxakta.svg",
+   "bytes": 987,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/043-ollama-icon-0f391r1h-y-u.svg",
+   "from": "https://www.koyeb.com/_next/static/media/ollama.icon.0f391r1h~_y.u.svg",
+   "bytes": 8946,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/044-deno-icon-09bu3y9ktett8.svg",
+   "from": "https://www.koyeb.com/_next/static/media/deno.icon.09bu3y9ktett8.svg",
+   "bytes": 10361,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/045-git-flow-illu-0uimv7zooqwhm.webp",
+   "from": "https://www.koyeb.com/_next/static/media/git-flow.illu.0uimv7zooqwhm.webp",
+   "bytes": 50482,
+   "width": 1738,
+   "height": 700
+  },
+  {
+   "file": "reference/assets/images/046-deepseek.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/deepseek.svg",
+   "bytes": 353492,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/047-black-forest-labs.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/black-forest-labs.svg",
+   "bytes": 461,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/048-deepmind.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/deepmind.svg",
+   "bytes": 594506,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/049-openai.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/openai.svg",
+   "bytes": 2286,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/050-nousresearch.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/nousresearch.svg",
+   "bytes": 70799,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/051-meta.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/meta.svg",
+   "bytes": 372556,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/052-microsoft.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/microsoft.svg",
+   "bytes": 666,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/053-mistral.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/mistral.svg",
+   "bytes": 6059,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/054-pruna-ai.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/pruna-ai.svg",
+   "bytes": 45070,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/055-qwen.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/qwen.svg",
+   "bytes": 88922,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/056-perplexity.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/perplexity.svg",
+   "bytes": 623,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/057-resembleai.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/resembleai.svg",
+   "bytes": 13601,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/058-tgi.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/tgi.svg",
+   "bytes": 10582,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/059-docker.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/docker.svg",
+   "bytes": 1004,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/060-langchain.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/langchain.svg",
+   "bytes": 74300,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/061-llamaindex.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/llamaindex.svg",
+   "bytes": 67929,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/062-n8n.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/n8n.svg",
+   "bytes": 1413,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/063-ollama.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/ollama.svg",
+   "bytes": 8942,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/064-open-webui.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/open-webui.svg",
+   "bytes": 637,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/065-openclaw.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/openclaw.svg",
+   "bytes": 1114,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/066-paddlepaddle.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/paddlepaddle.svg",
+   "bytes": 2411,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/067-pytorch.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/pytorch.svg",
+   "bytes": 438,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/068-unsloth.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/unsloth.svg",
+   "bytes": 27969,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/069-vllm.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/vllm.svg",
+   "bytes": 1209,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/070-aim.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/aim.svg",
+   "bytes": 3328,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/071-argilla.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/argilla.svg",
+   "bytes": 527,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/072-astro.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/astro.svg",
+   "bytes": 873,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/073-beego.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/beego.svg",
+   "bytes": 1648,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/074-bun.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/bun.svg",
+   "bytes": 1754,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/075-deno.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/deno.svg",
+   "bytes": 11692,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/076-directus.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/directus.svg",
+   "bytes": 1162,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/077-django.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/django.svg",
+   "bytes": 702,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/078-express.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/express.svg",
+   "bytes": 1183,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/079-fastapi.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/fastapi.svg",
+   "bytes": 3090,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/080-fixie.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/fixie.svg",
+   "bytes": 4956,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/081-flask.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/flask.svg",
+   "bytes": 9179,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/082-flowise.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/flowise.svg",
+   "bytes": 1702,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/083-ghost.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/ghost.svg",
+   "bytes": 380,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/084-go.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/go.svg",
+   "bytes": 2340,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/085-hapi.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/hapi.svg",
+   "bytes": 10819,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/086-hono.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/hono.svg",
+   "bytes": 1082,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/087-java.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/java.svg",
+   "bytes": 1507,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/088-labelstudio.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/labelstudio.svg",
+   "bytes": 929,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/089-livebook.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/livebook.svg",
+   "bytes": 8617,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/090-minecraft.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/minecraft.svg",
+   "bytes": 148535,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/091-nestjs.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/nestjs.svg",
+   "bytes": 9488,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/092-nextjs.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/nextjs.svg",
+   "bytes": 2081,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/093-nuxt.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/nuxt.svg",
+   "bytes": 1203,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/094-postgresql.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/postgresql.svg",
+   "bytes": 11495,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/095-php.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/php.svg",
+   "bytes": 1299,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/096-qwik.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/qwik.svg",
+   "bytes": 1041,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/097-remix.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/remix.svg",
+   "bytes": 826,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/098-rails.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/rails.svg",
+   "bytes": 2164,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/099-rust.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/rust.svg",
+   "bytes": 6096,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/100-shiny.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/shiny.svg",
+   "bytes": 7618,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/101-spring-boot.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/spring-boot.svg",
+   "bytes": 996,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/102-ssh.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/ssh.svg",
+   "bytes": 3730,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/103-strapi.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/strapi.svg",
+   "bytes": 933,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/104-tailscale.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/tailscale.svg",
+   "bytes": 1613,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/105-wikijs.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/wikijs.svg",
+   "bytes": 34538,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/106-zenml.svg",
+   "from": "https://www.koyeb.com/images/one-click-apps/zenml.svg",
+   "bytes": 3270,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/107-cloud-illu-0267064xxgfts.webp",
+   "from": "https://www.koyeb.com/_next/static/media/cloud.illu.0267064xxgfts.webp",
+   "bytes": 27810,
+   "width": 1216,
+   "height": 256
+  },
+  {
+   "file": "reference/assets/images/108-regions-illu-0r5ge1bo0k9xt.webp",
+   "from": "https://www.koyeb.com/_next/static/media/regions.illu.0r5ge1bo0k9xt.webp",
+   "bytes": 2368,
+   "width": 184,
+   "height": 43
+  },
+  {
+   "file": "reference/assets/images/109-chips-illu-0fh-yizow5o72.webp",
+   "from": "https://www.koyeb.com/_next/static/media/chips.illu.0fh-yizow5o72.webp",
+   "bytes": 16168,
+   "width": 1151,
+   "height": 256
+  },
+  {
+   "file": "reference/assets/images/110-certifications-10lovy-6snj4v.png",
+   "from": "https://www.koyeb.com/_next/static/media/certifications.10lovy-6snj4v.png",
+   "bytes": 19771,
+   "width": 181,
+   "height": 87
+  },
+  {
+   "file": "reference/assets/images/111-cust-scenario-herve-0ox-dh76l3i04.jpg",
+   "from": "https://www.koyeb.com/_next/static/media/cust.scenario.herve.0ox.dh76l3i04.jpeg",
+   "bytes": 34996,
+   "width": 400,
+   "height": 400
+  },
+  {
+   "file": "reference/assets/images/112-hardware-option-illu-13z4eqg4db669.webp",
+   "from": "https://www.koyeb.com/_next/static/media/hardware-option.illu.13z4eqg4db669.webp",
+   "bytes": 25812,
+   "width": 1020,
+   "height": 487
+  },
+  {
+   "file": "reference/assets/images/113-instant-endpoint-illu-0pleg8wa2fjw5.webp",
+   "from": "https://www.koyeb.com/_next/static/media/instant-endpoint.illu.0pleg8wa2fjw5.webp",
+   "bytes": 29056,
+   "width": 1374,
+   "height": 601
+  },
+  {
+   "file": "reference/assets/images/114-autoscaling-illu-10cteto-0-kq2.webp",
+   "from": "https://www.koyeb.com/_next/static/media/autoscaling.illu.10cteto-0-kq2.webp",
+   "bytes": 85752,
+   "width": 1068,
+   "height": 487
+  },
+  {
+   "file": "reference/assets/images/115-zero-downtime-deployment-illu-0hhf-e.webp",
+   "from": "https://www.koyeb.com/_next/static/media/zero-downtime-deployment.illu.0hhf_e3v58wr7.webp",
+   "bytes": 41588,
+   "width": 801,
+   "height": 904
+  },
+  {
+   "file": "reference/assets/images/116-zero-downtime-deployment-mobile-illu.webp",
+   "from": "https://www.koyeb.com/_next/static/media/zero-downtime-deployment-mobile.illu.02v4qrd28~htk.webp",
+   "bytes": 17138,
+   "width": 1032,
+   "height": 487
+  },
+  {
+   "file": "reference/assets/images/117-protocol-option-illu-0uv395-35ej3.webp",
+   "from": "https://www.koyeb.com/_next/static/media/protocol-option.illu.0uv395.35ej3_.webp",
+   "bytes": 33332,
+   "width": 464,
+   "height": 448
+  },
+  {
+   "file": "reference/assets/images/118-using-mistral-vibe-with-koyeb-sandbo.png",
+   "from": "https://www.koyeb.com/static/images/changelog/using-mistral-vibe-with-koyeb-sandboxes.png",
+   "bytes": 319992,
+   "width": 1600,
+   "height": 900
+  },
+  {
+   "file": "reference/assets/images/119-og.png",
+   "from": "https://www.koyeb.com/deploy/openclaw/og",
+   "bytes": 29581,
+   "width": 1200,
+   "height": 630
+  },
+  {
+   "file": "reference/assets/images/120-using-mistral-vibe-with-koyeb-sandbo.png",
+   "from": "https://www.koyeb.com/static/images/illustrations/og/using-mistral-vibe-with-koyeb-sandboxes.png",
+   "bytes": 319992,
+   "width": 1600,
+   "height": 900
+  },
+  {
+   "file": "reference/assets/images/121-framework-pattern.webp",
+   "from": "https://www.koyeb.com/images/backgrounds/framework-pattern.webp",
+   "bytes": 6178,
+   "width": 1150,
+   "height": 521
+  },
+  {
+   "file": "reference/assets/images/122-background-map-0-r12x1-a-c7.png",
+   "from": "https://www.koyeb.com/_next/static/media/background-map.0~r12x1.-a.c7.png",
+   "bytes": 175071,
+   "width": 958,
+   "height": 312
+  },
+  {
+   "file": "reference/assets/images/123-favicon.ico",
+   "from": "https://www.koyeb.com/favicon/favicon.ico",
+   "bytes": 15086,
+   "width": null,
+   "height": null
+  },
+  {
+   "file": "reference/assets/images/124-favicon-32x32.png",
+   "from": "https://www.koyeb.com/favicon/favicon-32x32.png",
+   "bytes": 1231,
+   "width": 32,
+   "height": 32
+  },
+  {
+   "file": "reference/assets/images/125-favicon-16x16.png",
+   "from": "https://www.koyeb.com/favicon/favicon-16x16.png",
+   "bytes": 755,
+   "width": 16,
+   "height": 16
+  },
+  {
+   "file": "reference/assets/images/126-apple-touch-icon.png",
+   "from": "https://www.koyeb.com/favicon/apple-touch-icon.png",
+   "bytes": 3470,
+   "width": 180,
+   "height": 180
+  },
+  {
+   "file": "reference/assets/images/127-inline.png",
+   "from": "inline",
+   "bytes": 22270,
+   "width": 1680,
+   "height": 404
+  },
+  {
+   "file": "reference/assets/images/128-inline.png",
+   "from": "inline",
+   "bytes": 35547,
+   "width": 1680,
+   "height": 404
+  },
+  {
+   "file": "reference/assets/images/129-inline.png",
+   "from": "inline",
+   "bytes": 50466,
+   "width": 585,
+   "height": 585
+  },
+  {
+   "file": "reference/assets/images/130-inline.png",
+   "from": "inline",
+   "bytes": 47052,
+   "width": 1032,
+   "height": 680
+  },
+  {
+   "file": "reference/assets/images/131-inline.png",
+   "from": "inline",
+   "bytes": 14537,
+   "width": 1032,
+   "height": 680
+  },
+  {
+   "file": "reference/assets/images/132-inline.png",
+   "from": "inline",
+   "bytes": 4610,
+   "width": 200,
+   "height": 200
+  }
+ ],
+ "fonts": [
+  {
+   "family": "Anton",
+   "weight": "400",
+   "style": "normal",
+   "files": [
+    "assets/fonts/001-0e7b7e0b829e3eb9-s-0taayl-akrchu.woff2"
+   ]
+  },
+  {
+   "family": "Anton",
+   "weight": "400",
+   "style": "normal",
+   "files": [
+    "assets/fonts/002-daf789e4474d0d90-s-02gqgcrlsvm4.woff2"
+   ]
+  },
+  {
+   "family": "Anton",
+   "weight": "400",
+   "style": "normal",
+   "files": [
+    "assets/fonts/003-9e9f04e3c37952ab-s-p-07uvnuj-ona6k.woff2"
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "weight": "100 800",
+   "style": "normal",
+   "files": [
+    "assets/fonts/004-13bf9871fe164e7f-s-0s19wthhh-6-m.woff2"
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "weight": "100 800",
+   "style": "normal",
+   "files": [
+    "assets/fonts/005-cc545e633e20c56d-s-0dza-stei-9v7.woff2"
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "weight": "100 800",
+   "style": "normal",
+   "files": [
+    "assets/fonts/006-71b036adf157cdcf-s-03nf-dfjdkf.woff2"
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "weight": "100 800",
+   "style": "normal",
+   "files": [
+    "assets/fonts/007-89b21bb081cb7469-s-0gfhww-tctz1o.woff2"
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "weight": "100 800",
+   "style": "normal",
+   "files": [
+    "assets/fonts/008-3fe682a82f50d426-s-09q3q1i5159bl.woff2"
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "weight": "100 800",
+   "style": "normal",
+   "files": [
+    "assets/fonts/009-70bc3e132a0a741e-s-p-1409xf-ylxg8g.woff2"
+   ]
+  }
+ ],
+ "media": [
+  {
+   "file": "reference/assets/media/015-hero-background.mp4",
+   "from": "https://www.koyeb.com/static/videos/hero-background.mp4",
+   "bytes": 440280
+  },
+  {
+   "file": "reference/assets/media/016-hero-background.webm",
+   "from": "https://www.koyeb.com/static/videos/hero-background.webm",
+   "bytes": 145069
+  }
+ ],
+ "icons": [
+  {
+   "rel": "shortcut icon",
+   "sizes": null,
+   "file": "reference/assets/images/123-favicon.ico",
+   "from": "https://www.koyeb.com/favicon/favicon.ico"
+  },
+  {
+   "rel": "icon",
+   "sizes": "32x32",
+   "file": "reference/assets/images/124-favicon-32x32.png",
+   "from": "https://www.koyeb.com/favicon/favicon-32x32.png"
+  },
+  {
+   "rel": "icon",
+   "sizes": "16x16",
+   "file": "reference/assets/images/125-favicon-16x16.png",
+   "from": "https://www.koyeb.com/favicon/favicon-16x16.png"
+  },
+  {
+   "rel": "apple-touch-icon",
+   "sizes": "180x180",
+   "file": "reference/assets/images/126-apple-touch-icon.png",
+   "from": "https://www.koyeb.com/favicon/apple-touch-icon.png"
+  }
+ ],
+ "cssVars": {
+  "--toastify-color-light": "#e6e5de",
+  "--toastify-color-dark": "#181618",
+  "--toastify-color-info": "#3498db",
+  "--toastify-color-success": "#07bc0c",
+  "--toastify-color-warning": "#f1c40f",
+  "--toastify-color-error": "hsl(6, 78%, 57%)",
+  "--toastify-color-transparent": "rgba(255, 255, 255, .7)",
+  "--toastify-icon-color-info": "#3498db",
+  "--toastify-icon-color-success": "#07bc0c",
+  "--toastify-icon-color-warning": "#f1c40f",
+  "--toastify-icon-color-error": "hsl(6, 78%, 57%)",
+  "--toastify-container-width": "fit-content",
+  "--toastify-toast-width": "28rem",
+  "--toastify-toast-offset": "16px",
+  "--toastify-toast-top": "max(16px, 0px)",
+  "--toastify-toast-right": "max(16px, 0px)",
+  "--toastify-toast-left": "max(16px, 0px)",
+  "--toastify-toast-bottom": "max(16px, 0px)",
+  "--toastify-toast-background": "#fff",
+  "--toastify-toast-padding": "1rem",
+  "--toastify-toast-min-height": "64px",
+  "--toastify-toast-max-height": "800px",
+  "--toastify-toast-bd-radius": "6px",
+  "--toastify-toast-shadow": "0px 4px 12px rgba(0, 0, 0, .1)",
+  "--toastify-font-family": "ui-sans-serif,system-ui,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\",\"Segoe UI Symbol\",\"Noto Color Emoji\"",
+  "--toastify-z-index": "9999",
+  "--toastify-text-color-light": "#181618",
+  "--toastify-text-color-dark": "#e6e5de",
+  "--toastify-text-color-info": "#fff",
+  "--toastify-text-color-success": "#fff",
+  "--toastify-text-color-warning": "#fff",
+  "--toastify-text-color-error": "#fff",
+  "--toastify-spinner-color": "#616161",
+  "--toastify-spinner-color-empty-area": "#e0e0e0",
+  "--toastify-color-progress-light": "linear-gradient(to right, #4cd964, #5ac8fa, #007aff, #34aadc, #5856d6, #ff2d55)",
+  "--toastify-color-progress-dark": "#bb86fc",
+  "--toastify-color-progress-info": "#3498db",
+  "--toastify-color-progress-success": "#07bc0c",
+  "--toastify-color-progress-warning": "#f1c40f",
+  "--toastify-color-progress-error": "hsl(6, 78%, 57%)",
+  "--toastify-color-progress-bgo": ".2",
+  "--font-anton": "\"Anton\", \"Anton Fallback\"",
+  "--font-mono": "\"JetBrains Mono\", \"JetBrains Mono Fallback\"",
+  "--tw-translate-x": "0",
+  "--tw-translate-y": "0",
+  "--tw-translate-z": "0",
+  "--tw-scale-x": "1",
+  "--tw-scale-y": "1",
+  "--tw-scale-z": "1",
+  "--tw-space-y-reverse": "0",
+  "--tw-space-x-reverse": "0",
+  "--tw-divide-y-reverse": "0",
+  "--tw-border-style": "solid",
+  "--tw-gradient-from": "rgba(0, 0, 0, 0)",
+  "--tw-gradient-via": "rgba(0, 0, 0, 0)",
+  "--tw-gradient-to": "rgba(0, 0, 0, 0)",
+  "--tw-gradient-from-position": "0%",
+  "--tw-gradient-via-position": "50%",
+  "--tw-gradient-to-position": "100%",
+  "--tw-shadow": "0 0 #0000",
+  "--tw-shadow-alpha": "100%",
+  "--tw-inset-shadow": "0 0 #0000",
+  "--tw-inset-shadow-alpha": "100%",
+  "--tw-ring-shadow": "0 0 #0000",
+  "--tw-inset-ring-shadow": "0 0 #0000",
+  "--tw-ring-offset-width": "0px",
+  "--tw-ring-offset-color": "#fff",
+  "--tw-ring-offset-shadow": "0 0 #0000",
+  "--tw-outline-style": "solid",
+  "--tw-drop-shadow-alpha": "100%",
+  "--font-sans": "ui-sans-serif,system-ui,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\",\"Segoe UI Symbol\",\"Noto Color Emoji\"",
+  "--color-red-500": "lab(55.4814% 75.0732 48.8528)",
+  "--color-orange-500": "lab(64.272% 57.1788 90.3583)",
+  "--color-orange-600": "lab(57.1026% 64.2584 89.8886)",
+  "--color-amber-500": "lab(72.7183% 31.8672 97.9407)",
+  "--color-green-600": "lab(59.0978% -58.6621 41.2579)",
+  "--color-emerald-500": "lab(66.9756% -58.27 19.5419)",
+  "--color-sky-500": "lab(63.3038% -18.433 -51.0407)",
+  "--color-blue-400": "lab(65.0361% -1.42065 -56.9802)",
+  "--color-blue-600": "lab(44.0605% 29.0279 -86.0352)",
+  "--color-blue-700": "lab(36.9089% 35.0961 -85.6872)",
+  "--color-purple-600": "lab(43.0295% 75.21 -86.5669)",
+  "--color-slate-50": "lab(98.1434% -.369519 -1.05966)",
+  "--color-slate-100": "lab(96.286% -.852436 -2.46847)",
+  "--color-slate-200": "lab(91.7353% -.998765 -4.76968)",
+  "--color-slate-300": "lab(84.7652% -1.94535 -7.93337)",
+  "--color-slate-400": "lab(65.5349% -2.25151 -14.5072)",
+  "--color-slate-500": "lab(48.0876% -2.03595 -16.5814)",
+  "--color-slate-600": "lab(35.5623% -1.74978 -15.4316)",
+  "--color-slate-700": "lab(26.9569% -1.47016 -15.6993)",
+  "--color-slate-800": "lab(16.132% -.318035 -14.6672)",
+  "--color-slate-900": "lab(7.78673% 1.82345 -15.0537)",
+  "--color-gray-100": "lab(96.1596% -.0823438 -1.13575)",
+  "--color-gray-400": "lab(65.9269% -.832707 -8.17473)",
+  "--color-gray-500": "lab(47.7841% -.393182 -10.0268)",
+  "--color-gray-700": "lab(27.1134% -.956401 -12.3224)",
+  "--color-zinc-100": "lab(96.1634% .0993311 -.364041)",
+  "--color-zinc-800": "lab(15.7305% .613764 -2.16959)",
+  "--color-zinc-950": "lab(2.51107% .242703 -.886115)",
+  "--color-neutral-500": "lab(48.496% 0 0)",
+  "--color-black": "#000",
+  "--color-white": "#fff",
+  "--spacing": ".25rem",
+  "--container-xs": "20rem",
+  "--container-sm": "24rem",
+  "--container-md": "28rem",
+  "--container-lg": "32rem",
+  "--container-xl": "36rem",
+  "--container-2xl": "42rem",
+  "--container-3xl": "48rem",
+  "--container-4xl": "56rem",
+  "--text-xs": ".75rem",
+  "--text-xs--line-height": "calc(1/.75)",
+  "--text-sm": ".875rem",
+  "--text-sm--line-height": "calc(1.25/.875)",
+  "--text-lg": "1.125rem",
+  "--text-lg--line-height": "calc(1.75/1.125)",
+  "--text-xl": "1.25rem",
+  "--text-xl--line-height": "calc(1.75/1.25)",
+  "--text-2xl": "1.5rem",
+  "--text-2xl--line-height": "calc(2/1.5)",
+  "--text-3xl": "1.875rem",
+  "--text-3xl--line-height": "calc(2.25/1.875)",
+  "--text-4xl": "2.25rem",
+  "--text-4xl--line-height": "calc(2.5/2.25)",
+  "--text-7xl": "4.5rem",
+  "--text-7xl--line-height": "1",
+  "--font-weight-normal": "400",
+  "--font-weight-medium": "500",
+  "--font-weight-semibold": "600",
+  "--font-weight-bold": "700",
+  "--font-weight-extrabold": "800",
+  "--leading-tight": "1.25",
+  "--leading-relaxed": "1.625",
+  "--radius-xs": ".125rem",
+  "--radius-sm": ".25rem",
+  "--radius-md": ".375rem",
+  "--radius-lg": ".5rem",
+  "--radius-xl": ".75rem",
+  "--radius-2xl": "1rem",
+  "--radius-3xl": "1.5rem",
+  "--blur-xs": "4px",
+  "--blur-sm": "8px",
+  "--blur-xl": "24px",
+  "--blur-2xl": "40px",
+  "--aspect-video": "16/9",
+  "--default-transition-duration": ".15s",
+  "--default-transition-timing-function": "cubic-bezier(.4,0,.2,1)",
+  "--default-font-family": "ui-sans-serif,system-ui,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\",\"Segoe UI Symbol\",\"Noto Color Emoji\"",
+  "--default-mono-font-family": "\"JetBrains Mono\", \"JetBrains Mono Fallback\"",
+  "--font-heading": "\"Anton\", \"Anton Fallback\",ui-sans-serif,system-ui,sans-serif",
+  "--color-dark": "#181618",
+  "--color-light": "#e6e5de",
+  "--color-green": "#2eff9b",
+  "--container-content": "1400px",
+  "--animate-blink": "blink 1s step-end infinite"
+ },
+ "scripts": [
+  {
+   "file": "reference/scripts/01-0pqt-8bl3ukh4.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0pqt~8bl3ukh4.js",
+   "bytes": 44414
+  },
+  {
+   "file": "reference/scripts/02-05w-id3nznhb5.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/05w-id3nznhb5.js",
+   "bytes": 161333
+  },
+  {
+   "file": "reference/scripts/03-0x4dgj-8pzyw0.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0x4dgj_8pzyw0.js",
+   "bytes": 226806
+  },
+  {
+   "file": "reference/scripts/04-02g3221oh-3le.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/02g3221oh~3le.js",
+   "bytes": 150333
+  },
+  {
+   "file": "reference/scripts/05-turbopack-008-i7k0w7tw7.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/turbopack-008.i7k0w7tw7.js",
+   "bytes": 10634
+  },
+  {
+   "file": "reference/scripts/06-01rb1jz-qdu86.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/01rb1jz.qdu86.js",
+   "bytes": 54644
+  },
+  {
+   "file": "reference/scripts/07-0z5mzonsjn5c.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0z5mzonsjn5c~.js",
+   "bytes": 85504
+  },
+  {
+   "file": "reference/scripts/08-0k176sijols6f.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0k176sijols6f.js",
+   "bytes": 31631
+  },
+  {
+   "file": "reference/scripts/09-07ycgi5pknzis.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/07ycgi5pknzis.js",
+   "bytes": 347320
+  },
+  {
+   "file": "reference/scripts/10-0lvjt4fsez98f.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0lvjt4fsez98f.js",
+   "bytes": 87946
+  },
+  {
+   "file": "reference/scripts/11-03-yq9q893hmn.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/03~yq9q893hmn.js",
+   "bytes": 112541
+  },
+  {
+   "file": "reference/scripts/12-0-k-zw-ll7-tm.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0_k-zw~ll7_tm.js",
+   "bytes": 19801
+  },
+  {
+   "file": "reference/scripts/13-0nd-t9un98bxn.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0nd-t9un98bxn.js",
+   "bytes": 14475
+  },
+  {
+   "file": "reference/scripts/14-15dej3wweesa2.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/15dej3wweesa2.js",
+   "bytes": 24791
+  },
+  {
+   "file": "reference/scripts/15-11tvj68prc20b.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/11tvj68prc20b.js",
+   "bytes": 87946
+  },
+  {
+   "file": "reference/scripts/16-0-2f-t-to5me9.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0.2f-t_to5me9.js",
+   "bytes": 11979
+  },
+  {
+   "file": "reference/scripts/17-0njaa-g-ow9n.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0njaa~g_ow9n..js",
+   "bytes": 120277
+  },
+  {
+   "file": "reference/scripts/18-0jw7bp1qj9-p.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0jw7bp1qj9..p.js",
+   "bytes": 17445
+  },
+  {
+   "file": "reference/scripts/19-0qj-4u01atmwr.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/0qj_4u01atmwr.js",
+   "bytes": 20117
+  },
+  {
+   "file": "reference/scripts/20-136ny9g-t-839.js",
+   "from": "https://www.koyeb.com/_next/static/chunks/136ny9g.t.839.js",
+   "bytes": 15075
+  }
+ ],
+ "libraries": [],
+ "skipped": [
+  {
+   "url": "https://www.koyeb.com/static/images/changelog/koyeb-enters-into-a-definitive-agreement-with-mistral.png",
+   "reason": "The reference folder was full (7 MB)."
+  }
+ ],
+ "notes": [
+  "film 4 (Loop: scroll) skipped: out of time",
+  "film 5 (Loop: scroll) skipped: out of time",
+  "film 6 (Player: video) skipped: out of time"
+ ]
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+legacy/**/.env
+legacy/**/logs/
+legacy/**/__pycache__/
+.DS_Store

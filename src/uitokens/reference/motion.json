@@ -1,0 +1,3408 @@
+{
+ "note": "CSS animations are in styles.css (their @keyframes are listed here too). `animations` says which element runs which; `scripted` are element.animate() calls with real keyframes; `players` are videos and Lottie/Rive players with the file they load; `recorded` are what the page's scripts wrote frame by frame while it loaded and was scrolled (one track per element and property, samples are [ms, value, scrollY]: replay them with the same timing); `classChanges` are classes scripts added or removed, with when and at what scroll; `films` are pictures of each moving thing over one cycle (look at them); `states` picture controls at rest, on hover and on focus; `scrollReveals` are elements the page's scripts watch as they scroll into view (their classes are as they ended up: write a small IntersectionObserver that adds the class the stylesheet keys on).",
+ "keyframes": [
+  {
+   "name": "Toastify__trackProgress",
+   "css": "@keyframes Toastify__trackProgress { \n  0% { transform: scaleX(1); }\n  100% { transform: scaleX(0); }\n}"
+  },
+  {
+   "name": "Toastify__bounceInRight",
+   "css": "@keyframes Toastify__bounceInRight { \n  0%, 60%, 75%, 90%, 100% { animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }\n  0% { opacity: 0; transform: translate3d(3000px, 0px, 0px); }\n  60% { opacity: 1; transform: translate3d(-25px, 0px, 0px); }\n  75% { transform: translate3d(10px, 0px, 0px); }\n  90% { transform: translate3d(-5px, 0px, 0px); }\n  100% { transform: none; }\n}"
+  },
+  {
+   "name": "Toastify__bounceOutRight",
+   "css": "@keyframes Toastify__bounceOutRight { \n  20% { opacity: 1; transform: translate3d(-20px,var(--y),0); }\n  100% { opacity: 0; transform: translate3d(2000px,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__bounceInLeft",
+   "css": "@keyframes Toastify__bounceInLeft { \n  0%, 60%, 75%, 90%, 100% { animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }\n  0% { opacity: 0; transform: translate3d(-3000px, 0px, 0px); }\n  60% { opacity: 1; transform: translate3d(25px, 0px, 0px); }\n  75% { transform: translate3d(-10px, 0px, 0px); }\n  90% { transform: translate3d(5px, 0px, 0px); }\n  100% { transform: none; }\n}"
+  },
+  {
+   "name": "Toastify__bounceOutLeft",
+   "css": "@keyframes Toastify__bounceOutLeft { \n  20% { opacity: 1; transform: translate3d(20px,var(--y),0); }\n  100% { opacity: 0; transform: translate3d(-2000px,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__bounceInUp",
+   "css": "@keyframes Toastify__bounceInUp { \n  0%, 60%, 75%, 90%, 100% { animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }\n  0% { opacity: 0; transform: translate3d(0px, 3000px, 0px); }\n  60% { opacity: 1; transform: translate3d(0px, -20px, 0px); }\n  75% { transform: translate3d(0px, 10px, 0px); }\n  90% { transform: translate3d(0px, -5px, 0px); }\n  100% { transform: translateZ(0px); }\n}"
+  },
+  {
+   "name": "Toastify__bounceOutUp",
+   "css": "@keyframes Toastify__bounceOutUp { \n  20% { transform: translate3d(0,calc(var(--y) - 10px),0); }\n  40%, 45% { opacity: 1; transform: translate3d(0,calc(var(--y) + 20px),0); }\n  100% { opacity: 0; transform: translate3d(0px, -2000px, 0px); }\n}"
+  },
+  {
+   "name": "Toastify__bounceInDown",
+   "css": "@keyframes Toastify__bounceInDown { \n  0%, 60%, 75%, 90%, 100% { animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }\n  0% { opacity: 0; transform: translate3d(0px, -3000px, 0px); }\n  60% { opacity: 1; transform: translate3d(0px, 25px, 0px); }\n  75% { transform: translate3d(0px, -10px, 0px); }\n  90% { transform: translate3d(0px, 5px, 0px); }\n  100% { transform: none; }\n}"
+  },
+  {
+   "name": "Toastify__bounceOutDown",
+   "css": "@keyframes Toastify__bounceOutDown { \n  20% { transform: translate3d(0,calc(var(--y) - 10px),0); }\n  40%, 45% { opacity: 1; transform: translate3d(0,calc(var(--y) + 20px),0); }\n  100% { opacity: 0; transform: translate3d(0px, 2000px, 0px); }\n}"
+  },
+  {
+   "name": "Toastify__zoomIn",
+   "css": "@keyframes Toastify__zoomIn { \n  0% { opacity: 0; transform: scale3d(0.3, 0.3, 0.3); }\n  50% { opacity: 1; }\n}"
+  },
+  {
+   "name": "Toastify__zoomOut",
+   "css": "@keyframes Toastify__zoomOut { \n  0% { opacity: 1; }\n  50% { opacity: 0; transform: translate3d(0,var(--y),0) scale3d(.3,.3,.3); }\n  100% { opacity: 0; }\n}"
+  },
+  {
+   "name": "Toastify__flipIn",
+   "css": "@keyframes Toastify__flipIn { \n  0% { transform: perspective(400px) rotateX(90deg); animation-timing-function: ease-in; opacity: 0; }\n  40% { transform: perspective(400px) rotateX(-20deg); animation-timing-function: ease-in; }\n  60% { transform: perspective(400px) rotateX(10deg); opacity: 1; }\n  80% { transform: perspective(400px) rotateX(-5deg); }\n  100% { transform: perspective(400px); }\n}"
+  },
+  {
+   "name": "Toastify__flipOut",
+   "css": "@keyframes Toastify__flipOut { \n  0% { transform: translate3d(0,var(--y),0) perspective(400px); }\n  30% { transform: translate3d(0,var(--y),0) perspective(400px) rotateX(-20deg); opacity: 1; }\n  100% { transform: translate3d(0,var(--y),0) perspective(400px) rotateX(90deg); opacity: 0; }\n}"
+  },
+  {
+   "name": "Toastify__slideInRight",
+   "css": "@keyframes Toastify__slideInRight { \n  0% { transform: translate3d(110%, 0px, 0px); visibility: visible; }\n  100% { transform: translate3d(0,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__slideInLeft",
+   "css": "@keyframes Toastify__slideInLeft { \n  0% { transform: translate3d(-110%, 0px, 0px); visibility: visible; }\n  100% { transform: translate3d(0,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__slideInUp",
+   "css": "@keyframes Toastify__slideInUp { \n  0% { transform: translate3d(0px, 110%, 0px); visibility: visible; }\n  100% { transform: translate3d(0,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__slideInDown",
+   "css": "@keyframes Toastify__slideInDown { \n  0% { transform: translate3d(0px, -110%, 0px); visibility: visible; }\n  100% { transform: translate3d(0,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__slideOutRight",
+   "css": "@keyframes Toastify__slideOutRight { \n  0% { transform: translate3d(0,var(--y),0); }\n  100% { visibility: hidden; transform: translate3d(110%,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__slideOutLeft",
+   "css": "@keyframes Toastify__slideOutLeft { \n  0% { transform: translate3d(0,var(--y),0); }\n  100% { visibility: hidden; transform: translate3d(-110%,var(--y),0); }\n}"
+  },
+  {
+   "name": "Toastify__slideOutDown",
+   "css": "@keyframes Toastify__slideOutDown { \n  0% { transform: translate3d(0,var(--y),0); }\n  100% { visibility: hidden; transform: translate3d(0px, 500px, 0px); }\n}"
+  },
+  {
+   "name": "Toastify__slideOutUp",
+   "css": "@keyframes Toastify__slideOutUp { \n  0% { transform: translate3d(0,var(--y),0); }\n  100% { visibility: hidden; transform: translate3d(0px, -500px, 0px); }\n}"
+  },
+  {
+   "name": "Toastify__spin",
+   "css": "@keyframes Toastify__spin { \n  0% { transform: rotate(0deg); }\n  100% { transform: rotate(360deg); }\n}"
+  },
+  {
+   "name": "blink",
+   "css": "@keyframes blink { \n  0%, 100% { opacity: 1; }\n  50% { opacity: 0; }\n}"
+  },
+  {
+   "name": "scroll",
+   "css": "@keyframes scroll { \n  0% { transform: translateX(0%); }\n  100% { transform: translateX(-100%); }\n}"
+  },
+  {
+   "name": "_spin_1nqjn_1",
+   "css": "@keyframes _spin_1nqjn_1 { \n  0% { transform: rotate(0deg); }\n  100% { transform: rotate(360deg); }\n}"
+  },
+  {
+   "name": "_wave_1nqjn_1",
+   "css": "@keyframes _wave_1nqjn_1 { \n  0% { transform: rotate(0deg); }\n  50% { transform: rotate(20deg); }\n  100% { transform: rotate(0deg); }\n}"
+  },
+  {
+   "name": "_heartBeat_1nqjn_1",
+   "css": "@keyframes _heartBeat_1nqjn_1 { \n  0% { transform: scale(1); }\n  50% { transform: scale(1.08); }\n  100% { transform: scale(1); }\n}"
+  },
+  {
+   "name": "_flash_1nqjn_1",
+   "css": "@keyframes _flash_1nqjn_1 { \n  0%, 50%, 100% { opacity: 1; }\n  25%, 75% { opacity: 0.2; }\n}"
+  },
+  {
+   "name": "_bounce_1nqjn_1",
+   "css": "@keyframes _bounce_1nqjn_1 { \n  0%, 20%, 53%, 100% { transform: translate(0px, 0px); }\n  40%, 43% { transform: translateY(-30px) scaleY(1.1); }\n  70% { transform: translateY(-15px) scaleY(1.05); }\n  80% { transform: translate(0px, 0px) scaleY(0.95); }\n  90% { transform: translateY(-4px) scaleY(1.02); }\n}"
+  },
+  {
+   "name": "_rubberBand_1nqjn_1",
+   "css": "@keyframes _rubberBand_1nqjn_1 { \n  0% { transform: scale(1); }\n  30% { transform: scale(1.25, 0.75); }\n  40% { transform: scale(0.75, 1.25); }\n  50% { transform: scale(1.15, 0.85); }\n  65% { transform: scale(0.95, 1.05); }\n  75% { transform: scale(1.05, 0.95); }\n  100% { transform: scale(1); }\n}"
+  },
+  {
+   "name": "_headShake_1nqjn_1",
+   "css": "@keyframes _headShake_1nqjn_1 { \n  0% { transform: translate(0px); }\n  6.5% { transform: translate(-6px) rotateY(-9deg); }\n  18.5% { transform: translate(5px) rotateY(7deg); }\n  31.5% { transform: translate(-3px) rotateY(-5deg); }\n  43.5% { transform: translate(2px) rotateY(3deg); }\n  50% { transform: translate(0px); }\n}"
+  },
+  {
+   "name": "_tada_1nqjn_1",
+   "css": "@keyframes _tada_1nqjn_1 { \n  0% { transform: scale(1); }\n  10%, 20% { transform: scale3d(0.9, 0.9, 0.9) rotate(-3deg); }\n  30%, 50%, 70%, 90% { transform: scale3d(1.1, 1.1, 1.1) rotate(3deg); }\n  40%, 60%, 80% { transform: scale3d(1.1, 1.1, 1.1) rotate(-3deg); }\n  100% { transform: scale(1); }\n}"
+  }
+ ],
+ "animations": [
+  {
+   "path": "div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > h1.typo-heading-md.max-w-2xl > span.relative:nth-of-type(2) > span.animate-blink.border-dark:nth-of-type(2)",
+   "name": "blink",
+   "duration": "1s",
+   "delay": "0s",
+   "easing": "steps(1)",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 1
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "86.4s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 1
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(3)",
+   "name": "scroll",
+   "duration": "86.4s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 1
+  },
+  {
+   "path": "div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(1)",
+   "name": "scroll",
+   "duration": "19.2s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 3
+  },
+  {
+   "path": "div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "19.2s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 3
+  },
+  {
+   "path": "div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(1)",
+   "name": "scroll",
+   "duration": "17.28s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "reverse",
+   "fill": "none",
+   "section": 3
+  },
+  {
+   "path": "div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "17.28s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "reverse",
+   "fill": "none",
+   "section": 3
+  },
+  {
+   "path": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(1)",
+   "name": "scroll",
+   "duration": "424s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 4
+  },
+  {
+   "path": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "424s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 4
+  },
+  {
+   "path": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(2) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(1)",
+   "name": "scroll",
+   "duration": "104s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 4
+  },
+  {
+   "path": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(2) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "104s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 4
+  },
+  {
+   "path": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(3) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(1)",
+   "name": "scroll",
+   "duration": "304s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 4
+  },
+  {
+   "path": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(3) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "304s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 4
+  },
+  {
+   "path": "div.col.flex-1:nth-of-type(1) > div.col.bg-light-blur:nth-of-type(1) > div.rounded-md.py-3:nth-of-type(2) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(1)",
+   "name": "scroll",
+   "duration": "17.1604s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 8
+  },
+  {
+   "path": "div.col.flex-1:nth-of-type(1) > div.col.bg-light-blur:nth-of-type(1) > div.rounded-md.py-3:nth-of-type(2) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "name": "scroll",
+   "duration": "17.1604s",
+   "delay": "0s",
+   "easing": "linear",
+   "iterations": "infinite",
+   "direction": "normal",
+   "fill": "none",
+   "section": 8
+  }
+ ],
+ "scripted": [
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(1)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 200,
+   "delay": 0,
+   "easing": "ease-out",
+   "iterations": 1,
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(2)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 200,
+   "delay": 100,
+   "easing": "ease-out",
+   "iterations": 1,
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(3)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 200,
+   "delay": 200,
+   "easing": "ease-out",
+   "iterations": 1,
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(4)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 200,
+   "delay": 300.00000000000006,
+   "easing": "ease-out",
+   "iterations": 1,
+   "section": 3
+  },
+  {
+   "path": "main > section.dark.bg-dark:nth-of-type(3) > div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 200,
+   "delay": 0,
+   "easing": "ease-out",
+   "iterations": 1,
+   "section": 3
+  },
+  {
+   "path": "section.bg-noise.bg-grid:nth-of-type(4) > div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 0,
+   "delay": 0,
+   "easing": "cubic-bezier(0.25, 0.1, 0.35, 1)",
+   "iterations": 1,
+   "section": 4
+  },
+  {
+   "path": "section.bg-noise.bg-grid:nth-of-type(4) > div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(2)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "cubic-bezier(0.25, 0.1, 0.35, 1)",
+   "iterations": 1,
+   "section": 4
+  },
+  {
+   "path": "section.bg-noise.bg-grid:nth-of-type(4) > div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(3)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "cubic-bezier(0.25, 0.1, 0.35, 1)",
+   "iterations": 1,
+   "section": 4
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.overflow-hidden",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": -1
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.min-h-120:nth-of-type(2) > div.col.gap-16 > div:nth-of-type(1) > div.overflow-hidden:nth-of-type(2)",
+   "keyframes": [
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "0",
+     "computedOffset": 0
+    },
+    {
+     "offset": null,
+     "easing": "linear",
+     "composite": "auto",
+     "opacity": "1",
+     "computedOffset": 1
+    }
+   ],
+   "duration": 300,
+   "delay": 0,
+   "easing": "ease-in-out",
+   "iterations": 1,
+   "section": 5
+  }
+ ],
+ "players": [
+  {
+   "kind": "video",
+   "src": "assets/media/015-hero-background.mp4",
+   "poster": null,
+   "path": "main > section.bg-noise.bg-gradient-bottom:nth-of-type(1) > div.max-w-content.mx-auto > div.absolute.top-80:nth-of-type(1) > video.mx-auto",
+   "section": 1
+  }
+ ],
+ "scrollReveals": [
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > div.row.from-green > div.flex-1.text-center > a.text-sm.font-medium",
+   "classes": "text-sm font-medium hover:underline",
+   "transition": "all",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > a.w-fit",
+   "classes": "w-fit",
+   "transition": "all",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(1)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(2)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(3)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(4)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(5)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(6)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "div.bg-noise-light:nth-of-type(2) > header.max-w-content.relative > div.hidden.justify-center:nth-of-type(1) > nav.inline-flex.flex-row > a.rounded-md.px-4:nth-of-type(7)",
+   "classes": "rounded-md px-4 h-full row items-center justify-center font-mono text-xs uppercase transition-colors hover:bg-light dark:hover:bg-dark cursor-pointer",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 0
+  },
+  {
+   "path": "main > section.bg-noise.bg-gradient-bottom:nth-of-type(1) > div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3 hover:text-dark! invisible! rounded-sm border border-orange-500/20 bg-orange-500/10 backdrop-blur-sm hover:bg-orange-500/20",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 1
+  },
+  {
+   "path": "section.bg-noise.bg-grid:nth-of-type(4) > div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.row.justify-center:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-12 px-8 mt-8",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "main > section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.row.justify-center:nth-of-type(4) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-12 px-8 mt-8 md:mt-4",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 6
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.grid.grid-cols-4:nth-of-type(2) > div.bg-light-blur.rounded-2xl:nth-of-type(3) > div.col.grow:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3 self-start",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 7
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.grid.grid-cols-4:nth-of-type(2) > div.bg-light-blur.rounded-2xl:nth-of-type(4) > div.col.flex-1:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3 self-start",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 7
+  },
+  {
+   "path": "section.bg-noise.bg-grid:nth-of-type(7) > div.max-w-content.mx-auto > div.col.mt-8:nth-of-type(3) > div.col.bg-light-blur:nth-of-type(3) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 7
+  },
+  {
+   "path": "section.bg-noise.bg-grid:nth-of-type(7) > div.max-w-content.mx-auto > div.col.mt-8:nth-of-type(3) > div.col.bg-light-blur:nth-of-type(4) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 7
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.flex-1:nth-of-type(1) > div.col.bg-light-blur:nth-of-type(1) > div.relative:nth-of-type(3) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase bg-dark/90 text-light shadow-button rounded-md border-b hover:bg-dark/80 hover:text-green hover:shadow-none h-12 px-8 bg-green/90 hover:bg-green/80! shadow-button-green text-dark! absolute bottom-0 left-1/2 -translate-x-1/2 text-center",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 8
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.flex-1:nth-of-type(1) > div.text-light.row:nth-of-type(2) > div.col.items-start:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3 px-0!",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 8
+  },
+  {
+   "path": "main > section.bg-noise.bg-grid:nth-of-type(8) > div.max-w-content.mx-auto > div.col.flex-1:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-9 px-3 xl:self-start",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 8
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.grid.grid-cols-1:nth-of-type(2) > div.col.gap-4:nth-of-type(2) > div.col.flex-1:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-12 px-8 mt-auto self-center",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 9
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.grid.grid-cols-1:nth-of-type(2) > div.col.gap-4:nth-of-type(3) > div.col.flex-1:nth-of-type(2) > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase hover:text-dark/70 dark:hover:text-green! h-12 px-8 mt-auto self-center",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 9
+  },
+  {
+   "path": "main > section:nth-of-type(9) > div.max-w-content.mx-auto > a.transition-colors.group",
+   "classes": "transition-colors group inline-flex flex-row items-center justify-center gap-2 whitespace-nowrap font-mono text-sm font-bold uppercase bg-dark/90 text-light shadow-button rounded-md border-b hover:bg-dark/80 hover:text-green hover:shadow-none h-12 px-8 w-full self-center md:max-w-fit",
+   "transition": "color 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), outline-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), text-decoration-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), fill 0.15s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-from 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-via 0.15s cubic-bezier(0.4, 0, 0.2, 1), --tw-gradient-to 0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 9
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.relative:nth-of-type(2) > h1.typo-heading-md.max-w-2xl > span.relative:nth-of-type(2) > span.whitespace-pre-wrap:nth-of-type(1)",
+   "classes": "whitespace-pre-wrap",
+   "transition": "all",
+   "section": 1
+  },
+  {
+   "path": "section.bg-noise.bg-gradient-bottom:nth-of-type(1) > div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.size-0:nth-of-type(1)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 1
+  },
+  {
+   "path": "section.bg-noise.bg-gradient-bottom:nth-of-type(1) > div.max-w-content.mx-auto > div.mt-12:nth-of-type(3) > div.col.w-full > div.size-0:nth-of-type(3)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 1
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.size-0:nth-of-type(1)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.size-0:nth-of-type(3)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.size-0:nth-of-type(4)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-32:nth-of-type(4) > div.grid.grid-cols-1:nth-of-type(1) > div.col.relative:nth-of-type(1) > div.size-0:nth-of-type(6)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1) > div.size-0:nth-of-type(1)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 4
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1) > div.size-0:nth-of-type(3)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 4
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(2) > div.size-0:nth-of-type(1)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 4
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(2) > div.size-0:nth-of-type(3)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 4
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(3) > div.size-0:nth-of-type(1)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 4
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(3) > div.size-0:nth-of-type(3)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 4
+  },
+  {
+   "path": "main > section:nth-of-type(5) > div.max-w-content.mx-auto > div.min-h-120:nth-of-type(2)",
+   "classes": "min-h-120",
+   "transition": "all",
+   "section": 5
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.flex-1:nth-of-type(1) > div.col.bg-light-blur:nth-of-type(1) > div.rounded-md.py-3:nth-of-type(2) > div.size-0:nth-of-type(1)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 8
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.flex-1:nth-of-type(1) > div.col.bg-light-blur:nth-of-type(1) > div.rounded-md.py-3:nth-of-type(2) > div.size-0:nth-of-type(3)",
+   "classes": "size-0",
+   "transition": "all",
+   "section": 8
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(1) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(2) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(3) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(4) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(5) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(6) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(7) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(8) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(9) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(10) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(1) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(2) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(3) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(4) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(5) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(6) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(7) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(8) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(9) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(10) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(1) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(2) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(3) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(4) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(5) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(6) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(7) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(8) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(9) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(1) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(2) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(3) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(4) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(5) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(6) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(7) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(8) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee-container.mb-5:nth-of-type(5) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(9) > div.py-4 > a",
+   "classes": "",
+   "transition": "all",
+   "section": 3
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(1) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(2) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(3) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(4) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(5) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(6) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(7) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(8) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(9) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(10) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(11) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(12) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(13) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(14) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(15) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(16) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(17) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(18) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(19) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(20) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(21) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(22) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(23) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(24) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(25) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(26) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(27) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(28) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(29) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(30) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(31) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(32) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(33) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(34) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(35) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(36) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(37) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(38) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(39) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(40) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(41) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(42) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(43) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(44) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(45) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(46) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(47) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(48) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(49) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(50) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(51) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(52) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(53) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(1) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(2) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(3) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(4) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(5) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(6) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(7) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(8) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(9) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(10) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(11) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(12) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(13) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(14) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(15) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(16) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(17) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(18) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(19) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(20) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(21) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(22) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(23) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(24) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(25) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(26) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(27) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(28) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(29) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(30) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(31) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(32) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(33) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(34) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(35) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(36) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(37) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(38) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(39) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(40) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(41) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(42) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(43) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(44) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(45) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(46) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(47) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(48) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(49) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(50) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(51) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(52) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(53) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(1) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(2) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(3) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(4) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(5) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(6) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(7) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(8) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(9) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(10) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(11) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(12) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee:nth-of-type(1) > div.rfm-initial-child-container > div.rfm-child:nth-of-type(13) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(1) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(2) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(3) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(4) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  },
+  {
+   "path": "div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2) > div.rfm-child:nth-of-type(5) > div.py-4 > a.row.bg-light-blur",
+   "classes": "row bg-light-blur mx-2 h-48 w-96 items-start gap-4 rounded-2xl border p-6 hover:shadow-card-hover transition-all hover:-translate-y-4",
+   "transition": "0.15s cubic-bezier(0.4, 0, 0.2, 1)",
+   "section": 4
+  }
+ ],
+ "recorded": [
+  {
+   "path": "div.min-h-120:nth-of-type(2) > div.col.gap-16 > div:nth-of-type(1) > div.relative.mt-4:nth-of-type(3) > div.bg-green.absolute",
+   "tag": "div",
+   "property": "width",
+   "samples": [
+    [
+     0,
+     "0%",
+     0
+    ],
+    [
+     549,
+     "6.93262%",
+     0
+    ],
+    [
+     810,
+     "13.8258%",
+     0
+    ],
+    [
+     1060,
+     "20.2064%",
+     0
+    ],
+    [
+     1310,
+     "26.3719%",
+     0
+    ],
+    [
+     1577,
+     "32.7784%",
+     0
+    ],
+    [
+     1827,
+     "38.4838%",
+     0
+    ],
+    [
+     2094,
+     "44.4802%",
+     0
+    ],
+    [
+     2344,
+     "49.8169%",
+     0
+    ],
+    [
+     2604,
+     "55.2283%",
+     0
+    ],
+    [
+     2868,
+     "60.4415%",
+     0
+    ],
+    [
+     3110,
+     "65.06%",
+     0
+    ],
+    [
+     3360,
+     "69.6234%",
+     0
+    ],
+    [
+     3639,
+     "74.4098%",
+     0
+    ],
+    [
+     3902,
+     "78.5782%",
+     0
+    ],
+    [
+     4144,
+     "82.2084%",
+     0
+    ],
+    [
+     4558,
+     "87.8131%",
+     0
+    ],
+    [
+     5005,
+     "92.8684%",
+     0
+    ],
+    [
+     5445,
+     "96.6871%",
+     0
+    ],
+    [
+     5788,
+     "98.7627%",
+     0
+    ],
+    [
+     6105,
+     "99.8135%",
+     0
+    ],
+    [
+     19310,
+     "1.29175%",
+     0
+    ],
+    [
+     19560,
+     "8.11986%",
+     0
+    ],
+    [
+     19810,
+     "14.6748%",
+     0
+    ],
+    [
+     20086,
+     "21.6677%",
+     0
+    ],
+    [
+     20326,
+     "27.557%",
+     0
+    ],
+    [
+     20576,
+     "33.4724%",
+     0
+    ],
+    [
+     20843,
+     "39.6304%",
+     0
+    ],
+    [
+     21093,
+     "45.1362%",
+     0
+    ],
+    [
+     21343,
+     "50.4761%",
+     0
+    ],
+    [
+     21628,
+     "56.3931%",
+     0
+    ],
+    [
+     21878,
+     "61.3016%",
+     0
+    ],
+    [
+     22143,
+     "66.2491%",
+     0
+    ],
+    [
+     22393,
+     "70.7734%",
+     0
+    ],
+    [
+     22659,
+     "75.2488%",
+     0
+    ],
+    [
+     22910,
+     "79.2496%",
+     0
+    ],
+    [
+     23160,
+     "82.9514%",
+     0
+    ],
+    [
+     23410,
+     "86.3312%",
+     0
+    ],
+    [
+     23676,
+     "89.6515%",
+     0
+    ],
+    [
+     23926,
+     "92.4222%",
+     0
+    ],
+    [
+     24177,
+     "94.8167%",
+     0
+    ],
+    [
+     24443,
+     "96.9113%",
+     0
+    ],
+    [
+     24693,
+     "98.4593%",
+     0
+    ],
+    [
+     24959,
+     "99.5375%",
+     0
+    ],
+    [
+     25209,
+     "99.985%",
+     0
+    ],
+    [
+     38359,
+     "4.05958%",
+     0
+    ],
+    [
+     38629,
+     "11.3011%",
+     0
+    ],
+    [
+     38876,
+     "98.8684%",
+     0
+    ]
+   ],
+   "changes": 723,
+   "startMs": 1041,
+   "durationMs": 38876,
+   "trigger": "load",
+   "section": 5
+  },
+  {
+   "path": "div.min-h-120:nth-of-type(2) > div.col.gap-16 > div:nth-of-type(2) > div.relative.mt-4:nth-of-type(2) > div.bg-green.absolute",
+   "tag": "div",
+   "property": "width",
+   "samples": [
+    [
+     0,
+     "0%",
+     0
+    ],
+    [
+     535,
+     "6.5806%",
+     0
+    ],
+    [
+     785,
+     "13.1503%",
+     0
+    ],
+    [
+     1035,
+     "19.5481%",
+     0
+    ],
+    [
+     1285,
+     "25.72%",
+     0
+    ],
+    [
+     1535,
+     "31.7437%",
+     0
+    ],
+    [
+     1785,
+     "37.5564%",
+     0
+    ],
+    [
+     2166,
+     "46.0121%",
+     0
+    ],
+    [
+     2568,
+     "54.499%",
+     0
+    ],
+    [
+     2818,
+     "59.5064%",
+     0
+    ],
+    [
+     3068,
+     "64.286%",
+     0
+    ],
+    [
+     3321,
+     "68.9417%",
+     0
+    ],
+    [
+     3569,
+     "73.2347%",
+     0
+    ],
+    [
+     3818,
+     "77.2772%",
+     0
+    ],
+    [
+     4070,
+     "81.1614%",
+     0
+    ],
+    [
+     4319,
+     "84.676%",
+     0
+    ],
+    [
+     4568,
+     "87.9625%",
+     0
+    ],
+    [
+     4819,
+     "90.9271%",
+     0
+    ],
+    [
+     5068,
+     "93.4965%",
+     0
+    ],
+    [
+     5335,
+     "95.8462%",
+     0
+    ],
+    [
+     5589,
+     "97.6874%",
+     0
+    ],
+    [
+     5835,
+     "98.9695%",
+     0
+    ],
+    [
+     6088,
+     "99.7759%",
+     0
+    ],
+    [
+     18953,
+     "0%",
+     0
+    ],
+    [
+     19501,
+     "7.25213%",
+     0
+    ],
+    [
+     19767,
+     "14.2479%",
+     0
+    ],
+    [
+     20018,
+     "20.5685%",
+     0
+    ],
+    [
+     20268,
+     "26.7653%",
+     0
+    ],
+    [
+     20518,
+     "32.7091%",
+     0
+    ],
+    [
+     20768,
+     "38.4838%",
+     0
+    ],
+    [
+     21017,
+     "44.0434%",
+     0
+    ],
+    [
+     21267,
+     "49.4507%",
+     0
+    ],
+    [
+     21517,
+     "54.6449%",
+     0
+    ],
+    [
+     21772,
+     "59.7224%",
+     0
+    ],
+    [
+     22017,
+     "64.427%",
+     0
+    ],
+    [
+     22267,
+     "69.0101%",
+     0
+    ],
+    [
+     22517,
+     "73.3004%",
+     0
+    ],
+    [
+     22767,
+     "77.4022%",
+     0
+    ],
+    [
+     23017,
+     "81.2201%",
+     0
+    ],
+    [
+     23271,
+     "84.8393%",
+     0
+    ],
+    [
+     23517,
+     "88.0618%",
+     0
+    ],
+    [
+     23768,
+     "90.9714%",
+     0
+    ],
+    [
+     24017,
+     "93.5733%",
+     0
+    ],
+    [
+     24267,
+     "95.7829%",
+     0
+    ],
+    [
+     24517,
+     "97.5899%",
+     0
+    ],
+    [
+     24771,
+     "98.9529%",
+     0
+    ],
+    [
+     25017,
+     "99.7517%",
+     0
+    ],
+    [
+     25269,
+     "0px",
+     0
+    ]
+   ],
+   "changes": 707,
+   "startMs": 7383,
+   "durationMs": 25269,
+   "trigger": "load",
+   "section": 5
+  },
+  {
+   "path": "div.min-h-120:nth-of-type(2) > div.col.gap-16 > div:nth-of-type(3) > div.relative.mt-4:nth-of-type(2) > div.bg-green.absolute",
+   "tag": "div",
+   "property": "width",
+   "samples": [
+    [
+     0,
+     "0%",
+     0
+    ],
+    [
+     494,
+     "6.31231%",
+     0
+    ],
+    [
+     745,
+     "12.9963%",
+     0
+    ],
+    [
+     1008,
+     "19.6673%",
+     0
+    ],
+    [
+     1227,
+     "25.1374%",
+     0
+    ],
+    [
+     1477,
+     "31.1267%",
+     0
+    ],
+    [
+     1710,
+     "36.5622%",
+     0
+    ],
+    [
+     1952,
+     "42.0106%",
+     0
+    ],
+    [
+     2194,
+     "47.3278%",
+     0
+    ],
+    [
+     2427,
+     "52.2332%",
+     0
+    ],
+    [
+     2661,
+     "57.047%",
+     0
+    ],
+    [
+     2910,
+     "61.8733%",
+     0
+    ],
+    [
+     3143,
+     "66.2491%",
+     0
+    ],
+    [
+     3377,
+     "70.4364%",
+     0
+    ],
+    [
+     3610,
+     "74.4098%",
+     0
+    ],
+    [
+     3860,
+     "78.4553%",
+     0
+    ],
+    [
+     4093,
+     "81.9776%",
+     0
+    ],
+    [
+     4327,
+     "85.2178%",
+     0
+    ],
+    [
+     4577,
+     "88.4555%",
+     0
+    ],
+    [
+     4810,
+     "91.1476%",
+     0
+    ],
+    [
+     5043,
+     "93.5733%",
+     0
+    ],
+    [
+     5294,
+     "95.7829%",
+     0
+    ],
+    [
+     5527,
+     "97.4906%",
+     0
+    ],
+    [
+     5760,
+     "98.7806%",
+     0
+    ],
+    [
+     6027,
+     "99.7176%",
+     0
+    ],
+    [
+     6260,
+     "99.9998%",
+     0
+    ],
+    [
+     19393,
+     "4.97611%",
+     0
+    ],
+    [
+     19643,
+     "11.6425%",
+     0
+    ],
+    [
+     19876,
+     "17.6765%",
+     0
+    ],
+    [
+     20110,
+     "23.4771%",
+     0
+    ],
+    [
+     20359,
+     "29.5636%",
+     0
+    ],
+    [
+     20593,
+     "35.0103%",
+     0
+    ],
+    [
+     20834,
+     "40.4936%",
+     720
+    ],
+    [
+     21360,
+     "51.9405%",
+     2160
+    ],
+    [
+     21643,
+     "57.6997%",
+     3600
+    ],
+    [
+     22095,
+     "66.3188%",
+     5040
+    ],
+    [
+     22526,
+     "73.8894%",
+     7920
+    ],
+    [
+     22793,
+     "78.209%",
+     8640
+    ],
+    [
+     23026,
+     "81.7457%",
+     9854
+    ],
+    [
+     23293,
+     "85.4324%",
+     0
+    ],
+    [
+     23543,
+     "88.6504%",
+     0
+    ],
+    [
+     23776,
+     "91.3224%",
+     0
+    ],
+    [
+     24028,
+     "93.9138%",
+     0
+    ],
+    [
+     24276,
+     "96.0645%",
+     0
+    ],
+    [
+     24509,
+     "97.6874%",
+     0
+    ],
+    [
+     24743,
+     "98.9363%",
+     0
+    ],
+    [
+     25028,
+     "99.8276%",
+     0
+    ],
+    [
+     25244,
+     "0px",
+     0
+    ]
+   ],
+   "changes": 674,
+   "startMs": 13724,
+   "durationMs": 25244,
+   "trigger": "load",
+   "section": 5
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.min-h-120:nth-of-type(2) > div.col.gap-16 > div:nth-of-type(1) > div.overflow-hidden:nth-of-type(2)",
+   "tag": "div",
+   "property": "height",
+   "samples": [
+    [
+     0,
+     "auto",
+     0
+    ],
+    [
+     0,
+     "0.400004px",
+     0
+    ],
+    [
+     15,
+     "2.05168px",
+     0
+    ],
+    [
+     32,
+     "5.30788px",
+     0
+    ],
+    [
+     49,
+     "10.112px",
+     0
+    ],
+    [
+     65,
+     "16.0767px",
+     0
+    ],
+    [
+     82,
+     "23.9238px",
+     0
+    ],
+    [
+     99,
+     "32.5079px",
+     0
+    ],
+    [
+     115,
+     "42.6219px",
+     0
+    ],
+    [
+     132,
+     "53.4168px",
+     0
+    ],
+    [
+     149,
+     "64.2989px",
+     0
+    ],
+    [
+     165,
+     "74.199px",
+     0
+    ],
+    [
+     182,
+     "83.9183px",
+     0
+    ],
+    [
+     199,
+     "92.395px",
+     0
+    ],
+    [
+     215,
+     "99.0702px",
+     0
+    ],
+    [
+     232,
+     "104.63px",
+     0
+    ],
+    [
+     249,
+     "108.416px",
+     0
+    ],
+    [
+     265,
+     "110.936px",
+     0
+    ],
+    [
+     282,
+     "111.963px",
+     0
+    ],
+    [
+     299,
+     "auto",
+     0
+    ]
+   ],
+   "changes": 20,
+   "startMs": 38968,
+   "durationMs": 299,
+   "trigger": "load",
+   "section": 5
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(2)",
+   "tag": "div",
+   "property": "transform",
+   "samples": [
+    [
+     0,
+     "translateY(17.5626px)",
+     0
+    ],
+    [
+     20,
+     "translateY(14.2621px)",
+     0
+    ],
+    [
+     28,
+     "translateY(13.1241px)",
+     0
+    ],
+    [
+     44,
+     "translateY(10.9582px)",
+     0
+    ],
+    [
+     61,
+     "translateY(8.82323px)",
+     0
+    ],
+    [
+     77,
+     "translateY(6.95994px)",
+     0
+    ],
+    [
+     94,
+     "translateY(5.17px)",
+     0
+    ],
+    [
+     111,
+     "translateY(3.58137px)",
+     0
+    ],
+    [
+     127,
+     "translateY(2.28938px)",
+     0
+    ],
+    [
+     144,
+     "translateY(1.1875px)",
+     0
+    ],
+    [
+     161,
+     "translateY(0.406296px)",
+     0
+    ],
+    [
+     177,
+     "translateY(0.0331179px)",
+     0
+    ],
+    [
+     194,
+     "none",
+     0
+    ]
+   ],
+   "changes": 13,
+   "startMs": 1041,
+   "durationMs": 194,
+   "trigger": "load",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(3)",
+   "tag": "div",
+   "property": "transform",
+   "samples": [
+    [
+     0,
+     "translateY(18.1943px)",
+     0
+    ],
+    [
+     17,
+     "translateY(15.58px)",
+     0
+    ],
+    [
+     33,
+     "translateY(13.2638px)",
+     0
+    ],
+    [
+     50,
+     "translateY(10.9582px)",
+     0
+    ],
+    [
+     67,
+     "translateY(8.82323px)",
+     0
+    ],
+    [
+     83,
+     "translateY(6.95994px)",
+     0
+    ],
+    [
+     100,
+     "translateY(5.17px)",
+     0
+    ],
+    [
+     118,
+     "translateY(3.48945px)",
+     0
+    ],
+    [
+     133,
+     "translateY(2.28938px)",
+     0
+    ],
+    [
+     150,
+     "translateY(1.1875px)",
+     0
+    ],
+    [
+     167,
+     "translateY(0.443401px)",
+     0
+    ],
+    [
+     183,
+     "translateY(0.0331179px)",
+     0
+    ],
+    [
+     200,
+     "none",
+     0
+    ]
+   ],
+   "changes": 13,
+   "startMs": 1135,
+   "durationMs": 200,
+   "trigger": "load",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(4)",
+   "tag": "div",
+   "property": "transform",
+   "samples": [
+    [
+     0,
+     "translateY(18.1943px)",
+     0
+    ],
+    [
+     18,
+     "translateY(15.4304px)",
+     0
+    ],
+    [
+     33,
+     "translateY(13.2638px)",
+     0
+    ],
+    [
+     50,
+     "translateY(10.9582px)",
+     0
+    ],
+    [
+     67,
+     "translateY(8.93976px)",
+     0
+    ],
+    [
+     83,
+     "translateY(6.95994px)",
+     0
+    ],
+    [
+     100,
+     "translateY(5.17px)",
+     0
+    ],
+    [
+     117,
+     "translateY(3.66249px)",
+     0
+    ],
+    [
+     133,
+     "translateY(2.28938px)",
+     0
+    ],
+    [
+     150,
+     "translateY(1.1875px)",
+     0
+    ],
+    [
+     167,
+     "translateY(0.443401px)",
+     0
+    ],
+    [
+     184,
+     "translateY(0.0231546px)",
+     0
+    ],
+    [
+     202,
+     "none",
+     0
+    ]
+   ],
+   "changes": 13,
+   "startMs": 1235,
+   "durationMs": 202,
+   "trigger": "load",
+   "section": 3
+  },
+  {
+   "path": "div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2) > div.col.gap-6 > div.col.gap-4 > div.row.items-start:nth-of-type(1)",
+   "tag": "div",
+   "property": "transform",
+   "samples": [
+    [
+     0,
+     "translateY(11.0894px)",
+     0
+    ],
+    [
+     39,
+     "translateY(6.41754px)",
+     0
+    ],
+    [
+     56,
+     "translateY(4.77144px)",
+     0
+    ],
+    [
+     76,
+     "translateY(2.82838px)",
+     0
+    ],
+    [
+     84,
+     "translateY(2.22158px)",
+     0
+    ],
+    [
+     100,
+     "translateY(1.1875px)",
+     0
+    ],
+    [
+     117,
+     "translateY(0.406296px)",
+     0
+    ],
+    [
+     133,
+     "translateY(0.0331179px)",
+     0
+    ],
+    [
+     150,
+     "none",
+     0
+    ]
+   ],
+   "changes": 9,
+   "startMs": 985,
+   "durationMs": 150,
+   "trigger": "load",
+   "section": 3
+  },
+  {
+   "path": "main > section.dark.bg-dark:nth-of-type(3) > div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2)",
+   "tag": "div",
+   "property": "transform",
+   "samples": [
+    [
+     0,
+     "translateY(11.0894px)",
+     0
+    ],
+    [
+     39,
+     "translateY(6.41754px)",
+     0
+    ],
+    [
+     56,
+     "translateY(4.77144px)",
+     0
+    ],
+    [
+     76,
+     "translateY(2.82838px)",
+     0
+    ],
+    [
+     84,
+     "translateY(2.22158px)",
+     0
+    ],
+    [
+     100,
+     "translateY(1.1875px)",
+     0
+    ],
+    [
+     117,
+     "translateY(0.406296px)",
+     0
+    ],
+    [
+     133,
+     "translateY(0.0331179px)",
+     0
+    ],
+    [
+     150,
+     "none",
+     0
+    ]
+   ],
+   "changes": 9,
+   "startMs": 985,
+   "durationMs": 150,
+   "trigger": "load",
+   "section": 3
+  }
+ ],
+ "classChanges": [
+  {
+   "path": "section.Toastify > div.Toastify__toast-container > div.Toastify__toast.Toastify__toast-theme--light",
+   "added": [],
+   "removed": [
+    "Toastify--animate",
+    "Toastify__bounce-enter--bottom-right"
+   ],
+   "atMs": 1436,
+   "scrollY": 0,
+   "section": 12
+  },
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(3)",
+   "added": [
+    "hover:text-light/90",
+    "text-light/30"
+   ],
+   "removed": [
+    "text-green"
+   ],
+   "atMs": 12944,
+   "scrollY": 0,
+   "section": 6
+  },
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(4)",
+   "added": [
+    "hover:text-light/90",
+    "text-light/30"
+   ],
+   "removed": [
+    "text-green"
+   ],
+   "atMs": 18975,
+   "scrollY": 0,
+   "section": 6
+  },
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(5)",
+   "added": [
+    "hover:text-light/90",
+    "text-light/30"
+   ],
+   "removed": [
+    "text-green"
+   ],
+   "atMs": 24981,
+   "scrollY": 0,
+   "section": 6
+  },
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(6)",
+   "added": [
+    "hover:text-light/90",
+    "text-light/30"
+   ],
+   "removed": [
+    "text-green"
+   ],
+   "atMs": 30993,
+   "scrollY": 0,
+   "section": 6
+  },
+  {
+   "path": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(7)",
+   "added": [
+    "hover:text-light/90",
+    "text-light/30"
+   ],
+   "removed": [
+    "text-green"
+   ],
+   "atMs": 36996,
+   "scrollY": 0,
+   "section": 6
+  }
+ ],
+ "films": [
+  {
+   "file": "reference/motion/films/01-scripted-section.jpg",
+   "kind": "scripted",
+   "label": "Scripted div: 5 moving parts (transform)",
+   "section": "04-section",
+   "element": "main > section.dark.bg-dark:nth-of-type(3) > div.max-w-content.mx-auto > div.col.gap-8:nth-of-type(2)",
+   "frameTimesMs": [
+    0,
+    320,
+    641,
+    960,
+    1281,
+    1600
+   ]
+  },
+  {
+   "file": "reference/motion/films/02-scripted-section.jpg",
+   "kind": "scripted",
+   "label": "Scripted div: 4 moving parts (width, height)",
+   "section": "06-section",
+   "element": "main > section:nth-of-type(5) > div.max-w-content.mx-auto > div.min-h-120:nth-of-type(2) > div.col.gap-16",
+   "frameTimesMs": [
+    0,
+    1201,
+    2400,
+    3600,
+    4800,
+    6001
+   ]
+  },
+  {
+   "file": "reference/motion/films/03-loop-section.jpg",
+   "kind": "loop",
+   "label": "Loop: scroll",
+   "section": "05-section",
+   "element": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(1)",
+   "frameTimesMs": [
+    0,
+    1200,
+    2400,
+    3599,
+    4800,
+    6000
+   ]
+  },
+  {
+   "file": "reference/motion/films/04-loop-section.jpg",
+   "kind": "loop",
+   "label": "Loop: scroll",
+   "section": "05-section",
+   "element": "div.col:nth-of-type(2) > div.relative.mb-4:nth-of-type(1) > div.absolute.inset-x-0:nth-of-type(1) > div.rfm-marquee-container:nth-of-type(2) > div.rfm-marquee:nth-of-type(2)",
+   "frameTimesMs": [
+    0,
+    1200,
+    2401,
+    3601,
+    4799,
+    6001
+   ]
+  },
+  {
+   "file": "reference/motion/films/08-reveal-section.jpg",
+   "kind": "reveal",
+   "label": "Reveal: +hover:text-light/90 +text-light/30",
+   "section": "07-section",
+   "element": "section.dark.bg-dark:nth-of-type(6) > div.max-w-content.mx-auto > div.relative.h-16:nth-of-type(3) > div.row.h-full > button.transition-colors:nth-of-type(3)",
+   "frameTimesMs": [
+    0,
+    153,
+    282,
+    408,
+    544,
+    681
+   ]
+  }
+ ],
+ "states": [
+  {
+   "file": "reference/components/01-tab.jpg",
+   "kind": "tab",
+   "label": "tab a.rounded-md.px-4:nth-of-type(1)",
+   "section": "01-div"
+  },
+  {
+   "file": "reference/components/02-tab.jpg",
+   "kind": "tab",
+   "label": "tab a.rounded-md.px-4:nth-of-type(2)",
+   "section": "01-div"
+  },
+  {
+   "file": "reference/components/03-nav-link.jpg",
+   "kind": "nav-link",
+   "label": "nav-link a.transition-colors.group:nth-of-type(1)",
+   "section": "01-div"
+  },
+  {
+   "file": "reference/components/04-button.jpg",
+   "kind": "button",
+   "label": "button a.transition-colors.group:nth-of-type(2)",
+   "section": "01-div"
+  },
+  {
+   "file": "reference/components/05-button.jpg",
+   "kind": "button",
+   "label": "button a.transition-colors.group",
+   "section": "02-section"
+  },
+  {
+   "file": "reference/components/06-card.jpg",
+   "kind": "card",
+   "label": "card div.col.w-full",
+   "section": "02-section"
+  },
+  {
+   "file": "reference/components/07-card.jpg",
+   "kind": "card",
+   "label": "card div.row.items-start:nth-of-type(1)",
+   "section": "04-section"
+  }
+ ],
+ "lottie": []
+}

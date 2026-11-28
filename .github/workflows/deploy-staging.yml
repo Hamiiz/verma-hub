@@ -1,0 +1,95 @@
+name: Deploy staging (Render)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install and verify
+        run: |
+          npm ci
+          npx prisma generate
+          npm run build
+          npm test
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push immutable image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: app
+          push: true
+          tags: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+
+      - name: Build and push migration image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: migrate
+          push: true
+          tags: ghcr.io/${{ github.repository }}:migrate-sha-${{ github.sha }}
+
+      - name: Trigger Render staging deploy hooks
+        run: |
+          curl --fail --silent --show-error -X POST "$RENDER_MIGRATE_HOOK"
+          curl --fail --silent --show-error -X POST "$RENDER_API_HOOK"
+          curl --fail --silent --show-error -X POST "$RENDER_BOT_HOOK"
+          curl --fail --silent --show-error -X POST "$RENDER_JOBS_HOOK"
+        env:
+          RENDER_MIGRATE_HOOK: ${{ secrets.RENDER_MIGRATE_DEPLOY_HOOK }}
+          RENDER_API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+          RENDER_BOT_HOOK: ${{ secrets.RENDER_BOT_DEPLOY_HOOK }}
+          RENDER_JOBS_HOOK: ${{ secrets.RENDER_JOBS_DEPLOY_HOOK }}
+
+      - name: Wait for staging API health
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent "$STAGING_API_URL/health" > /dev/null; then exit 0; fi
+            sleep 10
+          done
+          echo "Staging API did not become healthy" >&2
+          exit 1
+        env:
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+
+      - name: Smoke and integration checks
+        run: node scripts/smoke.mjs
+        env:
+          API_BASE_URL: ${{ secrets.STAGING_API_URL }}
+
+      - name: Exercise staging Telegram bot
+        run: |
+          curl --fail --silent --show-error \
+            -H "x-telegram-bot-api-secret-token: $WEBHOOK_SECRET" \
+            -H 'content-type: application/json' \
+            -d '{"update_id":999999999,"message":{"message_id":1,"date":0,"chat":{"id":1,"type":"private"},"from":{"id":1,"is_bot":false,"first_name":"Smoke"},"text":"/help"}}' \
+            "$STAGING_BOT_URL/telegram/webhook"
+        env:
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          STAGING_BOT_URL: ${{ secrets.STAGING_BOT_URL }}

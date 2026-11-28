@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Platform identity. Telegram ID is the single auth anchor.
+model User {
+  telegramId BigInt   @id
+  username   String?  @unique
+  firstName  String
+  lastName   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  feedbackProfile FeedbackProfile?
+  incentiveLink   IncentiveLink?
+  overtimeAgent   OvertimeAgent?
+  roles           UserRole[]
+
+  @@map("users")
+}
+
+model UserRole {
+  telegramId BigInt
+  scope      String
+  isActive   Boolean   @default(true)
+  addedBy    BigInt?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [telegramId], references: [telegramId], onDelete: Cascade)
+
+  @@id([telegramId, scope])
+  @@map("user_roles")
+}
+
+// ── Feedback domain ─────────────────────────────────────────────────────────
+model FeedbackProfile {
+  telegramId  BigInt   @id
+  isAnonymous Boolean  @default(false)
+  isBanned    Boolean  @default(false)
+  banReason   String?
+  bannedAt    DateTime?
+  user        User     @relation(fields: [telegramId], references: [telegramId], onDelete: Cascade)
+
+  @@map("feedback_profiles")
+}
+
+model FeedbackCategory {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("feedback_categories")
+}
+
+// Sealed routing store. Only the bot service DB role may read telegramId.
+model ReplyRoute {
+  adminMessageId BigInt   @id
+  token          String   @unique
+  telegramId     BigInt
+  senderLabel    String
+  createdAt      DateTime @default(now())
+
+  @@map("reply_routes")
+}
+
+// ── Incentive domain ────────────────────────────────────────────────────────
+model Employee {
+  id              Int      @id @default(autoincrement())
+  nameId          String   @unique
+  fullName        String
+  firstName       String
+  fatherName      String
+  grandfatherName String
+  isArchived      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  aliases    EmployeeAlias[]
+  incentives Incentive[]
+  link       IncentiveLink?
+
+  @@map("employees")
+}
+
+model EmployeeAlias {
+  id         Int      @id @default(autoincrement())
+  employeeId Int
+  alias      String   @unique
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("employee_aliases")
+}
+
+// Strict 1:1: telegramId is PK and employeeId is UNIQUE.
+model IncentiveLink {
+  telegramId      BigInt    @id
+  employeeId      Int       @unique
+  isLinked        Boolean   @default(true)
+  linkedAt        DateTime?
+  telegramUsername String?
+  user            User      @relation(fields: [telegramId], references: [telegramId], onDelete: Cascade)
+  employee        Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("incentive_links")
+}
+
+model Incentive {
+  id         Int      @id @default(autoincrement())
+  employeeId Int
+  month      String
+  amount     Float
+  currency   String   @default("ETB")
+  createdAt  DateTime @default(now())
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, month])
+  @@map("incentives")
+}
+
+model Notification {
+  id          Int      @id @default(autoincrement())
+  type        String
+  month       String?
+  message     String?
+  processedBy String
+  successCount Int     @default(0)
+  failCount   Int      @default(0)
+  sentAt      DateTime @default(now())
+
+  @@map("notifications")
+}
+
+// ── Overtime domain (schema ready, behaviour ported in a later phase) ───────
+model OvertimeAgent {
+  telegramId       BigInt            @id
+  telegramUsername String?
+  agentName        String
+  createdAt        DateTime          @default(now())
+  user       User              @relation(fields: [telegramId], references: [telegramId], onDelete: Cascade)
+  signups    OvertimeSignup[]
+
+  @@map("overtime_agents")
+}
+
+model OvertimeEvent {
+  id                    Int       @id @default(autoincrement())
+  title                 String
+  createdByTelegramId   BigInt
+  days                  Json
+  timeSlots             Json
+  maxAgents             Int?
+  isOpen                Boolean   @default(true)
+  disabledDays          Json
+  allowedClasses        Json
+  deadline              DateTime?
+  closedAt              DateTime?
+  groupChatId           BigInt
+  announcementMessageId BigInt?
+  createdAt             DateTime  @default(now())
+  signups               OvertimeSignup[]
+
+  @@map("overtime_events")
+}
+
+model OvertimeSignup {
+  id              Int      @id @default(autoincrement())
+  agentTelegramId BigInt
+  eventId         Int
+  day             String
+  hours           Decimal  @db.Decimal(4, 1)
+  classType       String
+  confirmedAt     DateTime @default(now())
+  agent           OvertimeAgent @relation(fields: [agentTelegramId], references: [telegramId], onDelete: Cascade)
+  event           OvertimeEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([agentTelegramId, eventId, day])
+  @@map("overtime_signups")
+}
+
+// ── Platform infrastructure ─────────────────────────────────────────────────
+model BotSession {
+  id         String   @id
+  telegramId BigInt?
+  domain     String
+  data       Json
+  updatedAt  DateTime @updatedAt
+
+  @@map("bot_sessions")
+}
+
+model OutboxMessage {
+  id            String   @id @default(uuid())
+  domain        String
+  kind          String
+  payload       Json
+  status        String   @default("PENDING")
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+  lastError     String?
+  createdAt     DateTime @default(now())
+
+  @@map("outbox_messages")
+}
+
+// Durable replacement for the legacy Django LocMemCache idempotency keys.
+// Shared by every Verma Hub instance, so duplicate webhook deliveries and
+// double-clicks are suppressed reliably.
+model IdempotencyKey {
+  key       String   @id
+  value     String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@map("idempotency_keys")
+}

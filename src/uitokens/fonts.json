@@ -1,0 +1,24 @@
+[
+  {
+    "family": "ui-sans-serif",
+    "roles": [
+      "body"
+    ],
+    "licence": "free",
+    "licenceName": "System font",
+    "install": null,
+    "alternative": null,
+    "note": "Ships with the operating system; nothing to install."
+  },
+  {
+    "family": "Anton",
+    "roles": [
+      "display"
+    ],
+    "licence": "free",
+    "licenceName": "SIL Open Font License (Google Fonts)",
+    "install": "next/font/google (Anton) or npm i @fontsource-variable/anton",
+    "alternative": null,
+    "note": "Install from Google Fonts or Fontsource, never from the source site."
+  }
+]

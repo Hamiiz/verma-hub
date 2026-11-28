@@ -1,0 +1,15 @@
+# Production outbox/deadline worker. No public HTTP service.
+app = "verma-hub-jobs"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SERVICE = "jobs"
+  NODE_ENV = "production"
+  PORT = "8080"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

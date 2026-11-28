@@ -1,0 +1,105 @@
+# Staging (pre-prod) blueprint. Secrets are set in the Render dashboard and
+# referenced with sync: false; only non-secret defaults live in Git.
+databases:
+  - name: verma-hub-db-staging
+    plan: starter
+    postgresMajorVersion: 16
+
+services:
+  - type: job
+    name: verma-hub-migrate-staging
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: npx prisma migrate deploy
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verma-hub-db-staging
+          property: connectionString
+
+  - type: web
+    name: verma-hub-api-staging
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c "node dist/api/server.js"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVICE
+        value: api
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verma-hub-db-staging
+          property: connectionString
+      - key: BOT_TOKEN
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: BOT_SERVICE_SECRET
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: API_BASE_URL
+        sync: false
+
+  - type: web
+    name: verma-hub-bot-staging
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c "node dist/bot/server.js"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVICE
+        value: bot
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verma-hub-db-staging
+          property: connectionString
+      - key: BOT_TOKEN
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: BOT_SERVICE_SECRET
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_WEBHOOK_URL
+        sync: false
+      - key: API_BASE_URL
+        sync: false
+      - key: ADMIN_CHAT_ID
+        sync: false
+      - key: GROUP_CHAT_ID
+        sync: false
+
+  - type: worker
+    name: verma-hub-jobs-staging
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c "node dist/jobs/server.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVICE
+        value: jobs
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verma-hub-db-staging
+          property: connectionString
+      - key: BOT_TOKEN
+        sync: false
+      - key: API_BASE_URL
+        sync: false

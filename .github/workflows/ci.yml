@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify no runtime code imports from reference sources
+        run: |
+          if grep -R -nE "(from|require\()[^)]*(legacy|reference)/" src; then
+            echo "Runtime code must not import the reference bot sources" >&2
+            exit 1
+          fi
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Unit and rule-parity tests
+        run: npm test
+
+      - name: Validate Compose file
+        run: docker compose config --quiet
+
+      - name: Build production image
+        run: docker build --target app -t verma-hub:ci .
+
+      - name: Scan image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: verma-hub:ci
+          scan-type: image
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
