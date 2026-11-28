@@ -30,7 +30,7 @@ export function ErrorState({ title = "That didn't work", body, onRetry }: ErrorS
       {body ? <div className="vh-state__body">{body}</div> : null}
       {onRetry ? (
         <Button onClick={onRetry} variant="outline">
-          Try again
+          Try Again
         </Button>
       ) : null}
     </div>

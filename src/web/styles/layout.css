@@ -207,6 +207,24 @@
   overflow-wrap: anywhere;
 }
 
+.vh-module {
+  align-content: start;
+  display: grid;
+  gap: var(--vh-gap-2);
+}
+
+.vh-module p {
+  margin: 0;
+}
+
+.vh-module--action {
+  border-color: var(--vh-accent);
+}
+
+.vh-module__session {
+  margin-top: var(--vh-space-2);
+}
+
 .vh-footer {
   border-top: var(--vh-border-width) solid var(--vh-border);
   color: var(--vh-muted);
