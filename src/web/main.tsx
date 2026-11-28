@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Button, Card } from './components';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/layout.css';
 import './styles/components.css';
 
 function Placeholder() {

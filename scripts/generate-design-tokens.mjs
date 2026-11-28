@@ -105,7 +105,6 @@ lines.push(
   '  --vh-surface-alt: var(--vh-color-surface-alt);',
   '  --vh-text: var(--tg-theme-text-color, var(--vh-color-text));',
   '  --vh-muted: var(--vh-color-text-muted-dark);',
-  '  --vh-border: var(--vh-color-border);',
   '  --vh-border: color-mix(in srgb, var(--vh-text) 12%, var(--vh-surface));',
   '  --vh-accent: var(--vh-color-accent-dark);',
   '  --vh-accent-strong: var(--vh-color-accent-dark-strong);',

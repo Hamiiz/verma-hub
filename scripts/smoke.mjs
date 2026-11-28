@@ -8,6 +8,7 @@ const checks = [
   ['GET', '/health', 200],
   ['GET', '/openapi.json', 200],
   ['GET', '/docs/', 200],
+  ['GET', '/app/', 200],
   ['GET', '/api/incentives/current', 401],
 ];
 

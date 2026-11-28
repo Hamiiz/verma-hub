@@ -6,7 +6,8 @@ COPY prisma ./prisma
 RUN npx prisma generate
 
 FROM deps AS build
-COPY tsconfig.json ./
+COPY tsconfig.json tsconfig.web.json vite.config.ts index.html ./
+COPY scripts ./scripts
 COPY src ./src
 RUN npm run build
 

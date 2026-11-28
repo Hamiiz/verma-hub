@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { env } from '../config/env';
@@ -28,6 +29,20 @@ export function createApp() {
   app.use('/api/feedback', feedbackRouter);
   app.use('/api/overtime', overtimeRouter);
   app.use('/api/admin', adminRouter);
+
+  const webDistDir = process.env.WEB_DIST_DIR
+    ? path.resolve(process.env.WEB_DIST_DIR)
+    : path.resolve(process.cwd(), 'dist/web');
+  const webIndex = path.join(webDistDir, 'index.html');
+  app.get('/app', (_req, res) => {
+    res.setHeader('cache-control', 'no-cache');
+    res.sendFile(webIndex);
+  });
+  app.use('/app', express.static(webDistDir, { index: false, immutable: true, maxAge: '1y' }));
+  app.get('/app/*', (_req, res) => {
+    res.setHeader('cache-control', 'no-cache');
+    res.sendFile(webIndex);
+  });
 
   app.use(errorHandler);
   return app;
