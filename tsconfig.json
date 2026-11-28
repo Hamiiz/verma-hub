@@ -14,5 +14,5 @@
     "declaration": false
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "legacy", "tests"]
+  "exclude": ["node_modules", "dist", "legacy", "tests", "src/web"]
 }

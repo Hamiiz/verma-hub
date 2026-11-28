@@ -1,0 +1,53 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+html {
+  background: var(--vh-bg);
+  color-scheme: dark light;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--vh-bg);
+  color: var(--vh-text);
+  font-family: var(--vh-font-body);
+  font-size: var(--vh-type-body-size);
+  line-height: var(--vh-type-body-line);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+a {
+  color: var(--vh-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vh-focus);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
