@@ -281,6 +281,15 @@ export const openapiDocument = {
         responses: ok('Categories'),
       },
     },
+    '/api/feedback/reply-routes': {
+      get: {
+        tags: ['Feedback', 'Admin'],
+        security: bearer,
+        summary: 'List reply routes for admin reply selection',
+        description: 'Returns only messageId, senderLabel and createdAt. Tokens and sender Telegram IDs are never exposed.',
+        responses: ok('Routing metadata without sender identity'),
+      },
+    },
     '/api/feedback/reply': {
       post: {
         tags: ['Feedback', 'Admin'],

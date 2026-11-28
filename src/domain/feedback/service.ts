@@ -269,6 +269,20 @@ export async function submitFeedback(input: FeedbackSubmissionInput) {
   return { alias, anonymous: input.anonymous, categoryName: categoryName ?? 'General' };
 }
 
+/** Admin listing exposes only routing metadata. Tokens and sender ids stay sealed. */
+export async function listReplyRoutes() {
+  const routes = await prisma.replyRoute.findMany({
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+    select: { adminMessageId: true, senderLabel: true, createdAt: true },
+  });
+  return routes.map((route) => ({
+    messageId: Number(route.adminMessageId),
+    senderLabel: route.senderLabel,
+    createdAt: route.createdAt,
+  }));
+}
+
 export async function resolveReplyRoute(adminMessageId: number) {
   return prisma.replyRoute.findUnique({
     where: { adminMessageId: BigInt(adminMessageId) },

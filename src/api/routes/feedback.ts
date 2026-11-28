@@ -8,6 +8,7 @@ import {
   getActiveCategories,
   getProfile,
   getStats,
+  listReplyRoutes,
   removeCategory,
   replyToFeedback,
   submitFeedback,
@@ -102,6 +103,13 @@ feedbackRouter.post(
 );
 
 feedbackRouter.use(requireScope(SCOPES.FEEDBACK_ADMIN));
+
+feedbackRouter.get(
+  '/reply-routes',
+  asyncRoute(async (_req, res) => {
+    res.json({ routes: await listReplyRoutes() });
+  }),
+);
 
 feedbackRouter.post(
   '/reply',

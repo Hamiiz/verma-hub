@@ -1,15 +1,38 @@
-import { AppShell } from '../components';
+import { useState } from 'react';
+import { AppShell, Button, Tabs } from '../components';
 import type { Session } from '../lib/api';
-import { scopeLabel } from '../lib/session';
+import { canManage, scopeLabel, SCOPES } from '../lib/session';
+import { FeedbackAdmin } from './admin/FeedbackAdmin';
+import { IncentiveAdmin } from './admin/IncentiveAdmin';
+import { OvertimeAdmin } from './admin/OvertimeAdmin';
+import { RolesAdmin } from './admin/RolesAdmin';
+
+type AdminTab = 'feedback' | 'overtime' | 'incentives' | 'roles';
 
 interface AdminConsoleProps {
   session: Session;
   onHome: () => void;
 }
 
+const tabs = [
+  { id: 'feedback', label: 'Feedback', scope: SCOPES.FEEDBACK_ADMIN },
+  { id: 'overtime', label: 'Overtime', scope: SCOPES.OVERTIME_ADMIN },
+  { id: 'incentives', label: 'Incentives', scope: SCOPES.INCENTIVE_ADMIN },
+  { id: 'roles', label: 'Roles', scope: SCOPES.PLATFORM_ADMIN },
+] as const;
+
 export function AdminConsole({ session, onHome }: AdminConsoleProps) {
+  const [tab, setTab] = useState<AdminTab>('feedback');
+  const available = tabs.filter((item) => canManage(session, item.scope));
+  const active = available.some((item) => item.id === tab) ? tab : available[0]?.id ?? 'feedback';
+
   return (
     <AppShell
+      actions={
+        <Button onClick={onHome} variant="ghost">
+          Home
+        </Button>
+      }
       eyebrow="Administration"
       onHome={onHome}
       scopeLabel={scopeLabel(session)}
@@ -17,7 +40,18 @@ export function AdminConsole({ session, onHome }: AdminConsoleProps) {
       subtitle="Manage the three department services and platform roles."
       title="Admin Console"
     >
-      <p className="vh-muted">Loading admin actions.</p>
+      <Tabs
+        items={available.map((item) => ({ id: item.id, label: item.label }))}
+        label="Admin sections"
+        onChange={(value) => setTab(value as AdminTab)}
+        value={active}
+      />
+      <section className="vh-section">
+        {active === 'feedback' ? <FeedbackAdmin /> : null}
+        {active === 'overtime' ? <OvertimeAdmin /> : null}
+        {active === 'incentives' ? <IncentiveAdmin /> : null}
+        {active === 'roles' ? <RolesAdmin /> : null}
+      </section>
     </AppShell>
   );
 }
