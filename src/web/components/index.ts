@@ -5,6 +5,7 @@ export * from './Card';
 export * from './DataTable';
 export * from './Field';
 export * from './Modal';
+export * from './Rail';
 export * from './States';
 export * from './Tabs';
 export * from './Toast';

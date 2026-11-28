@@ -1,4 +1,4 @@
-import { AppShell, Badge, Card, CardButton } from '../components';
+import { AppShell, Badge, Card, CardButton, Rail } from '../components';
 import type { Session } from '../lib/api';
 import { haptic } from '../lib/telegram';
 import { isAdmin, scopeLabel } from '../lib/session';
@@ -37,6 +37,8 @@ export function HomeScreen({ session, onAdmin }: HomeScreenProps) {
       subtitle="One place for feedback, overtime and incentives."
       title="Department Hub"
     >
+      <Rail items={['Feedback', 'Overtime', 'Incentives', 'Telegram Auth']} />
+
       <section className="vh-section">
         <div className="vh-grid vh-grid--3">
           {modules.map((module) => (
@@ -69,7 +71,10 @@ export function HomeScreen({ session, onAdmin }: HomeScreenProps) {
               <div className="vh-title">Telegram session</div>
               <p className="vh-muted">Telegram handles auth through telegram_id.</p>
             </div>
-            <Badge>Verified</Badge>
+            <div className="vh-row">
+              <span aria-hidden="true" className="vh-live-dot" />
+              <Badge>Verified</Badge>
+            </div>
           </div>
           <div className="vh-stack vh-module__session">
             <span className="vh-field__label">Telegram ID</span>
