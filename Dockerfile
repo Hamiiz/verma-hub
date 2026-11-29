@@ -29,6 +29,8 @@ CMD ["npx", "prisma", "migrate", "deploy"]
 
 # Default image. SERVICE=api|bot|jobs is set by the platform/compose.
 FROM runtime-base AS app
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 ENV SERVICE=api
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

@@ -48,26 +48,32 @@ jobs:
           tags: |
             ghcr.io/hamiiz/verma-hub:sha-${{ github.sha }}
             ghcr.io/hamiiz/verma-hub:staging
+          build-args: |
+            APP_VERSION=${{ github.sha }}
 
       - name: Trigger Render staging deploy hook
         run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK"
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
 
-      - name: Wait for staging API health
+      - name: Wait for new staging image to take traffic
         run: |
-          for i in $(seq 1 30); do
-            if curl --fail --silent "$STAGING_API_URL/health" > /dev/null; then exit 0; fi
+          for i in $(seq 1 60); do
+            if curl --fail --silent "$STAGING_API_URL/health" | grep -q "\"version\":\"$VERSION\""; then
+              curl --fail --silent "$STAGING_API_URL/health"
+              exit 0
+            fi
             sleep 10
           done
-          echo "Staging API did not become healthy" >&2
+          echo "Staging API did not deploy version $VERSION" >&2
           exit 1
         env:
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          VERSION: ${{ github.sha }}
 
       - name: Wait for combined runtime readiness
         run: |
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             if curl --fail --silent "$STAGING_API_URL/runtime" | grep -q '"status":"ok"'; then
               curl --silent "$STAGING_API_URL/runtime"
               exit 0
@@ -83,6 +89,7 @@ jobs:
         run: node scripts/smoke.mjs
         env:
           API_BASE_URL: ${{ secrets.STAGING_API_URL }}
+          EXPECTED_VERSION: ${{ github.sha }}
 
       - name: Exercise staging Telegram bot
         run: |

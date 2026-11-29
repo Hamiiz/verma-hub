@@ -16,6 +16,8 @@ import {
 } from '../infra/startup';
 import { startWorkers } from '../jobs/server';
 
+const serviceVersion = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
+
 export function createCombinedApp() {
   const bot = createBot();
   const app = createApp((server) => {
@@ -24,6 +26,7 @@ export function createCombinedApp() {
         status: 'ok',
         service: 'verma-hub',
         uptimeSeconds: Math.round(process.uptime()),
+        version: serviceVersion,
       });
     });
 
@@ -37,6 +40,7 @@ export function createCombinedApp() {
         migrationsReady,
         service: 'verma-hub',
         status: ready ? 'ok' : 'starting',
+        version: serviceVersion,
       });
     });
 

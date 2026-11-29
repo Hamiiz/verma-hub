@@ -41,4 +41,12 @@ for (const path of requiredPaths) {
   if (!ok) failed = true;
 }
 
+const expectedVersion = process.env.EXPECTED_VERSION;
+if (expectedVersion) {
+  const health = await fetch(`${base}/health`).then((r) => r.json()).catch(() => null);
+  const ok = health?.version === expectedVersion;
+  console.log(`${ok ? 'PASS' : 'FAIL'} Deployed version -> ${health?.version ?? 'unknown'} (expected ${expectedVersion})`);
+  if (!ok) failed = true;
+}
+
 process.exit(failed ? 1 : 0);
