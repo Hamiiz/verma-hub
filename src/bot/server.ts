@@ -5,8 +5,7 @@ import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
 import { registerHandlers } from './handlers';
 import { retryTelegramStart } from './retry';
-
-let botReady = false;
+import { isBotReady, setBotReady } from './state';
 
 export function createBot(token = env.BOT_TOKEN): Telegraf {
   const bot = new Telegraf(token);
@@ -17,21 +16,10 @@ export function createBot(token = env.BOT_TOKEN): Telegraf {
   return bot;
 }
 
-export function createWebhookApp(bot: Telegraf) {
-  const app = express();
-  app.disable('x-powered-by');
-  app.use(express.json({ limit: '2mb' }));
+export function createWebhookRouter(bot: Telegraf) {
+  const router = express.Router();
 
-  app.get('/health', (_req, res) => {
-    res.json({
-      botReady,
-      service: 'verma-hub-bot',
-      status: 'ok',
-      uptimeSeconds: Math.round(process.uptime()),
-    });
-  });
-
-  app.post('/telegram/webhook', async (req, res) => {
+  router.post('/telegram/webhook', async (req, res) => {
     const provided = req.header('x-telegram-bot-api-secret-token') ?? '';
     if (!env.WEBHOOK_SECRET || provided !== env.WEBHOOK_SECRET) {
       logger.warn('Rejected Telegram webhook with invalid secret');
@@ -46,6 +34,25 @@ export function createWebhookApp(bot: Telegraf) {
       res.status(500).json({ error: 'HANDLING_FAILED' });
     }
   });
+
+  return router;
+}
+
+export function createWebhookApp(bot: Telegraf) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '2mb' }));
+
+  app.get('/health', (_req, res) => {
+    res.json({
+      botReady: isBotReady(),
+      service: 'verma-hub-bot',
+      status: 'ok',
+      uptimeSeconds: Math.round(process.uptime()),
+    });
+  });
+
+  app.use(createWebhookRouter(bot));
 
   return app;
 }
@@ -64,18 +71,18 @@ if (isMain) {
     const start = env.TELEGRAM_WEBHOOK_URL
       ? retryTelegramStart('Webhook registration', async () => {
           const url = `${env.TELEGRAM_WEBHOOK_URL.replace(/\/$/, '')}/telegram/webhook`;
-          botReady = false;
+          setBotReady(false);
           await bot.telegram.setWebhook(url, {
             secret_token: env.WEBHOOK_SECRET || undefined,
             drop_pending_updates: true,
           });
-          botReady = true;
+          setBotReady(true);
           logger.info({ url }, 'Telegram webhook registered');
         })
       : retryTelegramStart('Long polling launch', async () => {
-          botReady = false;
+          setBotReady(false);
           await bot.launch();
-          botReady = true;
+          setBotReady(true);
           logger.info('Telegram long polling active');
         });
 
@@ -85,7 +92,7 @@ if (isMain) {
   });
 
   const shutdown = async () => {
-    botReady = false;
+    setBotReady(false);
     server.close(async () => {
       try {
         bot.stop('SIGTERM');

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import express from 'express';
+import express, { type Express } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
@@ -14,7 +14,7 @@ import { incentiveRouter } from './routes/incentive';
 import { overtimeRouter } from './routes/overtime';
 import { internalRouter } from './routes/internal';
 
-export function createApp() {
+export function createApp(mount?: (app: Express) => void) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '12mb' }));
@@ -43,6 +43,8 @@ export function createApp() {
     res.setHeader('cache-control', 'no-cache');
     res.sendFile(webIndex);
   });
+
+  if (mount) mount(app);
 
   app.use(errorHandler);
   return app;

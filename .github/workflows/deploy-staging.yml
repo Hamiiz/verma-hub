@@ -49,15 +49,10 @@ jobs:
             ghcr.io/hamiiz/verma-hub:sha-${{ github.sha }}
             ghcr.io/hamiiz/verma-hub:staging
 
-      - name: Trigger Render staging deploy hooks
-        run: |
-          curl --fail --silent --show-error -X POST "$RENDER_API_HOOK"
-          curl --fail --silent --show-error -X POST "$RENDER_BOT_HOOK"
-          curl --fail --silent --show-error -X POST "$RENDER_JOBS_HOOK"
+      - name: Trigger Render staging deploy hook
+        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK"
         env:
-          RENDER_API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
-          RENDER_BOT_HOOK: ${{ secrets.RENDER_BOT_DEPLOY_HOOK }}
-          RENDER_JOBS_HOOK: ${{ secrets.RENDER_JOBS_DEPLOY_HOOK }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
 
       - name: Wait for staging API health
         run: |
@@ -67,6 +62,11 @@ jobs:
           done
           echo "Staging API did not become healthy" >&2
           exit 1
+        env:
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+
+      - name: Check combined runtime
+        run: curl --fail --silent "$STAGING_API_URL/runtime"
         env:
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
 
@@ -81,7 +81,7 @@ jobs:
             -H "x-telegram-bot-api-secret-token: $WEBHOOK_SECRET" \
             -H 'content-type: application/json' \
             -d '{"update_id":999999999,"message":{"message_id":1,"date":0,"chat":{"id":1,"type":"private"},"from":{"id":1,"is_bot":false,"first_name":"Smoke"},"text":"/help"}}' \
-            "$STAGING_BOT_URL/telegram/webhook"
+            "$STAGING_API_URL/telegram/webhook"
         env:
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
-          STAGING_BOT_URL: ${{ secrets.STAGING_BOT_URL }}
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
