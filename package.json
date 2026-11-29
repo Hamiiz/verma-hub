@@ -16,6 +16,8 @@
     "start:api": "node dist/api/server.js",
     "start:bot": "node dist/bot/server.js",
     "start:jobs": "node dist/jobs/server.js",
+    "start:combined": "node dist/combined/server.js",
+    "start:render": "npm run prisma:migrate && npm run start:combined",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:dev": "prisma migrate dev",

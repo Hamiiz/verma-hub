@@ -112,9 +112,11 @@ npm run smoke          # requires a running API in API_BASE_URL; checks /app/
 
 Render staging uses one free Web Service running the combined entrypoint:
 
-| Service | Render type | Start command |
+| Service | Render type | Docker Command |
 | --- | --- | --- |
-| Verma Hub staging | Web Service | `sh -c "npx prisma migrate deploy && node dist/combined/server.js"` |
+| Verma Hub staging | Web Service | `npm run start:render` |
+
+Render labels this field **Docker Command** for image-based services. Use that field; there is no separate Start Command field for Docker images.
 
 That one process serves:
 
