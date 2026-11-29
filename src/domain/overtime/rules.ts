@@ -27,6 +27,30 @@ export const TELEGRAM_MAX_MESSAGE_LENGTH = 4096;
 
 const DAY_INDEX = new Map<string, number>(ALL_DAYS.map((day, index) => [day, index]));
 
+export function normalizeAgentName(value: string): string {
+  return value.trim().slice(0, 50);
+}
+
+/** A saved roster name is immutable unless an authorised admin changes it. */
+export function canRenameAgent(
+  existingName: string | null | undefined,
+  requestedName: string,
+  isAdmin: boolean,
+): boolean {
+  const requested = normalizeAgentName(requestedName);
+  if (!requested) return false;
+  if (!existingName) return true;
+  return normalizeAgentName(existingName) === requested || isAdmin;
+}
+
+/** Signup requests never rename a saved agent; they reuse the stored roster name. */
+export function effectiveAgentName(
+  existingName: string | null | undefined,
+  requestedName: string,
+): string {
+  return existingName ? normalizeAgentName(existingName) : normalizeAgentName(requestedName);
+}
+
 export interface EventLike {
   title: string;
   days: string[];

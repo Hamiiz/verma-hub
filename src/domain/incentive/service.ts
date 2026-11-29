@@ -17,14 +17,48 @@ export class NotLinkedError extends Error {
   }
 }
 
+export type PreviewResolution = 'create' | 'link' | 'ignore';
+
 export interface PreviewRow {
   fullName: string;
   amount: number;
+  resolution: PreviewResolution;
   matchType: 'AUTO_MATCH' | 'FUZZY_MATCH' | 'NEW_USER';
   employeeId?: number;
   nameId?: string;
   suggestions?: Array<{ employeeId: number; nameId: string; fullName: string; isArchived: boolean; similarity: number }>;
   reason?: string;
+}
+
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** Accept both the legacy "November-2026" form and "2026-11". */
+export function normalizeMonthKey(value: string): string | null {
+  const input = value.trim();
+  const named = /^([A-Za-z]+)-(\d{4})$/.exec(input);
+  if (named) {
+    const month = FULL_MONTHS.find((name) => name.toLowerCase().startsWith(named[1].toLowerCase()));
+    return month ? `${month}-${named[2]}` : null;
+  }
+  const numeric = /^(\d{4})-(\d{1,2})$/.exec(input);
+  if (numeric) {
+    const index = Number(numeric[2]) - 1;
+    return index >= 0 && index < FULL_MONTHS.length ? `${FULL_MONTHS[index]}-${numeric[1]}` : null;
+  }
+  return null;
 }
 
 export interface ImportRow {
@@ -260,7 +294,13 @@ export class IncentiveService {
     try {
       nameData = parseFullName(uploadedName);
     } catch (err) {
-      return { fullName: uploadedName, amount: 0, matchType: 'NEW_USER', reason: (err as Error).message };
+      return {
+        fullName: uploadedName,
+        amount: 0,
+        resolution: 'create',
+        matchType: 'NEW_USER',
+        reason: (err as Error).message,
+      };
     }
 
     const matched = await prisma.employee.findFirst({
@@ -285,6 +325,7 @@ export class IncentiveService {
       return {
         fullName: uploadedName,
         amount: 0,
+        resolution: 'link',
         matchType: 'AUTO_MATCH',
         employeeId: employee.id,
         nameId: employee.nameId,
@@ -314,9 +355,9 @@ export class IncentiveService {
       .map(({ _raw, ...suggestion }) => suggestion);
 
     if (suggestions.length > 0) {
-      return { fullName: uploadedName, amount: 0, matchType: 'FUZZY_MATCH', suggestions };
+      return { fullName: uploadedName, amount: 0, resolution: 'ignore', matchType: 'FUZZY_MATCH', suggestions };
     }
-    return { fullName: uploadedName, amount: 0, matchType: 'NEW_USER' };
+    return { fullName: uploadedName, amount: 0, resolution: 'create', matchType: 'NEW_USER' };
   }
 
   async createOrGetEmployeeFromFullName(fullName: string) {

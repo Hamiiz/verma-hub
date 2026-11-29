@@ -18,7 +18,7 @@ import { internalRouter } from './routes/internal';
 export function createApp(mount?: (app: Express) => void) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '12mb' }));
+  app.use(express.json({ limit: '16mb' }));
 
   if (mount) mount(app);
 

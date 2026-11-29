@@ -14,9 +14,11 @@ import {
   Tabs,
   Toast,
 } from '../../components';
+import { canRenameAgent } from '../../../domain/overtime/rules';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, type Session } from '../../lib/api';
 import { COPY } from '../../lib/copy';
+import { canManage, SCOPES } from '../../lib/session';
 import { telegramWebApp } from '../../lib/telegram';
 
 interface OvertimeEvent {
@@ -104,6 +106,13 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
   const [agentUsername, setAgentUsername] = useState('');
   const [loadError, setLoadError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const canChangeAgentName = canManage(session, SCOPES.OVERTIME_ADMIN);
+  const agentNameLocked = Boolean(agent) && !canChangeAgentName;
+  const agentNameChangeAllowed = canRenameAgent(
+    agent?.agentName,
+    agentName || '',
+    canChangeAgentName,
+  );
 
   const load = useCallback(async () => {
     try {
@@ -121,8 +130,8 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
           : String(eventResult.events[0]?.id ?? ''),
       );
       const user = telegramWebApp()?.initDataUnsafe.user;
-      setAgentName((current) => current || agentResult?.agentName || user?.first_name || '');
-      setAgentUsername((current) => current || agentResult?.telegramUsername || user?.username || '');
+      setAgentName(agentResult?.agentName || user?.first_name || '');
+      setAgentUsername(agentResult?.telegramUsername || user?.username || '');
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
@@ -316,8 +325,17 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
               ) : null}
 
               <div className="vh-form-grid vh-form-grid--three vh-section">
-                <Field htmlFor="ot-agent-name" label="Roster name">
+                <Field
+                  hint={
+                    agentNameLocked
+                      ? 'Saved on your profile. Ask an overtime admin to change it.'
+                      : 'Use the exact name from the overtime roster.'
+                  }
+                  htmlFor="ot-agent-name"
+                  label="Roster name"
+                >
                   <Input
+                    disabled={agentNameLocked}
                     id="ot-agent-name"
                     onChange={(event) => setAgentName(event.target.value)}
                     value={agentName}
@@ -363,7 +381,9 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
               </div>
               <div className="vh-form-actions">
                 <Button
-                  disabled={!agentName.trim() || !day || !hours || !classType}
+                  disabled={
+                    !agentName.trim() || !agentNameChangeAllowed || !day || !hours || !classType
+                  }
                   loading={action.busy}
                   onClick={() => void signup()}
                   variant="primary"
@@ -435,12 +455,21 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
         <Card className="vh-section">
           <div className="vh-section__head">
             <h2 className="vh-section__title">Roster identity</h2>
-            {agent ? <Badge accent>Saved</Badge> : <Badge>Not saved</Badge>}
+            {agent ? (
+              <Badge accent>{agentNameLocked ? 'Saved · locked' : 'Saved'}</Badge>
+            ) : (
+              <Badge>Not saved</Badge>
+            )}
           </div>
-          <p className="vh-muted">Use the exact name from the overtime roster.</p>
+          <p className="vh-muted">
+            {agentNameLocked
+              ? 'Your roster name is saved and locked. Contact an overtime admin to change it.'
+              : 'Use the exact name from the overtime roster.'}
+          </p>
           <div className="vh-form-grid vh-section">
             <Field htmlFor="ot-agent-roster" label="Agent name">
               <Input
+                disabled={agentNameLocked}
                 id="ot-agent-roster"
                 onChange={(event) => setAgentName(event.target.value)}
                 value={agentName}
@@ -456,7 +485,7 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
           </div>
           <div className="vh-form-actions">
             <Button
-              disabled={!agentName.trim()}
+              disabled={!agentName.trim() || !agentNameChangeAllowed}
               loading={action.busy}
               onClick={() => void saveAgent()}
               variant="primary"

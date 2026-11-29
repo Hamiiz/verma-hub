@@ -443,9 +443,11 @@ export function registerHandlers(bot: Telegraf): void {
     await ctx.answerCbQuery();
     await ctx.reply(renderHelp(await isAdmin(ctx), info(ctx).firstName));
   });
-  bot.action(/^menu:soon:(.+)$/, async (ctx) => {
+  bot.action('menu:timeoff', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply(`${ctx.match?.[1]} is coming in a later phase.`);
+    await ctx.reply(
+      'Time Off is available in the Mini App. Open Verma Hub from the Telegram menu to review it.',
+    );
   });
 
   bot.action('inc:current', async (ctx) => {

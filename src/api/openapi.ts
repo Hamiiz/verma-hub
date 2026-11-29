@@ -199,7 +199,7 @@ export const openapiDocument = {
             'contentBase64',
           ]),
         ),
-        responses: ok('Preview rows with AUTO_MATCH / FUZZY_MATCH / NEW_USER'),
+        responses: ok('Preview rows with a default resolution and AUTO_MATCH / FUZZY_MATCH / NEW_USER'),
       },
     },
     '/api/incentives/import': {
@@ -210,7 +210,11 @@ export const openapiDocument = {
         requestBody: jsonBody(
           object(
             {
-              month: { type: 'string', example: 'November-2026' },
+              month: {
+                type: 'string',
+                example: 'November-2026',
+                description: 'Month-Year name or YYYY-MM. Normalized to Month-Year.',
+              },
               rows: { type: 'array', items: { $ref: '#/components/schemas/ImportRow' } },
             },
             ['month', 'rows'],

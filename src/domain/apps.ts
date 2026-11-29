@@ -1,5 +1,5 @@
 export type AppId = 'feedback' | 'overtime' | 'incentives' | 'timeoff';
-export type RoutableAppId = Exclude<AppId, 'timeoff'>;
+export type RoutableAppId = AppId;
 
 export interface AppDefinition {
   id: AppId;
@@ -48,14 +48,14 @@ export const APP_CATALOG: readonly AppDefinition[] = [
     navLabel: 'Time Off',
     title: 'Time Off',
     label: 'Availability requests',
-    body: 'Time off requests will appear here when the service is released.',
-    available: false,
-    defaultHidden: true,
+    body: 'Open the Time Off workspace and review the current request status.',
+    available: true,
+    defaultHidden: false,
   },
 ];
 
 export const APP_IDS: readonly AppId[] = APP_CATALOG.map((app) => app.id);
-export const ROUTABLE_APP_IDS: readonly RoutableAppId[] = ['feedback', 'overtime', 'incentives'];
+export const ROUTABLE_APP_IDS: readonly RoutableAppId[] = APP_IDS;
 
 export function isAppId(value: string): value is AppId {
   return APP_IDS.includes(value as AppId);

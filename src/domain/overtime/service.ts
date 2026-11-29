@@ -6,6 +6,7 @@ import {
   ALL_DAYS,
   allowedClassCodes,
   csvFileName,
+  effectiveAgentName,
   formatAnnouncement,
   formatSignupList,
   generateCsv,
@@ -268,17 +269,20 @@ export async function commitSignup(input: {
     if (isFull(distinct.length, event.maxAgents)) return 'full';
 
     // Agent creation must share the transaction so a rejected signup never
-    // leaves an orphan agent row behind.
+    // leaves an orphan agent row behind. A saved roster name is never replaced
+    // by a signup request, even if the caller sends a different name.
     const agentId = BigInt(input.telegramId);
+    const existingAgent = await tx.overtimeAgent.findUnique({ where: { telegramId: agentId } });
+    const agentName = effectiveAgentName(existingAgent?.agentName, input.agentName);
     await tx.user.upsert({
       where: { telegramId: agentId },
       update: {
         ...(input.username !== undefined ? { username: input.username || null } : {}),
-        firstName: input.agentName.trim().slice(0, 50),
+        firstName: agentName,
       },
       create: {
         telegramId: agentId,
-        firstName: input.agentName.trim().slice(0, 50),
+        firstName: agentName,
         username: input.username ?? null,
       },
     });
@@ -286,11 +290,11 @@ export async function commitSignup(input: {
       where: { telegramId: agentId },
       create: {
         telegramId: agentId,
-        agentName: input.agentName.trim().slice(0, 50),
+        agentName,
         telegramUsername: input.username ?? null,
       },
       update: {
-        agentName: input.agentName.trim().slice(0, 50),
+        agentName,
         telegramUsername: input.username ?? null,
       },
     });

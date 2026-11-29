@@ -24,21 +24,47 @@ interface Duplicate {
   similarity: number;
 }
 
+type PreviewResolution = 'create' | 'link' | 'ignore';
+
+interface PreviewSuggestion {
+  employeeId: number;
+  nameId: string;
+  fullName: string;
+  isArchived: boolean;
+  similarity: number;
+}
+
 interface PreviewRow {
   fullName: string;
   amount: number;
-  resolution: 'create' | 'link' | 'ignore';
+  resolution: PreviewResolution;
   employeeId?: number;
   nameId?: string;
-  matchType?: string;
-  similarity?: number;
+  matchType?: 'AUTO_MATCH' | 'FUZZY_MATCH' | 'NEW_USER';
+  suggestions?: PreviewSuggestion[];
+  reason?: string;
 }
 
 interface Preview {
   month: string;
   rows: PreviewRow[];
-  errors: unknown[];
+  errors: string[];
 }
+
+interface ImportSummary {
+  processed: number;
+  newUsersCreated: number;
+  errors: string[];
+  month: string;
+}
+
+const MATCH_LABELS: Record<NonNullable<PreviewRow['matchType']>, string> = {
+  AUTO_MATCH: 'Matched employee',
+  FUZZY_MATCH: 'Possible match',
+  NEW_USER: 'New employee',
+};
+
+const PREVIEW_LIMIT = 25;
 
 const reportPaths = {
   monthly: '/api/incentives/reports/monthly',
@@ -70,6 +96,8 @@ export function IncentiveAdmin() {
   const [mergeSource, setMergeSource] = useState('');
   const [broadcast, setBroadcast] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [showAllRows, setShowAllRows] = useState(false);
+  const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
   const [report, setReport] = useState('');
   const [reportTitle, setReportTitle] = useState('Reports');
 
@@ -123,6 +151,17 @@ export function IncentiveAdmin() {
     );
   };
 
+  const applyResolution = (index: number, value: string) => {
+    if (value === 'create' || value === 'ignore') {
+      updatePreviewRow(index, { resolution: value, employeeId: undefined });
+      return;
+    }
+    const employeeId = Number(value.slice('link:'.length));
+    if (Number.isInteger(employeeId) && employeeId > 0) {
+      updatePreviewRow(index, { resolution: 'link', employeeId });
+    }
+  };
+
   return (
     <div className="vh-stack">
       <Toast message={loadError} tone="error" />
@@ -157,6 +196,9 @@ export function IncentiveAdmin() {
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
+                setPreview(null);
+                setImportSummary(null);
+                setShowAllRows(false);
                 const ok = await action.run(async () => {
                   const contentBase64 = await fileToBase64(file);
                   const result = await api<Preview>('/api/incentives/upload/preview', {
@@ -171,7 +213,11 @@ export function IncentiveAdmin() {
               type="file"
             />
           </Field>
-          <Field label="Import month" htmlFor="incentive-import-month">
+          <Field
+            hint="November-2026 or 2026-11"
+            label="Import month"
+            htmlFor="incentive-import-month"
+          >
             <Input
               id="incentive-import-month"
               onChange={(event) => setIncentiveMonth(event.target.value)}
@@ -181,83 +227,149 @@ export function IncentiveAdmin() {
         </div>
         {preview ? (
           <>
-            <div className="vh-data vh-section">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Amount</th>
-                    <th>Resolution</th>
-                    <th>Employee ID</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.rows.map((row, index) => (
-                    <tr key={`${row.fullName}-${index}`}>
-                      <td>
-                        {row.fullName}
-                        {row.matchType ? <div className="vh-muted">{row.matchType}</div> : null}
-                      </td>
-                      <td>{row.amount}</td>
-                      <td>
-                        <Select
-                          aria-label={`Resolution for ${row.fullName}`}
-                          onChange={(event) =>
-                            updatePreviewRow(index, {
-                              resolution: event.target.value as PreviewRow['resolution'],
-                            })
-                          }
-                          value={row.resolution}
-                        >
-                          <option value="create">create</option>
-                          <option value="link">link</option>
-                          <option value="ignore">ignore</option>
-                        </Select>
-                      </td>
-                      <td>
-                        <Input
-                          aria-label={`Employee ID for ${row.fullName}`}
-                          inputMode="numeric"
-                          onChange={(event) =>
-                            updatePreviewRow(index, {
-                              employeeId: event.target.value
-                                ? Number(event.target.value)
-                                : undefined,
-                            })
-                          }
-                          value={row.employeeId ?? ''}
-                        />
-                      </td>
+            <div className="vh-section vh-stack">
+              <div className="vh-row vh-row--between">
+                <span className="vh-muted">
+                  Review each match before importing. Fuzzy matches are skipped until you choose a target.
+                </span>
+                <Badge>
+                  {preview.rows.filter((row) => row.resolution === 'link').length} linked
+                </Badge>
+              </div>
+              <div className="vh-data vh-data--scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Amount</th>
+                      <th>Resolution</th>
+                      <th>Employee ID</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {preview.rows.slice(0, showAllRows ? undefined : PREVIEW_LIMIT).map((row, index) => {
+                      const resolutionValue =
+                        row.resolution === 'link' && row.employeeId
+                          ? `link:${row.employeeId}`
+                          : row.resolution === 'link'
+                            ? ''
+                            : row.resolution;
+                      return (
+                        <tr key={`${row.fullName}-${index}`}>
+                          <td data-label="Name">
+                            <span>{row.fullName}</span>
+                            {row.matchType ? (
+                              <div className="vh-muted">{MATCH_LABELS[row.matchType]}</div>
+                            ) : null}
+                            {row.nameId ? <div className="vh-muted">{row.nameId}</div> : null}
+                            {row.reason ? <div className="vh-field__error">{row.reason}</div> : null}
+                          </td>
+                          <td data-label="Amount">ETB {row.amount.toFixed(2)}</td>
+                          <td data-label="Resolution">
+                            <Select
+                              aria-label={`Resolution for ${row.fullName}`}
+                              onChange={(event) => applyResolution(index, event.target.value)}
+                              value={resolutionValue}
+                            >
+                              <option value="create">Create employee</option>
+                              {row.employeeId ? (
+                                <option value={`link:${row.employeeId}`}>
+                                  Link to {row.nameId ?? `#${row.employeeId}`}
+                                </option>
+                              ) : null}
+                              {(row.suggestions ?? []).map((suggestion) => (
+                                <option
+                                  key={suggestion.employeeId}
+                                  value={`link:${suggestion.employeeId}`}
+                                >
+                                  Link to {suggestion.fullName} ({suggestion.similarity}%)
+                                </option>
+                              ))}
+                              <option value="ignore">Skip row</option>
+                            </Select>
+                          </td>
+                          <td data-label="Employee ID">
+                            <Input
+                              aria-label={`Employee ID for ${row.fullName}`}
+                              inputMode="numeric"
+                              min={1}
+                              onChange={(event) => {
+                                const value = event.target.value.trim();
+                                updatePreviewRow(index, {
+                                  employeeId: /^\d+$/.test(value) ? Number(value) : undefined,
+                                  resolution: value ? 'link' : 'create',
+                                });
+                              }}
+                              type="number"
+                              value={row.employeeId ?? ''}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {preview.rows.length > PREVIEW_LIMIT ? (
+                <Button onClick={() => setShowAllRows((current) => !current)} variant="ghost">
+                  {showAllRows
+                    ? 'Show first 25 rows'
+                    : `Show all ${preview.rows.length} rows`}
+                </Button>
+              ) : null}
+              {preview.errors.length ? (
+                <div className="vh-callout vh-callout--error">
+                  <span className="vh-field__label">
+                    {preview.errors.length} rows skipped during parsing
+                  </span>
+                  <ul className="vh-issue-list">
+                    {preview.errors.slice(0, 6).map((message, index) => (
+                      <li key={index}>{message}</li>
+                    ))}
+                  </ul>
+                  {preview.errors.length > 6 ? (
+                    <span className="vh-muted">And {preview.errors.length - 6} more issues.</span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-            {preview.errors.length ? (
-              <pre className="vh-report">{JSON.stringify(preview.errors, null, 2)}</pre>
+            {importSummary ? (
+              <div className="vh-callout">
+                <span className="vh-field__label">Import summary</span>
+                <span>
+                  {importSummary.processed} rows imported · {importSummary.newUsersCreated} new
+                  employees
+                </span>
+                {importSummary.errors.length ? (
+                  <ul className="vh-issue-list">
+                    {importSummary.errors.slice(0, 6).map((message, index) => (
+                      <li key={index}>{message}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             ) : null}
             <div className="vh-form-actions">
               <Button
+                disabled={!preview.rows.length}
                 loading={action.busy}
                 onClick={() =>
-                  void action.run(
-                    () =>
-                      refreshAfter(() =>
-                        api('/api/incentives/import', {
-                          method: 'POST',
-                          body: JSON.stringify({
-                            month: incentiveMonth,
-                            rows: preview.rows.map((row) => ({
-                              fullName: row.fullName,
-                              amount: row.amount,
-                              resolution: row.resolution,
-                              ...(row.employeeId ? { employeeId: row.employeeId } : {}),
-                            })),
-                          }),
-                        }),
-                      ),
-                    'Import complete.',
-                  )
+                  void action.run(async () => {
+                    const result = await api<ImportSummary>('/api/incentives/import', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        month: incentiveMonth,
+                        rows: preview.rows.map((row) => ({
+                          fullName: row.fullName,
+                          amount: row.amount,
+                          resolution: row.resolution,
+                          ...(row.employeeId ? { employeeId: row.employeeId } : {}),
+                        })),
+                      }),
+                    });
+                    setImportSummary(result);
+                    await load();
+                  }, 'Import complete.')
                 }
                 variant="primary"
               >

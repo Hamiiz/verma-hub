@@ -22,7 +22,7 @@ describe('app visibility', () => {
 
   it('defaults missing rows to the catalog visibility', async () => {
     const apps = await listAppsWithVisibility();
-    expect(apps.find((app) => app.id === 'timeoff')?.isHidden).toBe(true);
+    expect(apps.find((app) => app.id === 'timeoff')?.isHidden).toBe(false);
     expect(apps.find((app) => app.id === 'feedback')?.isHidden).toBe(false);
   });
 

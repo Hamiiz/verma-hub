@@ -28,9 +28,10 @@ import {
   updateEvent,
   upsertAgent,
 } from '../../domain/overtime/service';
-import { generateCsv } from '../../domain/overtime/rules';
+import { canRenameAgent, generateCsv } from '../../domain/overtime/rules';
 import { authenticate, claimsOf, requireScope } from '../auth';
 import { HttpError, asyncRoute } from '../http';
+import { hasScope } from '../../infra/tokens';
 import {
   overtimeAgentView,
   overtimeEventView,
@@ -63,8 +64,24 @@ overtimeRouter.get(
 overtimeRouter.post(
   '/agents',
   asyncRoute(async (req, res) => {
-    const body = z.object({ agentName: z.string().min(1), username: z.string().nullable().optional() }).parse(req.body);
+    const body = z
+      .object({ agentName: z.string().min(1), username: z.string().nullable().optional() })
+      .parse(req.body);
     const claims = claimsOf(req);
+    const existing = await getAgent(claims.telegramId);
+    if (
+      !canRenameAgent(
+        existing?.agentName,
+        body.agentName,
+        hasScope(claims, SCOPES.OVERTIME_ADMIN),
+      )
+    ) {
+      throw new HttpError(
+        403,
+        'Your roster name is saved. Ask an overtime admin to change it.',
+        'FORBIDDEN',
+      );
+    }
     const agent = await upsertAgent(
       claims.telegramId,
       body.agentName,

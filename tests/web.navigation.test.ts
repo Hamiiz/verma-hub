@@ -11,6 +11,7 @@ const home = read('src/web/screens/HomeScreen.tsx');
 const incentives = read('src/web/screens/member/IncentivesScreen.tsx');
 const feedback = read('src/web/screens/member/FeedbackScreen.tsx');
 const overtime = read('src/web/screens/member/OvertimeScreen.tsx');
+const timeoff = read('src/web/screens/member/TimeOffScreen.tsx');
 const apiClient = read('src/web/lib/api.ts');
 const appVisibility = read('src/web/hooks/useAppVisibility.ts');
 const authRoute = read('src/api/routes/auth.ts');
@@ -28,7 +29,7 @@ const adminSources = [
 describe('Mini App member navigation', () => {
   it('routes every module from the app shell', () => {
     expect(app).toContain('NavBar');
-    for (const screen of ['feedback', 'overtime', 'incentives', 'admin']) {
+    for (const screen of ['feedback', 'overtime', 'incentives', 'timeoff', 'admin']) {
       expect(app).toContain(`active === '${screen}'`);
     }
     expect(app).toContain("active === 'admin' && canAdmin");
@@ -40,23 +41,32 @@ describe('Mini App member navigation', () => {
       'feedback',
       'overtime',
       'incentives',
+      'timeoff',
     ]);
     expect(navItems(true).map((item) => item.id)).toEqual([
       'home',
       'feedback',
       'overtime',
       'incentives',
+      'timeoff',
       'admin',
     ]);
     expect(navItems(false, ['feedback']).map((item) => item.id)).toEqual(['home', 'feedback']);
     expect(isAppScreen('incentives')).toBe(true);
-    expect(isAppScreen('timeoff')).toBe(false);
+    expect(isAppScreen('timeoff')).toBe(true);
     expect(isAppScreen('unknown')).toBe(false);
   });
 
   it('makes home cards open real screens', () => {
     expect(home).toContain('onClick={() => navigate(module.id)}');
     expect(home).toContain("onClick={() => navigate('admin')}");
+  });
+
+  it('renders Time Off as a real screen instead of a dead toggle', () => {
+    expect(app).toContain("active === 'timeoff'");
+    expect(timeoff).toContain('Time Off workspace');
+    expect(timeoff).toContain('Request submission is not');
+    expect(timeoff).toContain('enabled yet because no approval workflow is connected.');
   });
 
   it('removes hidden apps from navigation and direct screens', () => {

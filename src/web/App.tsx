@@ -11,6 +11,7 @@ import { FeedbackScreen } from './screens/member/FeedbackScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { IncentivesScreen } from './screens/member/IncentivesScreen';
 import { OvertimeScreen } from './screens/member/OvertimeScreen';
+import { TimeOffScreen } from './screens/member/TimeOffScreen';
 
 export function App() {
   const { status, session, error, retry } = useSession();
@@ -85,6 +86,9 @@ export function App() {
     }
     if (active === 'incentives') {
       return <IncentivesScreen onHome={goHome} session={session} />;
+    }
+    if (active === 'timeoff') {
+      return <TimeOffScreen onHome={goHome} />;
     }
     if (active === 'admin' && canAdmin) {
       return (

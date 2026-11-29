@@ -112,7 +112,7 @@ export const mainKeyboard = (hiddenAppIds: readonly string[] = []) => {
 
   const support = [];
   if (visible('feedback')) support.push(Markup.button.callback('Feedback', 'menu:feedback'));
-  if (visible('timeoff')) support.push(Markup.button.callback('Time off', 'menu:soon:timeoff'));
+  if (visible('timeoff')) support.push(Markup.button.callback('Time off', 'menu:timeoff'));
   if (support.length) rows.push(support);
 
   rows.push([Markup.button.callback('Help', 'menu:help')]);

@@ -10,7 +10,7 @@ import {
   generateNameIdVariants,
   parseFullName,
 } from '../../domain/incentive/nameId';
-import { incentiveService } from '../../domain/incentive/service';
+import { incentiveService, normalizeMonthKey } from '../../domain/incentive/service';
 import { prisma } from '../../infra/prisma';
 import { authenticate, claimsOf, requireScope } from '../auth';
 import { HttpError, asyncRoute } from '../http';
@@ -196,10 +196,14 @@ incentiveRouter.post(
   '/import',
   asyncRoute(async (req, res) => {
     const body = z
-      .object({ month: z.string().regex(/^[A-Za-z]+-\d{4}$/), rows: z.array(importRowSchema) })
+      .object({ month: z.string().min(1), rows: z.array(importRowSchema) })
       .parse(req.body);
+    const month = normalizeMonthKey(body.month);
+    if (!month) {
+      throw new HttpError(400, 'Use a month like November-2026 or 2026-11.', 'BAD_REQUEST');
+    }
     const claims = claimsOf(req);
-    const result = await incentiveService.importIncentives(body.month, body.rows, claims.telegramId);
+    const result = await incentiveService.importIncentives(month, body.rows, claims.telegramId);
     res.json({ ...result, affected: undefined });
   }),
 );

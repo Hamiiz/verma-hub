@@ -7,10 +7,16 @@ import {
   Field,
   Input,
   Modal,
+  OptionChips,
   Select,
-  Textarea,
   Toast,
 } from '../../components';
+import {
+  ALL_DAYS,
+  DEFAULT_CLASS_CODES,
+  WEEKDAY_SLOTS,
+  WEEKEND_SLOTS,
+} from '../../../domain/overtime/rules';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, apiText } from '../../lib/api';
 import { COPY } from '../../lib/copy';
@@ -58,11 +64,14 @@ interface AdminList {
   dynamic: Array<{ telegramId: string; addedBy: string | null; createdAt: string; name?: string }>;
 }
 
-const splitList = (value: string) =>
-  value
-    .split(/[\n,]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+const CLASS_OPTIONS: readonly string[] = DEFAULT_CLASS_CODES;
+const HOUR_OPTIONS = Array.from(new Set([...WEEKDAY_SLOTS, ...WEEKEND_SLOTS])).sort(
+  (a, b) => a - b,
+);
+
+const defaultSlots = (day: string) => [
+  ...(day === 'Saturday' || day === 'Sunday' ? WEEKEND_SLOTS : WEEKDAY_SLOTS),
+];
 
 export function OvertimeAdmin() {
   const action = useAdminAction();
@@ -77,15 +86,19 @@ export function OvertimeAdmin() {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const [title, setTitle] = useState('');
-  const [days, setDays] = useState('Monday,Tuesday,Wednesday');
-  const [timeSlots, setTimeSlots] = useState('{"Evening":[18,21]}');
+  const [days, setDays] = useState<string[]>(['Monday', 'Tuesday', 'Wednesday']);
+  const [dayHours, setDayHours] = useState<Record<string, number[]>>({
+    Monday: [...WEEKDAY_SLOTS],
+    Tuesday: [...WEEKDAY_SLOTS],
+    Wednesday: [...WEEKDAY_SLOTS],
+  });
   const [maxAgents, setMaxAgents] = useState('10');
   const [deadline, setDeadline] = useState('');
-  const [allowedClasses, setAllowedClasses] = useState('DIALER,IB,TOPLIST,SUPERVISOR');
+  const [allowedClasses, setAllowedClasses] = useState<string[]>([...DEFAULT_CLASS_CODES]);
   const [groupChatId, setGroupChatId] = useState('');
   const [botUsername, setBotUsername] = useState('');
   const [closeReason, setCloseReason] = useState('manual');
-  const [disabledDays, setDisabledDays] = useState('');
+  const [disabledDays, setDisabledDays] = useState<string[]>([]);
   const [cleanupDays, setCleanupDays] = useState('30');
   const [adminId, setAdminId] = useState('');
   const [adminName, setAdminName] = useState('');
@@ -140,24 +153,47 @@ export function OvertimeAdmin() {
     void loadEventDetails();
   }, [loadEventDetails]);
 
+  const updateDays = (next: string[]) => {
+    setDays(next);
+    setDayHours((current) =>
+      Object.fromEntries(next.map((day) => [day, current[day] ?? defaultSlots(day)])),
+    );
+  };
+
+  const toggleHour = (day: string, hour: number) => {
+    setDayHours((current) => {
+      const selected = current[day] ?? defaultSlots(day);
+      const next = selected.includes(hour)
+        ? selected.filter((value) => value !== hour)
+        : [...selected, hour].sort((a, b) => a - b);
+      return { ...current, [day]: next };
+    });
+  };
+
   const eventPayload = () => {
-    const parsedSlots = JSON.parse(timeSlots) as Record<string, number[]>;
     const parsedMax = maxAgents.trim() ? Number(maxAgents) : null;
     if (
       !title.trim() ||
-      parsedMax !== null &&
-        (!Number.isInteger(parsedMax) || parsedMax < 0)
+      (parsedMax !== null && (!Number.isInteger(parsedMax) || parsedMax < 0))
     ) {
       throw new Error('Add a title and a whole-number capacity.');
     }
+    if (!days.length) throw new Error('Select at least one day.');
+    if (!allowedClasses.length) throw new Error('Select at least one class.');
+    const timeSlots = Object.fromEntries(
+      days.map((day) => [day, [...(dayHours[day] ?? [])].sort((a, b) => a - b)]),
+    );
+    if (Object.values(timeSlots).some((hours) => hours.length === 0)) {
+      throw new Error('Select at least one time slot for every day.');
+    }
     return {
-      title,
-      days: splitList(days),
-      timeSlots: parsedSlots,
+      title: title.trim(),
+      days,
+      timeSlots,
       maxAgents: parsedMax,
       deadline: deadline ? new Date(deadline).toISOString() : null,
-      allowedClasses: splitList(allowedClasses),
-      groupChatId: groupChatId || undefined,
+      allowedClasses,
+      groupChatId: groupChatId.trim() || undefined,
     };
   };
 
@@ -183,24 +219,6 @@ export function OvertimeAdmin() {
           <Field label="Title" htmlFor="ot-title">
             <Input id="ot-title" onChange={(event) => setTitle(event.target.value)} value={title} />
           </Field>
-          <Field label="Days" htmlFor="ot-days" hint="Comma separated">
-            <Input id="ot-days" onChange={(event) => setDays(event.target.value)} value={days} />
-          </Field>
-          <Field label="Time slots" htmlFor="ot-slots" hint="JSON object of label to hours">
-            <Textarea
-              id="ot-slots"
-              onChange={(event) => setTimeSlots(event.target.value)}
-              rows={3}
-              value={timeSlots}
-            />
-          </Field>
-          <Field label="Allowed classes" htmlFor="ot-classes" hint="Comma separated">
-            <Input
-              id="ot-classes"
-              onChange={(event) => setAllowedClasses(event.target.value)}
-              value={allowedClasses}
-            />
-          </Field>
           <Field label="Capacity" htmlFor="ot-capacity">
             <Input
               id="ot-capacity"
@@ -222,6 +240,45 @@ export function OvertimeAdmin() {
               id="ot-chat"
               onChange={(event) => setGroupChatId(event.target.value)}
               value={groupChatId}
+            />
+          </Field>
+        </div>
+        <div className="vh-section vh-stack">
+          <Field label="Days" hint="Select one or more days">
+            <OptionChips
+              label="Event days"
+              onChange={updateDays}
+              options={ALL_DAYS}
+              value={days}
+            />
+          </Field>
+          <Field label="Time slots" hint="Choose the hours members can sign up for on each day">
+            <div className="vh-stack">
+              {days.map((day) => (
+                <div className="vh-slot-row" key={day}>
+                  <span className="vh-field__label">{day}</span>
+                  <div className="vh-choice" role="group" aria-label={`${day} hours`}>
+                    {HOUR_OPTIONS.map((hour) => (
+                      <Button
+                        aria-pressed={(dayHours[day] ?? []).includes(hour)}
+                        key={hour}
+                        onClick={() => toggleHour(day, hour)}
+                        variant="ghost"
+                      >
+                        {hour}h
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Field>
+          <Field label="Allowed classes" hint="Select the classes that may sign up">
+            <OptionChips
+              label="Allowed classes"
+              onChange={setAllowedClasses}
+              options={CLASS_OPTIONS}
+              value={allowedClasses}
             />
           </Field>
         </div>
@@ -292,7 +349,7 @@ export function OvertimeAdmin() {
           <p className="vh-muted">Select an event to review its status.</p>
         )}
 
-        <div className="vh-form-grid vh-form-grid--three vh-section">
+        <div className="vh-form-grid vh-section">
           <Field label="Bot username" htmlFor="ot-bot-username">
             <Input
               id="ot-bot-username"
@@ -312,14 +369,15 @@ export function OvertimeAdmin() {
               <option value="capacity">capacity</option>
             </Select>
           </Field>
-          <Field label="Disabled days" htmlFor="ot-disabled-days" hint="Comma separated">
-            <Input
-              id="ot-disabled-days"
-              onChange={(event) => setDisabledDays(event.target.value)}
-              value={disabledDays}
-            />
-          </Field>
         </div>
+        <Field label="Disabled days" hint="Select days to block for this event">
+          <OptionChips
+            label="Disabled days"
+            onChange={setDisabledDays}
+            options={ALL_DAYS}
+            value={disabledDays}
+          />
+        </Field>
         <div className="vh-form-actions">
           <Button
             disabled={!selectedId}
@@ -374,7 +432,7 @@ export function OvertimeAdmin() {
                 () =>
                   api(`/api/overtime/events/${selectedId}/disabled-days`, {
                     method: 'POST',
-                    body: JSON.stringify({ days: splitList(disabledDays), botUsername }),
+                    body: JSON.stringify({ days: disabledDays, botUsername }),
                   }),
                 'Disabled days updated.',
               )

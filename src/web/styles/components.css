@@ -254,6 +254,31 @@
   overflow-x: auto;
 }
 
+.vh-data--scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.vh-callout {
+  background: var(--vh-surface-alt);
+  border: var(--vh-border-width) solid var(--vh-border);
+  border-radius: var(--vh-radius-md);
+  display: grid;
+  gap: var(--vh-gap-1);
+  padding: var(--vh-space-2);
+}
+
+.vh-callout--error {
+  border-left: 3px solid var(--vh-accent);
+}
+
+.vh-issue-list {
+  display: grid;
+  gap: var(--vh-gap-1);
+  margin: 0;
+  padding-left: var(--vh-space-2);
+}
+
 .vh-data table {
   border-collapse: collapse;
   min-width: 640px;
@@ -321,6 +346,18 @@
   background: var(--vh-accent-soft);
   border-color: var(--vh-accent);
   color: var(--vh-accent);
+}
+
+.vh-slot-row {
+  align-items: center;
+  display: grid;
+  gap: var(--vh-gap-2);
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.vh-slot-row .vh-choice .vh-button {
+  flex: 0 1 auto;
+  min-width: 56px;
 }
 
 .vh-metric {
@@ -431,6 +468,11 @@
 
   .vh-inline-form {
     display: grid;
+  }
+
+  .vh-slot-row {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .vh-inline-form .vh-button,
