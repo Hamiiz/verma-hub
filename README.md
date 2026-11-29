@@ -133,12 +133,13 @@ Point it at `ghcr.io/hamiiz/verma-hub:staging`. GHCR repository paths must be lo
 
 For the first setup, build and push `:staging` once, create the one Render Web Service and its deploy hook, add the GitHub Environment secrets, then push `main`. A free Render service sleeps when idle, so staging bot checks may wake it first; this is acceptable for staging but not production.
 
-Secrets live only in GitHub Environments and platform secret stores. `.env.example` is the only env file in Git.
+Secrets live only in GitHub repository/environment settings and platform secret stores. `.env.example` is the only env file in Git.
 
 Required deployment configuration:
 
 | Purpose | Variables |
 | --- | --- |
+| GHCR publishing | `GHCR_PAT` as a repository secret: rotated PAT with `write:packages` |
 | Unified bot | `BOT_TOKEN`, `BOT_USERNAME`, `TELEGRAM_WEBHOOK_URL`, `WEBHOOK_SECRET`, `API_BASE_URL` |
 | Bot → API auth | `JWT_SECRET`, `BOT_SERVICE_SECRET` |
 | Domain destinations | `ADMIN_CHAT_ID` (feedback), `GROUP_CHAT_ID` (overtime) |
