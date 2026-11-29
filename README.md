@@ -107,7 +107,7 @@ npm run smoke          # requires a running API in API_BASE_URL; checks /app/
 ## Deployment
 
 - **CI (every PR):** `npm ci` → `npm run check:reference-imports` → Prisma generate → build → tests → compose validation → image build → critical-vulnerability scan. Original-repo checksums are verified locally with `npm run verify:originals` because CI does not contain the live original repos.
-- **Staging (push to `main`):** build/push immutable SHA-tagged image and the mutable `:staging` tag → one Render deploy hook → health wait → runtime check → smoke → live staging bot webhook check. The single Render Web Service runs migrations before listening, so no separate migrate service is needed.
+- **Staging (push to `main`):** build/push immutable SHA-tagged image and the mutable `:staging` tag → one Render deploy hook → health wait → runtime readiness wait → smoke → live staging bot webhook check. The single Render Web Service listens immediately, runs migrations in-process, then starts jobs and the bot, so Render never kills it while waiting on a pre-listen migration command.
 - **Production (manual `workflow_dispatch`, protected environment):** same verification → build/push → Fly deploy (expand migration as release command) → bot → jobs → smoke → auto-rollback on failure.
 
 Render staging uses one free Web Service running the combined entrypoint:
@@ -121,13 +121,15 @@ Render labels this field **Docker Command** for image-based services. Use that f
 That one process serves:
 
 ```text
-/health             database health
-/runtime            bot + jobs readiness
+/health             process liveness for Render
+/runtime            migration + jobs readiness for the deploy workflow
 /app/               Telegram Mini App
 /docs/              OpenAPI docs
 /telegram/webhook   Telegram webhook
 /api/*              REST API
 ```
+
+`/health` returns 200 as soon as the HTTP server is listening. `/runtime` returns 503 until migrations and background workers are ready, so the staging workflow waits for it before running smoke checks.
 
 Point it at `ghcr.io/hamiiz/verma-hub:staging`. GHCR repository paths must be lowercase, so use `hamiiz`, not `Hamiiz`. Do not create a Static Site or separate bot/jobs services; the Mini App is served by the API at `/app`.
 

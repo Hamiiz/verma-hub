@@ -65,8 +65,17 @@ jobs:
         env:
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
 
-      - name: Check combined runtime
-        run: curl --fail --silent "$STAGING_API_URL/runtime"
+      - name: Wait for combined runtime readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl --fail --silent "$STAGING_API_URL/runtime" | grep -q '"status":"ok"'; then
+              curl --silent "$STAGING_API_URL/runtime"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Combined runtime did not become ready" >&2
+          exit 1
         env:
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
 

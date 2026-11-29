@@ -19,6 +19,8 @@ export function createApp(mount?: (app: Express) => void) {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '12mb' }));
 
+  if (mount) mount(app);
+
   app.use('/health', healthRouter);
   app.get('/openapi.json', (_req, res) => res.json(openapiDocument));
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument));
@@ -43,8 +45,6 @@ export function createApp(mount?: (app: Express) => void) {
     res.setHeader('cache-control', 'no-cache');
     res.sendFile(webIndex);
   });
-
-  if (mount) mount(app);
 
   app.use(errorHandler);
   return app;

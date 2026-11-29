@@ -1,37 +1,79 @@
+import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { createApp } from '../api/server';
+import { retryTelegramStart } from '../bot/retry';
 import { createBot, createWebhookRouter } from '../bot/server';
 import { isBotReady, setBotReady } from '../bot/state';
-import { retryTelegramStart } from '../bot/retry';
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
+import {
+  isJobsReady,
+  isMigrationsReady,
+  markJobsReady,
+  markMigrationsReady,
+} from '../infra/startup';
 import { startWorkers } from '../jobs/server';
 
 export function createCombinedApp() {
   const bot = createBot();
   const app = createApp((server) => {
-    server.get('/runtime', (_req, res) => {
+    server.get('/health', (_req, res) => {
       res.json({
-        botReady: isBotReady(),
-        jobsReady: true,
-        service: 'verma-hub',
         status: 'ok',
+        service: 'verma-hub',
+        uptimeSeconds: Math.round(process.uptime()),
       });
     });
+
+    server.get('/runtime', (_req, res) => {
+      const migrationsReady = isMigrationsReady();
+      const jobsReady = isJobsReady();
+      const ready = migrationsReady && jobsReady;
+      res.status(ready ? 200 : 503).json({
+        botReady: isBotReady(),
+        jobsReady,
+        migrationsReady,
+        service: 'verma-hub',
+        status: ready ? 'ok' : 'starting',
+      });
+    });
+
     server.use(createWebhookRouter(bot));
   });
   return { app, bot };
 }
 
+function runMigrations(): Promise<void> {
+  const prismaCli = path.join(process.cwd(), 'node_modules', 'prisma', 'build', 'index.js');
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+      cwd: process.cwd(),
+      env: process.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    child.stdout.on('data', (chunk: Buffer) => {
+      process.stdout.write(`[migrate] ${chunk.toString()}`);
+    });
+    child.stderr.on('data', (chunk: Buffer) => {
+      process.stderr.write(`[migrate] ${chunk.toString()}`);
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`prisma migrate deploy exited with code ${code ?? 'unknown'}`));
+    });
+  });
+}
+
 const isMain = require.main === module;
 if (isMain) {
   const { app, bot } = createCombinedApp();
-  const workers = startWorkers();
+  let workers: ReturnType<typeof startWorkers> | undefined;
 
-  const server = app.listen(env.PORT, '0.0.0.0', () => {
-    logger.info({ port: env.PORT }, 'Verma Hub combined service listening');
-    void workers.tick();
-
+  const startBot = () => {
     if (!env.TELEGRAM_WEBHOOK_URL) {
       logger.info('No TELEGRAM_WEBHOOK_URL set — using long polling');
     }
@@ -57,13 +99,30 @@ if (isMain) {
     void start.catch((error) => {
       logger.error({ err: error }, 'Bot start loop stopped unexpectedly');
     });
+  };
+
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
+    logger.info({ port: env.PORT }, 'Verma Hub combined service listening');
+
+    void runMigrations()
+      .then(() => {
+        markMigrationsReady();
+        workers = startWorkers();
+        markJobsReady();
+        void workers.tick();
+        logger.info('Migrations and workers ready');
+        startBot();
+      })
+      .catch((error) => {
+        logger.error({ err: error }, 'Startup migrations failed');
+      });
   });
 
   const shutdown = async () => {
     setBotReady(false);
-    workers.task.stop();
-    workers.deadlines.stop();
-    workers.cleanup.stop();
+    workers?.task.stop();
+    workers?.deadlines.stop();
+    workers?.cleanup.stop();
     server.close(async () => {
       try {
         bot.stop('SIGTERM');
