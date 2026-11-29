@@ -95,7 +95,7 @@ feedbackRouter.post(
       res.json(await submitFeedback({ ...identity(req), ...body }));
     } catch (error) {
       if (error instanceof FeedbackError) {
-        throw new HttpError(400, error.code, error.message);
+        throw new HttpError(400, error.message, error.code);
       }
       throw error;
     }
@@ -144,7 +144,7 @@ feedbackRouter.post(
   asyncRoute(async (req, res) => {
     const body = z.object({ telegramId: z.string(), reason: z.string().optional() }).parse(req.body);
     const user = await banUser(body.telegramId, body.reason);
-    if (!user) throw new HttpError(404, 'NOT_FOUND', 'No user found with that Telegram ID.');
+    if (!user) throw new HttpError(404, 'No user found with that Telegram ID.', 'NOT_FOUND');
     res.json({ banned: true });
   }),
 );
@@ -154,7 +154,7 @@ feedbackRouter.post(
   asyncRoute(async (req, res) => {
     const { telegramId } = z.object({ telegramId: z.string() }).parse(req.body);
     const user = await unbanUser(telegramId);
-    if (!user) throw new HttpError(404, 'NOT_FOUND', 'No user found with that Telegram ID.');
+    if (!user) throw new HttpError(404, 'No user found with that Telegram ID.', 'NOT_FOUND');
     res.json({ banned: false });
   }),
 );

@@ -73,7 +73,7 @@ incentiveRouter.post(
     } catch (error) {
       const suggestions = (error as { suggestions?: unknown }).suggestions;
       if (suggestions) {
-        throw new HttpError(400, 'NAME_ID_NOT_FOUND', (error as Error).message, suggestions);
+        throw new HttpError(400, (error as Error).message, 'NAME_ID_NOT_FOUND', suggestions);
       }
       throw error;
     }
@@ -106,6 +106,46 @@ incentiveRouter.get(
       exact: employees,
       suggestions: closestNameIds(input.toUpperCase(), candidates, 5),
     });
+  }),
+);
+
+incentiveRouter.get(
+  '/me/aliases',
+  asyncRoute(async (req, res) => {
+    const profile = await incentiveService.getProfile(claimsOf(req).telegramId);
+    const aliases = await prisma.employeeAlias.findMany({
+      where: { employeeId: profile.employeeId },
+      orderBy: { alias: 'asc' },
+      select: { id: true, alias: true },
+    });
+    res.json({ aliases });
+  }),
+);
+
+incentiveRouter.post(
+  '/me/unlink',
+  asyncRoute(async (req, res) => {
+    const profile = await incentiveService.getProfile(claimsOf(req).telegramId);
+    try {
+      await incentiveService.unlinkAccount(profile.employee.nameId);
+    } catch (error) {
+      throw new HttpError(400, (error as Error).message, 'UNLINK_REJECTED');
+    }
+    res.json({ linked: false, nameId: profile.employee.nameId });
+  }),
+);
+
+incentiveRouter.post(
+  '/me/alias',
+  asyncRoute(async (req, res) => {
+    const { alias } = z.object({ alias: z.string().min(1) }).parse(req.body);
+    const profile = await incentiveService.getProfile(claimsOf(req).telegramId);
+    try {
+      const saved = await incentiveService.addEmployeeAlias(profile.employeeId, alias);
+      res.json({ id: saved.id, alias: saved.alias });
+    } catch (error) {
+      throw new HttpError(400, (error as Error).message, 'ALIAS_REJECTED');
+    }
   }),
 );
 

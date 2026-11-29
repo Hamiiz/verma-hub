@@ -31,6 +31,12 @@ import {
 import { generateCsv } from '../../domain/overtime/rules';
 import { authenticate, claimsOf, requireScope } from '../auth';
 import { HttpError, asyncRoute } from '../http';
+import {
+  overtimeAgentView,
+  overtimeEventView,
+  overtimeSignupListView,
+  overtimeSignupView,
+} from '../views';
 
 export const overtimeRouter = Router();
 overtimeRouter.use(authenticate);
@@ -59,21 +65,31 @@ overtimeRouter.post(
   asyncRoute(async (req, res) => {
     const body = z.object({ agentName: z.string().min(1), username: z.string().nullable().optional() }).parse(req.body);
     const claims = claimsOf(req);
-    res.json(await upsertAgent(claims.telegramId, body.agentName, body.username ?? claims.username));
+    const agent = await upsertAgent(
+      claims.telegramId,
+      body.agentName,
+      body.username ?? claims.username,
+    );
+    res.json(overtimeAgentView(agent));
   }),
 );
 
 overtimeRouter.get(
   '/my',
   asyncRoute(async (req, res) => {
-    res.json(await getMySignups(claimsOf(req).telegramId));
+    const signups = await getMySignups(claimsOf(req).telegramId);
+    res.json({
+      active: signups.active.map(overtimeSignupView),
+      closed: signups.closed.map(overtimeSignupView),
+    });
   }),
 );
 
 overtimeRouter.get(
   '/agent',
   asyncRoute(async (req, res) => {
-    res.json(await getAgent(claimsOf(req).telegramId));
+    const agent = await getAgent(claimsOf(req).telegramId);
+    res.json(agent ? overtimeAgentView(agent) : null);
   }),
 );
 
@@ -82,7 +98,7 @@ overtimeRouter.get(
   asyncRoute(async (req, res) => {
     const eventId = Number(req.query.eventId);
     if (!Number.isFinite(eventId) || eventId <= 0) {
-      throw new HttpError(400, 'BAD_REQUEST', 'eventId is required.');
+      throw new HttpError(400, 'eventId is required.', 'BAD_REQUEST');
     }
     res.json({ days: await daysTakenInOtherOpenEvents(claimsOf(req).telegramId, eventId) });
   }),
@@ -107,6 +123,15 @@ overtimeRouter.post(
       username: claims.username,
     });
     res.json({ result });
+  }),
+);
+
+overtimeRouter.get(
+  '/events/:id',
+  asyncRoute(async (req, res) => {
+    const event = await getEvent(Number(req.params.id));
+    if (!event || !event.isOpen) throw new HttpError(404, 'OT event not found.', 'NOT_FOUND');
+    res.json(overtimeEventView(event));
   }),
 );
 
@@ -198,7 +223,8 @@ overtimeRouter.post(
 overtimeRouter.get(
   '/events/:id/signups',
   asyncRoute(async (req, res) => {
-    res.json({ signups: await getEventSignups(Number(req.params.id)) });
+    const signups = await getEventSignups(Number(req.params.id));
+    res.json({ signups: signups.map(overtimeSignupListView) });
   }),
 );
 
@@ -213,8 +239,8 @@ overtimeRouter.get(
   '/events/:id/status',
   asyncRoute(async (req, res) => {
     const status = await getEventStatus(Number(req.params.id));
-    if (!status) throw new HttpError(404, 'NOT_FOUND', 'OT event not found.');
-    res.json(status);
+    if (!status) throw new HttpError(404, 'OT event not found.', 'NOT_FOUND');
+    res.json({ ...status, event: overtimeEventView(status.event) });
   }),
 );
 
@@ -222,7 +248,7 @@ overtimeRouter.get(
   '/events/:id/summary',
   asyncRoute(async (req, res) => {
     const summary = await getEventSummary(Number(req.params.id));
-    if (!summary) throw new HttpError(404, 'NOT_FOUND', 'OT event not found.');
+    if (!summary) throw new HttpError(404, 'OT event not found.', 'NOT_FOUND');
     res.json(summary);
   }),
 );
@@ -231,7 +257,7 @@ overtimeRouter.get(
   '/events/:id/export',
   asyncRoute(async (req, res) => {
     const event = await getEvent(Number(req.params.id));
-    if (!event) throw new HttpError(404, 'NOT_FOUND', 'OT event not found.');
+    if (!event) throw new HttpError(404, 'OT event not found.', 'NOT_FOUND');
     const csv = generateCsv(asEventLike(event), await signupViews(event.id));
     res.type('text/csv').send(csv);
   }),

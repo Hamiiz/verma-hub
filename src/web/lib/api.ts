@@ -22,6 +22,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly issues?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -78,8 +79,18 @@ async function authorizedFetch(path: string, init: RequestInit = {}, allowRetry 
     return authorizedFetch(path, init, false);
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
-    throw new ApiError(response.status, body.code ?? 'REQUEST_FAILED', body.message ?? COPY.requestFailed);
+    const body = (await response.json().catch(() => ({}))) as {
+      code?: string;
+      error?: string;
+      message?: string;
+      issues?: unknown;
+    };
+    throw new ApiError(
+      response.status,
+      body.error ?? body.code ?? 'REQUEST_FAILED',
+      body.message ?? COPY.requestFailed,
+      body.issues,
+    );
   }
   return response;
 }

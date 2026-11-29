@@ -140,8 +140,43 @@ export const openapiDocument = {
         tags: ['Incentives'],
         security: bearer,
         summary: 'Link this Telegram ID to exactly one nameId',
-        requestBody: jsonBody(object({ nameId: { type: 'string' } }, ['nameId'])),
+        requestBody: jsonBody(
+          object(
+            {
+              nameId: { type: 'string' },
+              username: { type: 'string', nullable: true },
+              firstName: { type: 'string' },
+              lastName: { type: 'string' },
+            },
+            ['nameId'],
+          ),
+        ),
         responses: ok('Linked'),
+      },
+    },
+    '/api/incentives/me/aliases': {
+      get: {
+        tags: ['Incentives'],
+        security: bearer,
+        summary: 'Aliases owned by the linked nameId',
+        responses: ok('Alias list'),
+      },
+    },
+    '/api/incentives/me/unlink': {
+      post: {
+        tags: ['Incentives'],
+        security: bearer,
+        summary: 'Unlink this Telegram ID from its own nameId',
+        responses: ok('Unlinked'),
+      },
+    },
+    '/api/incentives/me/alias': {
+      post: {
+        tags: ['Incentives'],
+        security: bearer,
+        summary: 'Add an alias to the linked nameId',
+        requestBody: jsonBody(object({ alias: { type: 'string' } }, ['alias'])),
+        responses: ok('Saved alias'),
       },
     },
     '/api/incentives/lookup': {
@@ -479,6 +514,9 @@ export const openapiDocument = {
       }),
     },
     '/api/overtime/events/{id}': {
+      get: operation(['Overtime'], 'Open event details for signup review', {
+        parameters: pathId,
+      }),
       patch: operation(['Overtime', 'Admin'], 'Update an OT event', {
         parameters: pathId,
         requestBody: jsonBody({ $ref: '#/components/schemas/OvertimeEvent' }),

@@ -343,6 +343,58 @@
   padding: 0 var(--vh-space-2);
 }
 
+.vh-app {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+.vh-nav {
+  background: color-mix(in srgb, var(--vh-bg) 92%, transparent);
+  border-top: var(--vh-border-width) solid var(--vh-border);
+  bottom: 0;
+  left: 0;
+  position: fixed;
+  right: 0;
+  z-index: 10;
+}
+
+.vh-nav__inner {
+  display: flex;
+  gap: var(--vh-gap-1);
+  justify-content: center;
+  margin: 0 auto;
+  max-width: var(--vh-container-max);
+  padding: var(--vh-gap-1) var(--vh-space-2)
+    calc(var(--vh-gap-1) + env(safe-area-inset-bottom, 0px));
+}
+
+.vh-nav__item {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--vh-radius-control);
+  color: var(--vh-muted);
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 0;
+  padding: 0 var(--vh-gap-1);
+}
+
+.vh-nav__item--active {
+  background: var(--vh-surface);
+  color: var(--vh-accent);
+}
+
+.vh-nav__label {
+  font-size: var(--vh-type-small-size);
+  letter-spacing: 0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 @media (max-width: 768px) {
   .vh-admin-grid,
   .vh-form-grid,

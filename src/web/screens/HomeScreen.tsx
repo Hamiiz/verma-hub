@@ -1,34 +1,42 @@
-import { AppShell, Badge, Card, CardButton, Rail } from '../components';
+import { AppShell, Badge, Card, CardButton } from '../components';
 import type { Session } from '../lib/api';
-import { haptic } from '../lib/telegram';
 import { COPY } from '../lib/copy';
+import { type AppScreen } from '../lib/navigation';
 import { isAdmin, scopeLabel } from '../lib/session';
+import { haptic } from '../lib/telegram';
 
 interface HomeScreenProps {
   session: Session;
-  onAdmin: () => void;
+  onNavigate: (screen: AppScreen) => void;
 }
 
 const modules = [
   {
+    id: 'feedback' as const,
     title: 'Feedback',
     label: 'Anonymous reports',
-    body: 'Send a report with an anonymous alias. Admin replies stay sealed to the original chat.',
+    body: 'Submit a report, choose an alias and follow replies without exposing your identity.',
   },
   {
+    id: 'overtime' as const,
     title: 'Overtime',
     label: 'Event signups',
-    body: 'Join open events, review your signups and follow the approval flow in the bot.',
+    body: 'Browse open events, review your signups and check your agent status.',
   },
   {
+    id: 'incentives' as const,
     title: 'Incentives',
     label: 'Monthly record',
-    body: 'Link one nameId to your Telegram account and review the monthly incentive record.',
+    body: 'Link one nameId to Telegram and review the monthly incentive record.',
   },
 ];
 
-export function HomeScreen({ session, onAdmin }: HomeScreenProps) {
+export function HomeScreen({ session, onNavigate }: HomeScreenProps) {
   const admin = isAdmin(session);
+  const navigate = (screen: AppScreen) => {
+    haptic('light');
+    onNavigate(screen);
+  };
 
   return (
     <AppShell
@@ -38,24 +46,24 @@ export function HomeScreen({ session, onAdmin }: HomeScreenProps) {
       subtitle="One place for feedback, overtime and incentives."
       title={COPY.departmentHub}
     >
-      <Rail items={['Feedback', 'Overtime', 'Incentives', 'Telegram Auth']} />
-
       <section className="vh-section">
         <div className="vh-grid vh-grid--3">
           {modules.map((module) => (
-            <Card className="vh-module" compact key={module.title}>
+            <CardButton
+              className="vh-module"
+              key={module.id}
+              onClick={() => navigate(module.id)}
+            >
               <span className="vh-eyebrow">{module.label}</span>
-              <h2 className="vh-title">{module.title}</h2>
-              <p className="vh-muted">{module.body}</p>
-            </Card>
+              <span className="vh-title">{module.title}</span>
+              <span className="vh-muted">{module.body}</span>
+              <span className="vh-accent">Open</span>
+            </CardButton>
           ))}
           {admin ? (
             <CardButton
               className="vh-span-3 vh-module vh-module--action"
-              onClick={() => {
-                haptic('light');
-                onAdmin();
-              }}
+              onClick={() => navigate('admin')}
             >
               <span className="vh-eyebrow">Administration</span>
               <span className="vh-title">Open Admin Console</span>
