@@ -5,8 +5,10 @@ import {
   Button,
   Card,
   DataTable,
+  ErrorState,
   Field,
   Input,
+  LoadingState,
   Modal,
   Tabs,
   Toast,
@@ -73,7 +75,9 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [aliases, setAliases] = useState<Alias[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const [nameId, setNameId] = useState('');
+  const [selectedNameId, setSelectedNameId] = useState('');
   const [lookup, setLookup] = useState<LookupResult | null>(null);
   const [newAlias, setNewAlias] = useState('');
   const [confirmUnlink, setConfirmUnlink] = useState(false);
@@ -100,9 +104,11 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
         setAliases([]);
         setLoadError('');
         setTab('link');
-        return;
+      } else {
+        setLoadError(error instanceof Error ? error.message : COPY.error);
       }
-      setLoadError(error instanceof Error ? error.message : COPY.error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -116,6 +122,7 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
         `/api/incentives/lookup?nameId=${encodeURIComponent(nameId.trim())}`,
       );
       setLookup(result);
+      setSelectedNameId('');
     }, 'Matches ready.');
 
   const runLink = () =>
@@ -124,13 +131,15 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
       await api('/api/incentives/link', {
         method: 'POST',
         body: JSON.stringify({
-          nameId: nameId.trim(),
+          nameId: selectedNameId,
           username: user?.username ?? null,
           firstName: user?.first_name,
           lastName: user?.last_name,
         }),
       });
       setLookup(null);
+      setNameId('');
+      setSelectedNameId('');
       await load();
     }, 'Name ID linked.');
 
@@ -139,6 +148,8 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
       await api('/api/incentives/me/unlink', { method: 'POST' });
       setConfirmUnlink(false);
       setNameId('');
+      setSelectedNameId('');
+      setLookup(null);
       await load();
     }, 'Name ID unlinked.');
 
@@ -156,16 +167,31 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
     ? lookup.exact
     : lookup?.suggestions ?? [];
 
+  if (!loaded) {
+    return (
+      <AppShell
+        eyebrow="Incentives"
+        subtitle="Review the monthly record and control the Telegram link."
+        title="Incentives"
+      >
+        <LoadingState />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
-      actions={<Button onClick={onHome} variant="ghost">Home</Button>}
       eyebrow="Incentives"
-      onHome={onHome}
-      showBack
       subtitle="Review the monthly record and control the Telegram link."
       title="Incentives"
     >
-      <Toast message={loadError} tone="error" />
+      {loadError ? (
+        <ErrorState
+          body={loadError}
+          onRetry={() => void load()}
+          title={COPY.loadFailed}
+        />
+      ) : null}
       <Toast message={action.error} tone="error" />
       <Toast message={action.message} />
 
@@ -251,15 +277,23 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
             >
               <Input
                 id="incentive-name-id"
-                onChange={(event) => setNameId(event.target.value)}
+                onChange={(event) => {
+                  setNameId(event.target.value);
+                  setSelectedNameId('');
+                  setLookup(null);
+                }}
                 value={nameId}
               />
             </Field>
-            <Button disabled={nameId.trim().length < 2} loading={action.busy} onClick={() => void runLookup()}>
+            <Button
+              disabled={nameId.trim().length < 2}
+              loading={action.busy}
+              onClick={() => void runLookup()}
+            >
               Find Matches
             </Button>
             <Button
-              disabled={!nameId.trim()}
+              disabled={!selectedNameId}
               loading={action.busy}
               onClick={() => void runLink()}
               variant="primary"
@@ -267,23 +301,31 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
               Link
             </Button>
           </div>
-          {suggestions.length ? (
+          {lookup ? (
             <div className="vh-section">
               <span className="vh-field__label">Matches</span>
-              <div className="vh-row vh-section">
-                {suggestions.map((row) => (
-                  <Button
-                    key={`${row.nameId}-${row.fullName}`}
-                    onClick={() => {
-                      setNameId(row.nameId);
-                      setLookup(null);
-                    }}
-                    variant="ghost"
-                  >
-                    {row.nameId} · {row.fullName}
-                  </Button>
-                ))}
-              </div>
+              {suggestions.length ? (
+                <div className="vh-row vh-section">
+                  {suggestions.map((row) => (
+                    <Button
+                      key={`${row.nameId}-${row.fullName}`}
+                      onClick={() => {
+                        setNameId(row.nameId);
+                        setSelectedNameId(row.nameId);
+                        setLookup(null);
+                      }}
+                      variant={selectedNameId === row.nameId ? 'primary' : 'ghost'}
+                    >
+                      {row.nameId} · {row.fullName}
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <p className="vh-muted">No matches found.</p>
+              )}
+              {!selectedNameId ? (
+                <p className="vh-muted">Select a match before linking.</p>
+              ) : null}
             </div>
           ) : null}
           {profile ? (

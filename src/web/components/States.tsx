@@ -41,3 +41,16 @@ export function ErrorState({ title = COPY.error, body, onRetry }: ErrorStateProp
 export function Skeleton({ width = '100%' }: { width?: string }) {
   return <div aria-hidden="true" className="vh-skeleton" style={{ width }} />;
 }
+
+export function LoadingState() {
+  return (
+    <div className="vh-state" role="status">
+      <div className="vh-state__title">{COPY.loading}</div>
+      <div className="vh-state__body vh-stack">
+        <Skeleton />
+        <Skeleton width="70%" />
+        <Skeleton width="45%" />
+      </div>
+    </div>
+  );
+}

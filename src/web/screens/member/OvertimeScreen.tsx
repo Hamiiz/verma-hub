@@ -5,9 +5,12 @@ import {
   Button,
   Card,
   DataTable,
+  ErrorState,
   Field,
   Input,
+  LoadingState,
   Select,
+  Skeleton,
   Tabs,
   Toast,
 } from '../../components';
@@ -92,6 +95,7 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
   const [agent, setAgent] = useState<OvertimeAgent | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [selectedEvent, setSelectedEvent] = useState<OvertimeEvent | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [blockedDays, setBlockedDays] = useState<string[]>([]);
   const [agentName, setAgentName] = useState('');
   const [day, setDay] = useState('');
@@ -99,6 +103,7 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
   const [classType, setClassType] = useState('');
   const [agentUsername, setAgentUsername] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -121,6 +126,8 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -133,10 +140,13 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
     if (!selectedId) {
       setSelectedEvent(null);
       setBlockedDays([]);
+      setDetailLoading(false);
       return () => {
         active = false;
       };
     }
+    setSelectedEvent(null);
+    setDetailLoading(true);
     void Promise.all([
       api<OvertimeEvent>(`/api/overtime/events/${selectedId}`),
       api<{ days: string[] }>(`/api/overtime/days-blocked?eventId=${selectedId}`),
@@ -162,6 +172,9 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
         if (!active) return;
         setSelectedEvent(null);
         setBlockedDays([]);
+      })
+      .finally(() => {
+        if (active) setDetailLoading(false);
       });
     return () => {
       active = false;
@@ -184,7 +197,7 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
         throw new Error(resultMessages[response.result]);
       }
       await load();
-    }, resultMessages.created);
+    }, 'Signup saved.');
 
   const saveAgent = () =>
     action.run(async () => {
@@ -205,16 +218,31 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
     ? selectedEvent.allowedClasses
     : DEFAULT_CLASSES;
 
+  if (!loaded) {
+    return (
+      <AppShell
+        eyebrow="Overtime"
+        subtitle="Review open events, save your roster name and manage signups."
+        title="Overtime"
+      >
+        <LoadingState />
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
-      actions={<Button onClick={onHome} variant="ghost">Home</Button>}
       eyebrow="Overtime"
-      onHome={onHome}
-      showBack
       subtitle="Review open events, save your roster name and manage signups."
       title="Overtime"
     >
-      <Toast message={loadError} tone="error" />
+      {loadError ? (
+        <ErrorState
+          body={loadError}
+          onRetry={() => void load()}
+          title={COPY.loadFailed}
+        />
+      ) : null}
       <Toast message={action.error} tone="error" />
       <Toast message={action.message} />
 
@@ -249,7 +277,14 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
             </div>
           </Card>
 
-          {selectedEvent ? (
+          {detailLoading ? (
+            <Card>
+              <div className="vh-stack">
+                <Skeleton />
+                <Skeleton width="70%" />
+              </div>
+            </Card>
+          ) : selectedEvent ? (
             <Card>
               <div className="vh-section__head">
                 <h2 className="vh-section__title">{selectedEvent.title}</h2>

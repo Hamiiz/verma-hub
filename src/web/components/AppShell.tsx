@@ -41,7 +41,13 @@ export function AppShell({
     <div className="vh-shell">
       <header className="vh-header">
         <div className="vh-header__inner">
-          <button className="vh-brand" onClick={onHome} type="button">
+          <button
+            aria-label="Go to Home"
+            className="vh-brand"
+            onClick={onHome}
+            title="Go to Home"
+            type="button"
+          >
             <span aria-hidden="true" className="vh-brand__mark">
               V
             </span>

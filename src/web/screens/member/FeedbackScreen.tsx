@@ -4,15 +4,17 @@ import {
   Badge,
   Button,
   Card,
+  ErrorState,
   Field,
   Input,
+  LoadingState,
   Select,
   Tabs,
   Textarea,
   Toast,
 } from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
-import { ApiError, api, refreshSession, type Session } from '../../lib/api';
+import { api, refreshSession, type Session } from '../../lib/api';
 import { COPY } from '../../lib/copy';
 import { haptic, telegramWebApp } from '../../lib/telegram';
 
@@ -52,6 +54,7 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -69,6 +72,8 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -114,21 +119,33 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
       setAnonymous(next.isAnonymous);
     }, 'Default updated.');
 
-  const showError = (error: unknown) => {
-    if (error instanceof ApiError && error.message) return error.message;
-    return COPY.error;
-  };
+  const restricted = Boolean(profile?.isBanned);
+
+  if (!loaded) {
+    return (
+      <AppShell
+        eyebrow="Feedback"
+        subtitle="Send a report with a fresh alias for every submission."
+        title="Feedback"
+      >
+        <LoadingState />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell
-      actions={<Button onClick={onHome} variant="ghost">Home</Button>}
       eyebrow="Feedback"
-      onHome={onHome}
-      showBack
       subtitle="Send a report with a fresh alias for every submission."
       title="Feedback"
     >
-      <Toast message={loadError} tone="error" />
+      {loadError ? (
+        <ErrorState
+          body={loadError}
+          onRetry={() => void load()}
+          title={COPY.loadFailed}
+        />
+      ) : null}
       <Toast message={action.error} tone="error" />
       <Toast message={action.message} />
 
@@ -163,16 +180,25 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
                 ))}
               </Select>
             </Field>
-            <Field htmlFor="feedback-visibility" label="Visibility">
-              <Select
-                id="feedback-visibility"
-                onChange={(event) => setAnonymous(event.target.value === 'anonymous')}
-                value={anonymous ? 'anonymous' : 'identified'}
+          </div>
+          <div className="vh-section">
+            <span className="vh-field__label">Visibility</span>
+            <div aria-label="Visibility" className="vh-choice vh-section" role="group">
+              <Button
+                aria-pressed={anonymous}
+                onClick={() => setAnonymous(true)}
+                variant="secondary"
               >
-                <option value="anonymous">Anonymous</option>
-                <option value="identified">Identified</option>
-              </Select>
-            </Field>
+                Anonymous
+              </Button>
+              <Button
+                aria-pressed={!anonymous}
+                onClick={() => setAnonymous(false)}
+                variant="secondary"
+              >
+                Identified
+              </Button>
+            </div>
           </div>
           <div className="vh-field vh-section">
             <label className="vh-field__label" htmlFor="feedback-content">Report</label>
@@ -185,20 +211,19 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
               value={content}
             />
           </div>
+          {restricted ? <p className="vh-muted">{COPY.restricted}</p> : null}
           <div className="vh-form-actions">
             <Button
-              disabled={!content.trim()}
+              disabled={!content.trim() || restricted}
               loading={action.busy}
-              onClick={() => {
-                void submit().catch(showError);
-              }}
+              onClick={() => void submit()}
               variant="primary"
             >
               Send Report
             </Button>
           </div>
           {result ? (
-            <div className="vh-state vh-section">
+            <div className="vh-state vh-section" role="status">
               <div className="vh-state__title">Report queued</div>
               <div className="vh-state__body">
                 {result.categoryName} · {result.anonymous ? 'Anonymous' : 'Identified'} · {result.alias}
@@ -213,7 +238,7 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
           <Card>
             <div className="vh-section__head">
               <h2 className="vh-section__title">Display identity</h2>
-              {profile?.isBanned ? <Badge>Restricted</Badge> : <Badge accent>Active</Badge>}
+              {restricted ? <Badge>Restricted</Badge> : <Badge accent>Active</Badge>}
             </div>
             <p className="vh-muted">Used only when you choose an identified report.</p>
             <div className="vh-form-grid vh-form-grid--three vh-section">

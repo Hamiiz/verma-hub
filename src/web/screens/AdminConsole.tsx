@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppShell, Button, Tabs } from '../components';
+import { AppShell, Tabs } from '../components';
 import type { Session } from '../lib/api';
 import { COPY } from '../lib/copy';
 import { canManage, scopeLabel, SCOPES } from '../lib/session';
@@ -29,11 +29,6 @@ export function AdminConsole({ session, onHome }: AdminConsoleProps) {
 
   return (
     <AppShell
-      actions={
-        <Button onClick={onHome} variant="ghost">
-          Home
-        </Button>
-      }
       eyebrow="Administration"
       onHome={onHome}
       scopeLabel={scopeLabel(session)}

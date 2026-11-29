@@ -211,6 +211,7 @@
   align-content: start;
   display: grid;
   gap: var(--vh-gap-2);
+  min-height: 132px;
 }
 
 .vh-module p {
