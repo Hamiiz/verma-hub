@@ -23,7 +23,7 @@ export async function seed(): Promise<void> {
   }
 
   for (const telegramId of ids) {
-    await ensureUser(telegramId, { firstName: 'Admin' });
+    await ensureUser(telegramId);
     for (const scope of [
       SCOPES.PLATFORM_ADMIN,
       SCOPES.INCENTIVE_ADMIN,

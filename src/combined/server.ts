@@ -7,6 +7,7 @@ import { isBotReady, setBotReady } from '../bot/state';
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
+import { seed } from '../scripts/seed';
 import {
   isJobsReady,
   isMigrationsReady,
@@ -105,16 +106,17 @@ if (isMain) {
     logger.info({ port: env.PORT }, 'Verma Hub combined service listening');
 
     void runMigrations()
+      .then(seed)
       .then(() => {
         markMigrationsReady();
         workers = startWorkers();
         markJobsReady();
         void workers.tick();
-        logger.info('Migrations and workers ready');
+        logger.info('Migrations, admin roles and workers ready');
         startBot();
       })
       .catch((error) => {
-        logger.error({ err: error }, 'Startup migrations failed');
+        logger.error({ err: error }, 'Startup bootstrap failed');
       });
   });
 

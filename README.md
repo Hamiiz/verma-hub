@@ -129,7 +129,7 @@ That one process serves:
 /api/*              REST API
 ```
 
-`/health` returns 200 as soon as the HTTP server is listening. `/runtime` returns 503 until migrations and background workers are ready, so the staging workflow waits for it before running smoke checks.
+`/health` returns 200 as soon as the HTTP server is listening. `/runtime` returns 503 until migrations, automatic admin-role seeding from `INITIAL_ADMIN_IDS` / `ADMIN_IDS`, and background workers are ready, so the staging workflow waits for it before running smoke checks.
 
 Point it at `ghcr.io/hamiiz/verma-hub:staging`. GHCR repository paths must be lowercase, so use `hamiiz`, not `Hamiiz`. Do not create a Static Site or separate bot/jobs services; the Mini App is served by the API at `/app`.
 
