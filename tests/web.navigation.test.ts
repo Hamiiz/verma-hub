@@ -12,12 +12,14 @@ const incentives = read('src/web/screens/member/IncentivesScreen.tsx');
 const feedback = read('src/web/screens/member/FeedbackScreen.tsx');
 const overtime = read('src/web/screens/member/OvertimeScreen.tsx');
 const apiClient = read('src/web/lib/api.ts');
+const appVisibility = read('src/web/hooks/useAppVisibility.ts');
 const authRoute = read('src/api/routes/auth.ts');
 const adminConsole = read('src/web/screens/AdminConsole.tsx');
 const adminSources = [
   'src/web/screens/admin/FeedbackAdmin.tsx',
   'src/web/screens/admin/OvertimeAdmin.tsx',
   'src/web/screens/admin/IncentiveAdmin.tsx',
+  'src/web/screens/admin/AppsAdmin.tsx',
   'src/web/screens/admin/RolesAdmin.tsx',
 ]
   .map(read)
@@ -29,7 +31,7 @@ describe('Mini App member navigation', () => {
     for (const screen of ['feedback', 'overtime', 'incentives', 'admin']) {
       expect(app).toContain(`active === '${screen}'`);
     }
-    expect(app).toContain('canAdmin ?');
+    expect(app).toContain("active === 'admin' && canAdmin");
   });
 
   it('shows the admin tab only with an admin scope', () => {
@@ -46,7 +48,9 @@ describe('Mini App member navigation', () => {
       'incentives',
       'admin',
     ]);
+    expect(navItems(false, ['feedback']).map((item) => item.id)).toEqual(['home', 'feedback']);
     expect(isAppScreen('incentives')).toBe(true);
+    expect(isAppScreen('timeoff')).toBe(false);
     expect(isAppScreen('unknown')).toBe(false);
   });
 
@@ -54,9 +58,21 @@ describe('Mini App member navigation', () => {
     expect(home).toContain('onClick={() => navigate(module.id)}');
     expect(home).toContain("onClick={() => navigate('admin')}");
   });
+
+  it('removes hidden apps from navigation and direct screens', () => {
+    expect(app).toContain('useAppVisibility');
+    expect(app).toContain('visibleAppIds');
+    expect(app).toContain('hiddenRequested');
+    expect(home).toContain('visibleAppIds.includes(app.id)');
+  });
 });
 
 describe('Mini App member API wiring', () => {
+  it('loads visible apps before rendering member screens', () => {
+    expect(appVisibility).toContain('/api/apps');
+    expect(app).toContain('useAppVisibility');
+  });
+
   it('calls the member incentive endpoints', () => {
     expect(incentives).toContain('/api/incentives/me');
     expect(incentives).toContain('/api/incentives/current');
@@ -94,7 +110,7 @@ describe('Mini App member API wiring', () => {
 
 describe('Admin console completeness', () => {
   it('mounts every scoped admin section', () => {
-    for (const screen of ['FeedbackAdmin', 'OvertimeAdmin', 'IncentiveAdmin', 'RolesAdmin']) {
+    for (const screen of ['FeedbackAdmin', 'OvertimeAdmin', 'IncentiveAdmin', 'AppsAdmin', 'RolesAdmin']) {
       expect(adminConsole).toContain(`<${screen}`);
     }
     expect(adminConsole).toContain('canManage(session, item.scope)');
@@ -104,6 +120,8 @@ describe('Admin console completeness', () => {
     const endpoints = [
       '/api/admin/roles',
       '/api/admin/scopes',
+      '/api/admin/apps',
+      '/api/admin/apps/${encodeURIComponent(app.id)}',
       '/api/feedback/stats',
       '/api/feedback/reply-routes',
       '/api/feedback/reply',

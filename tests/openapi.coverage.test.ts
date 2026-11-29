@@ -2,6 +2,7 @@ import type { Router } from 'express';
 import { describe, expect, it } from 'vitest';
 import { openapiDocument } from '../src/api/openapi';
 import { adminRouter } from '../src/api/routes/admin';
+import { appsRouter } from '../src/api/routes/apps';
 import { authRouter } from '../src/api/routes/auth';
 import { feedbackRouter } from '../src/api/routes/feedback';
 import { healthRouter } from '../src/api/routes/health';
@@ -38,6 +39,7 @@ describe('OpenAPI coverage', () => {
     for (const [prefix, router] of [
       ['/health', healthRouter],
       ['/auth', authRouter],
+      ['/api/apps', appsRouter],
       ['/internal', internalRouter],
       ['/api/incentives', incentiveRouter],
       ['/api/feedback', feedbackRouter],

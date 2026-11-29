@@ -1,3 +1,4 @@
+export * from './AppIcon';
 export * from './AppShell';
 export * from './Badge';
 export * from './Button';

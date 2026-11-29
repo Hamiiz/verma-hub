@@ -87,7 +87,9 @@
   --vh-gap-5: 32px;
   --vh-bg: var(--tg-theme-bg-color, var(--vh-color-background));
   --vh-surface: var(--tg-theme-secondary-bg-color, var(--vh-color-surface));
-  --vh-surface-alt: var(--vh-color-surface-alt);
+  /* Telegram theme bridge: inset surfaces follow the host theme in both schemes. */
+  --vh-surface-alt: color-mix(in srgb, var(--vh-text) 6%, var(--vh-bg));
+  --vh-input: var(--vh-surface-alt);
   --vh-text: var(--tg-theme-text-color, var(--vh-color-text));
   --vh-muted: var(--vh-color-text-muted-dark);
   --vh-border: color-mix(in srgb, var(--vh-text) 12%, var(--vh-surface));

@@ -71,7 +71,8 @@ npm run dev:jobs
 ### Mini App
 
 - Telegram `initData` is the only auth flow. The app calls `POST /auth/miniapp`; there is no password form.
-- JWT scopes gate the admin tabs. Feedback replies use sealed one-shot routes and never expose sender identity.
+- JWT scopes gate the admin tabs. Feedback replies use sealed one-shot routes and never expose sender identity; admins can keep replying to the latest bot confirmation.
+- Platform admins manage app visibility in Admin Console > Apps. Hidden apps disappear from Home, navigation and the bot menu; new apps join the shared registry and default to visible. Time Off starts hidden.
 - React/Vite source lives in `src/web`. Tokens are generated from `src/uitokens/tokens.json`; the design kit supplies style only.
 - `npm run dev:web` serves the app at `http://localhost:5173/app/` and proxies API, auth, internal and health requests to port 3000.
 - `npm run build` emits the static app to `dist/web`. The same Express service serves it at `/app`; there is no separate Mini App deployment.
@@ -129,7 +130,7 @@ That one process serves:
 /api/*              REST API
 ```
 
-`/health` returns 200 as soon as the HTTP server is listening. `/runtime` returns 503 until migrations, automatic admin-role seeding from `INITIAL_ADMIN_IDS` / `ADMIN_IDS`, and background workers are ready, so the staging workflow waits for it before running smoke checks.
+`/health` returns 200 as soon as the HTTP server is listening. `/runtime` returns 503 until migrations, automatic app-visibility seeding, automatic admin-role seeding from `INITIAL_ADMIN_IDS` / `ADMIN_IDS`, and background workers are ready, so the staging workflow waits for it before running smoke checks.
 
 Point it at `ghcr.io/hamiiz/verma-hub:staging`. GHCR repository paths must be lowercase, so use `hamiiz`, not `Hamiiz`. Do not create a Static Site or separate bot/jobs services; the Mini App is served by the API at `/app`.
 

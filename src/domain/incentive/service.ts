@@ -185,7 +185,7 @@ export class IncentiveService {
     await prisma.incentiveLink.delete({ where: { telegramId: link.telegramId } });
     return {
       success: true,
-      message: `✅ Account "${employee.nameId}" unlinked successfully`,
+      message: `Account "${employee.nameId}" unlinked successfully`,
       user: { nameId: employee.nameId, fullName: employee.fullName, isLinked: false, username: null },
     };
   }
@@ -471,7 +471,7 @@ export class IncentiveService {
       try {
         await enqueue('incentive', 'BROADCAST', {
           telegramId: link.telegramId.toString(),
-          message: `📢 *Announcement*\n\n${message}`,
+          message: `*Announcement*\n\n${message}`,
           parseMode: 'Markdown',
         });
         successCount++;
@@ -495,7 +495,7 @@ export class IncentiveService {
 
     let notified = 0;
     const failedNameIds: string[] = [];
-    const message = `🎉 Good news! Your incentive for ${month} has been updated and is now available for viewing. Use /current to check your latest incentive!`;
+    const message = `Good news! Your incentive for ${month} has been updated and is now available for viewing. Use /current to check your latest incentive!`;
 
     for (const link of linked) {
       try {
@@ -537,7 +537,7 @@ export class IncentiveService {
     await enqueue('incentive', 'MERGE_NOTICE', {
       telegramId: link.telegramId.toString(),
       message:
-        `🔀 *Account Merge Notice*\n\n` +
+        `*Account Merge Notice*\n\n` +
         `Your account has been updated by an administrator.\n\n` +
         `The record for *${sourceFullName}* has been merged into your account. ` +
         `Any incentive records from that account have been transferred to yours.\n\n` +
@@ -684,7 +684,7 @@ export class IncentiveService {
         await enqueue('incentive', 'FAREWELL', {
           telegramId: user.link.telegramId.toString(),
           message:
-            `👋 Hi ${user.firstName || user.fullName},\n\n` +
+            `Hi ${user.firstName || user.fullName},\n\n` +
             `We noticed you were not included in the last two incentive periods on the E-ncentives Bot.\n\n` +
             `Your account has been automatically archived.\n\n` +
             `If you receive future incentives, your account will be reactivated automatically. If you believe this is a mistake, please contact your administrator.`,
@@ -710,10 +710,10 @@ export class IncentiveService {
       orderBy: { month: 'desc' },
     });
     if (incentives.length === 0) {
-      return '📊 *Monthly Incentive Report*\n\n_No incentive data available yet._';
+      return '*Monthly Incentive Report*\n\n_No incentive data available yet._';
     }
 
-    let report = '📊 *Monthly Incentive Report*\n\n';
+    let report = '*Monthly Incentive Report*\n\n';
     let grandTotal = 0;
     let totalEmployees = 0;
     for (const item of incentives) {
@@ -722,12 +722,12 @@ export class IncentiveService {
       const average = count > 0 ? (sum / count).toFixed(2) : '0';
       grandTotal += sum;
       totalEmployees += count;
-      report += `📅 *${item.month}*\n`;
+      report += `*${item.month}*\n`;
       report += `  • *Total:* ETB ${money(sum)}\n`;
       report += `  • *Employees:* ${count}\n`;
       report += `  • *Average:* ETB ${money(Number(average))}\n\n`;
     }
-    report += `📈 *Overall Summary*\n`;
+    report += `*Overall Summary*\n`;
     report += `  • *Total Payouts:* ETB ${money(grandTotal)}\n`;
     report += `  • *Total Records:* ${totalEmployees}\n`;
     return report;
@@ -738,10 +738,10 @@ export class IncentiveService {
     const totalAmount = result._sum.amount || 0;
     const totalCount = result._count.id || 0;
     const average = totalCount > 0 ? (totalAmount / totalCount).toFixed(2) : '0';
-    let report = `💰 *Total Incentives Report*\n\n`;
-    report += `💵 *Total Amount:* ETB ${money(totalAmount)}\n`;
-    report += `👥 *Total Records:* ${totalCount}\n`;
-    if (totalCount > 0) report += `📊 *Avg Per Record:* ETB ${money(Number(average))}\n`;
+    let report = `*Total Incentives Report*\n\n`;
+    report += `*Total Amount:* ETB ${money(totalAmount)}\n`;
+    report += `*Total Records:* ${totalCount}\n`;
+    if (totalCount > 0) report += `*Avg Per Record:* ETB ${money(Number(average))}\n`;
     return report;
   }
 
@@ -814,7 +814,7 @@ export class IncentiveService {
       take: limit,
       include: { employee: { select: { fullName: true, nameId: true } } },
     });
-    let report = `⏱️ *Recent Incentive Updates* (last ${recent.length})\n\n`;
+    let report = `*Recent Incentive Updates* (last ${recent.length})\n\n`;
     if (recent.length === 0) return report + '_No records found._';
 
     recent.forEach((inc, i) => {
@@ -825,7 +825,7 @@ export class IncentiveService {
         year: 'numeric',
       });
       report += `${i + 1}. ${name}\n`;
-      report += `   📅 ${inc.month} — ETB ${money(inc.amount)}\n`;
+      report += `   ${inc.month} — ETB ${money(inc.amount)}\n`;
       report += `   Added: ${date}\n\n`;
     });
     return report;
@@ -837,9 +837,9 @@ export class IncentiveService {
     const linked = active.filter((u) => u.link?.isLinked);
     const unlinked = active.filter((u) => !u.link?.isLinked);
 
-    let report = '🔗 *User Linking Status Report*\n\n';
-    report += `✅ *Linked:* ${linked.length} users\n`;
-    report += `❌ *Unlinked:* ${unlinked.length} users\n\n`;
+    let report = '*User Linking Status Report*\n\n';
+    report += `*Linked:* ${linked.length} users\n`;
+    report += `*Unlinked:* ${unlinked.length} users\n\n`;
     if (linked.length > 0) {
       report += '*Linked Users:*\n';
       linked.forEach((u) => {

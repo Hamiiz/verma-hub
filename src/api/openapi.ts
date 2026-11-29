@@ -330,7 +330,17 @@ export const openapiDocument = {
         tags: ['Feedback', 'Admin'],
         security: bearer,
         summary: 'Reply to an anonymous submission via its sealed route',
-        requestBody: jsonBody(object({ messageId: { type: 'integer' }, text: { type: 'string' } }, ['messageId', 'text'])),
+        description: 'A followUpMessageId seals a fresh one-shot route so admins can continue replying to the latest bot message.',
+        requestBody: jsonBody(
+          object(
+            {
+              messageId: { type: 'integer' },
+              text: { type: 'string' },
+              followUpMessageId: { type: 'integer', nullable: true },
+            },
+            ['messageId', 'text'],
+          ),
+        ),
         responses: ok('Delivery accepted or route already consumed'),
       },
     },
@@ -585,6 +595,18 @@ export const openapiDocument = {
     },
     '/api/overtime/is-admin': {
       get: operation(['Overtime', 'Admin'], 'Whether the caller is an overtime admin'),
+    },
+    '/api/apps': {
+      get: operation(['Platform'], 'List apps available to the caller'),
+    },
+    '/api/admin/apps': {
+      get: operation(['Platform', 'Admin'], 'List every app with its visibility state'),
+    },
+    '/api/admin/apps/{appId}': {
+      patch: operation(['Platform', 'Admin'], 'Hide or show an app', {
+        parameters: [{ in: 'path', name: 'appId', required: true, schema: { type: 'string' } }],
+        requestBody: jsonBody(object({ isHidden: { type: 'boolean' } }, ['isHidden'])),
+      }),
     },
     '/api/admin/roles': {
       get: {

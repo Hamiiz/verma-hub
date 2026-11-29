@@ -1,5 +1,4 @@
 export const COPY = {
-  auth: 'Telegram handles auth through telegram_id.',
   telegramRequired: 'Open Verma Hub in Telegram.',
   checkingSession: 'Checking your Telegram session.',
   authFailed: 'Telegram verification failed.',

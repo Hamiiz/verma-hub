@@ -146,7 +146,7 @@
 .vh-field__control,
 .vh-field textarea,
 .vh-field select {
-  background: var(--vh-surface-alt);
+  background: var(--vh-input);
   border: var(--vh-border-width) solid var(--vh-border);
   border-radius: var(--vh-radius-md);
   color: var(--vh-text);

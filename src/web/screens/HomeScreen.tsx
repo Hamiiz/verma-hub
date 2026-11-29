@@ -1,4 +1,5 @@
-import { AppShell, Badge, Card, CardButton } from '../components';
+import { APP_CATALOG, isRoutableAppId, type RoutableAppId } from '../../domain/apps';
+import { AppIcon, AppShell, Badge, Card, CardButton } from '../components';
 import type { Session } from '../lib/api';
 import { COPY } from '../lib/copy';
 import { type AppScreen } from '../lib/navigation';
@@ -7,32 +8,16 @@ import { haptic } from '../lib/telegram';
 
 interface HomeScreenProps {
   session: Session;
+  visibleAppIds: readonly string[];
   onNavigate: (screen: AppScreen) => void;
 }
 
-const modules = [
-  {
-    id: 'feedback' as const,
-    title: 'Feedback',
-    label: 'Anonymous reports',
-    body: 'Submit a report, choose an alias and follow replies without exposing your identity.',
-  },
-  {
-    id: 'overtime' as const,
-    title: 'Overtime',
-    label: 'Event signups',
-    body: 'Browse open events, review your signups and check your agent status.',
-  },
-  {
-    id: 'incentives' as const,
-    title: 'Incentives',
-    label: 'Monthly record',
-    body: 'Link one nameId to Telegram and review the monthly incentive record.',
-  },
-];
-
-export function HomeScreen({ session, onNavigate }: HomeScreenProps) {
+export function HomeScreen({ session, visibleAppIds, onNavigate }: HomeScreenProps) {
   const admin = isAdmin(session);
+  const modules = APP_CATALOG.filter(
+    (app) => app.available && isRoutableAppId(app.id) && visibleAppIds.includes(app.id),
+  ).map((app) => ({ ...app, id: app.id as RoutableAppId }));
+
   const navigate = (screen: AppScreen) => {
     haptic('light');
     onNavigate(screen);
@@ -40,34 +25,51 @@ export function HomeScreen({ session, onNavigate }: HomeScreenProps) {
 
   return (
     <AppShell
-      actions={<Badge accent>Connected</Badge>}
       eyebrow="Department hub"
       scopeLabel={scopeLabel(session)}
-      subtitle="One place for feedback, overtime and incentives."
+      subtitle="One place for your department services."
       title={COPY.departmentHub}
     >
-      <section className="vh-section">
-        <div className="vh-grid vh-grid--3">
+      <section className="vh-section vh-stack">
+        <div className="vh-section__head">
+          <h2 className="vh-section__title">Services</h2>
+          <Badge>{modules.length} available</Badge>
+        </div>
+        <div className="vh-module-list">
           {modules.map((module) => (
             <CardButton
-              className="vh-module"
+              className="vh-module-row"
               key={module.id}
               onClick={() => navigate(module.id)}
             >
-              <span className="vh-eyebrow">{module.label}</span>
-              <span className="vh-title">{module.title}</span>
-              <span className="vh-muted">{module.body}</span>
-              <span className="vh-accent">Open</span>
+              <span className="vh-module-row__icon" aria-hidden="true">
+                <AppIcon className="vh-module-row__svg" id={module.id} />
+              </span>
+              <span className="vh-module-row__body">
+                <span className="vh-module-row__title">{module.title}</span>
+                <span className="vh-module-row__label">{module.label}</span>
+                <span className="vh-module-row__description">{module.body}</span>
+              </span>
+              <span className="vh-module-row__tail" aria-hidden="true">
+                <span className="vh-chevron" />
+              </span>
             </CardButton>
           ))}
           {admin ? (
-            <CardButton
-              className="vh-span-3 vh-module vh-module--action"
-              onClick={() => navigate('admin')}
-            >
-              <span className="vh-eyebrow">Administration</span>
-              <span className="vh-title">Open Admin Console</span>
-              <span className="vh-muted">Manage feedback, overtime, incentives and roles.</span>
+            <CardButton className="vh-module-row" onClick={() => navigate('admin')}>
+              <span className="vh-module-row__icon" aria-hidden="true">
+                <AppIcon className="vh-module-row__svg" id="admin" />
+              </span>
+              <span className="vh-module-row__body">
+                <span className="vh-module-row__title">Admin Console</span>
+                <span className="vh-module-row__label">Administration</span>
+                <span className="vh-module-row__description">
+                  Manage feedback, overtime, incentives, app visibility and roles.
+                </span>
+              </span>
+              <span className="vh-module-row__tail" aria-hidden="true">
+                <span className="vh-chevron" />
+              </span>
             </CardButton>
           ) : null}
         </div>
@@ -76,18 +78,11 @@ export function HomeScreen({ session, onNavigate }: HomeScreenProps) {
       <section className="vh-section">
         <Card compact>
           <div className="vh-row vh-row--between">
-            <div>
-              <div className="vh-title">Telegram session</div>
-              <p className="vh-muted">Telegram handles auth through telegram_id.</p>
+            <div className="vh-stack">
+              <span className="vh-field__label">Account</span>
+              <code className="vh-mono">{session.telegramId}</code>
             </div>
-            <div className="vh-row">
-              <span aria-hidden="true" className="vh-live-dot" />
-              <Badge>Verified</Badge>
-            </div>
-          </div>
-          <div className="vh-stack vh-module__session">
-            <span className="vh-field__label">Telegram ID</span>
-            <code className="vh-mono">{session.telegramId}</code>
+            <Badge>Verified</Badge>
           </div>
         </Card>
       </section>

@@ -114,10 +114,14 @@ feedbackRouter.get(
 feedbackRouter.post(
   '/reply',
   asyncRoute(async (req, res) => {
-    const { messageId, text } = z
-      .object({ messageId: z.number().int().positive(), text: z.string().min(1) })
+    const { messageId, text, followUpMessageId } = z
+      .object({
+        messageId: z.number().int().positive(),
+        text: z.string().min(1),
+        followUpMessageId: z.number().int().positive().optional(),
+      })
       .parse(req.body);
-    res.json({ ok: await replyToFeedback(messageId, text) });
+    res.json({ ok: await replyToFeedback(messageId, text, followUpMessageId) });
   }),
 );
 

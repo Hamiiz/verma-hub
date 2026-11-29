@@ -1,4 +1,5 @@
 import type { Context, Telegraf } from 'telegraf';
+import { env } from '../config/env';
 import { api, ApiError, getScopes, type ApiContext } from './apiClient';
 import { setWizard, takeWizard, peekWizard } from './wizards';
 import { logger } from '../infra/logger';
@@ -40,12 +41,12 @@ export async function startFeedback(ctx: Context): Promise<void> {
     {},
     c,
   ).catch(() => ({ isAnonymousDefault: false, isBanned: false }));
-  if (profile.isBanned) return void ctx.reply('⛔ You are not allowed to submit feedback.');
+  if (profile.isBanned) return void ctx.reply('You are not allowed to submit feedback.');
 
   await api(c.telegramId, '/api/feedback/identity', { method: 'POST', body: {} }, c).catch(() => {});
   await setWizard(c.telegramId, 'feedback', { stage: 'anonymous' });
   await ctx.reply(
-    '💬 *Submit Feedback*\n\n' +
+    '*Submit Feedback*\n\n' +
       'Your message goes to the administrators. Choose how it should appear for this submission:\n\n' +
       '• *Named* — admins can see who sent it and reply directly.\n' +
       '• *Anonymous* — admins see only a random code; replies still reach you.\n\n' +
@@ -55,8 +56,8 @@ export async function startFeedback(ctx: Context): Promise<void> {
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '🙋 Named', callback_data: 'fb:anon:no' },
-            { text: '🕶️ Anonymous', callback_data: 'fb:anon:yes' },
+            { text: 'Named', callback_data: 'fb:anon:no' },
+            { text: 'Anonymous', callback_data: 'fb:anon:yes' },
           ],
         ],
       },
@@ -80,8 +81,8 @@ export function registerFeedbackCommands(bot: Telegraf): void {
     const buttons = categories.categories.map((cat) => [
       { text: cat.name, callback_data: `fb:cat:${cat.id}` },
     ]);
-    buttons.push([{ text: '➡️ General / Skip', callback_data: 'fb:cat:0' }]);
-    await ctx.reply('📂 Choose a category (or skip):', {
+    buttons.push([{ text: 'General / Skip', callback_data: 'fb:cat:0' }]);
+    await ctx.reply('Choose a category (or skip):', {
       reply_markup: { inline_keyboard: buttons },
     });
   });
@@ -89,13 +90,18 @@ export function registerFeedbackCommands(bot: Telegraf): void {
   bot.action(/^fb:cat:(\d+)$/, async (ctx) => {
     await ctx.answerCbQuery();
     const c = identity(ctx);
+    const wizard = await peekWizard<FeedbackWizardPayload>(c.telegramId);
+    if (wizard?.kind !== 'feedback' || typeof wizard.anonymous !== 'boolean') {
+      await ctx.reply('Start again with /feedback and choose visibility.');
+      return;
+    }
     const categoryId = Number(ctx.match?.[1] ?? 0) || undefined;
     await setWizard(c.telegramId, 'feedback', {
       stage: 'compose',
-      anonymous: (await peekWizard<{ anonymous?: boolean }>(c.telegramId))?.anonymous,
+      anonymous: wizard.anonymous,
       categoryId,
     });
-    await ctx.reply('✍️ Send your feedback as text or media (photo/video/voice/file). Use /cancel to stop.');
+    await ctx.reply('Send your feedback as text or media (photo/video/voice/file). Use /cancel to stop.');
   });
 
   bot.command('myanon', async (ctx) => {
@@ -108,7 +114,7 @@ export function registerFeedbackCommands(bot: Telegraf): void {
       c,
     );
     await ctx.reply(
-      `🕶️ Default anonymity is now *${next.isAnonymous ? 'ON' : 'OFF'}*. ` +
+      `Default anonymity is now *${next.isAnonymous ? 'ON' : 'OFF'}*. ` +
         'You can still choose per submission with /feedback.',
       { parse_mode: 'Markdown' },
     );
@@ -116,7 +122,7 @@ export function registerFeedbackCommands(bot: Telegraf): void {
   });
 
   bot.command('ban', async (ctx) => {
-    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = ctx.match?.toString().trim();
     if (!id) return void ctx.reply('Usage: /ban <telegram_id> [reason]');
     const [telegramId, ...reason] = id.split(/\s+/);
@@ -124,19 +130,19 @@ export function registerFeedbackCommands(bot: Telegraf): void {
       method: 'POST',
       body: { telegramId, reason: reason.join(' ') || undefined },
     }, identity(ctx));
-    await ctx.reply(`🚫 Banned ${telegramId}.`);
+    await ctx.reply(`Banned ${telegramId}.`);
   });
 
   bot.command('unban', async (ctx) => {
-    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = ctx.match?.toString().trim();
     if (!id) return void ctx.reply('Usage: /unban <telegram_id>');
     await api(cOr(ctx), '/api/feedback/unban', { method: 'POST', body: { telegramId: id } }, identity(ctx));
-    await ctx.reply(`✅ Unbanned ${id}.`);
+    await ctx.reply(`Unbanned ${id}.`);
   });
 
   bot.command('fbstats', async (ctx) => {
-    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
     const c = identity(ctx);
     const stats = await api<{ totalUsers: number; bannedUsers: number; categories: string[] }>(
       c.telegramId,
@@ -145,14 +151,14 @@ export function registerFeedbackCommands(bot: Telegraf): void {
       c,
     );
     await ctx.reply(
-      `📊 *Feedback Stats*\n\nUsers: ${stats.totalUsers}\nBanned: ${stats.bannedUsers}\nCategories: ${stats.categories.join(', ') || 'none'}`,
+      `*Feedback Stats*\n\nUsers: ${stats.totalUsers}\nBanned: ${stats.bannedUsers}\nCategories: ${stats.categories.join(', ') || 'none'}`,
       { parse_mode: 'Markdown' },
     );
   });
 
   bot.action('menu:feedback', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply('💬 Feedback', feedbackKeyboard());
+    await ctx.reply('Feedback', feedbackKeyboard());
   });
 
   bot.action('fb:start', async (ctx) => {
@@ -169,7 +175,7 @@ export function registerFeedbackCommands(bot: Telegraf): void {
       { method: 'POST' },
       c,
     );
-    await ctx.reply(`🕶️ Default anonymity is now *${result.isAnonymous ? 'ON' : 'OFF'}*.`, {
+    await ctx.reply(`Default anonymity is now *${result.isAnonymous ? 'ON' : 'OFF'}*.`, {
       parse_mode: 'Markdown',
     });
   });
@@ -177,7 +183,7 @@ export function registerFeedbackCommands(bot: Telegraf): void {
   bot.command('cancel', async (ctx) => {
     const c = identity(ctx);
     await takeWizard(c.telegramId);
-    await ctx.reply('❌ Cancelled.');
+    await ctx.reply('Cancelled.');
   });
 }
 
@@ -251,7 +257,7 @@ async function submitFeedback(
     );
     await takeWizard(c.telegramId);
     await ctx.reply(
-      `✅ Feedback received (${result.categoryName}).\n\n` +
+      `Feedback received (${result.categoryName}).\n\n` +
         (result.anonymous
           ? `Your submission is anonymous. Reference code: \`${result.alias}\``
           : 'The admins can reply to you directly.'),
@@ -259,33 +265,59 @@ async function submitFeedback(
     );
   } catch (error) {
     const message = error instanceof ApiError ? error.message : 'Could not submit feedback.';
-    await ctx.reply(`❌ ${message}`);
+    await ctx.reply(`${message}`);
     logger.warn({ err: error }, 'Feedback submission failed');
   }
 }
 
 /**
- * Admin replies to a notification message. The bot looks up the sealed route
- * by the replied-to message id; the one-shot token prevents relinking.
+ * Admin replies to a notification or to the latest bot confirmation. Each
+ * reply consumes one sealed route and creates a fresh one for the confirmation,
+ * so follow-up replies stay linked without exposing the sender identity.
  */
 export async function handleAdminReply(ctx: Context): Promise<boolean> {
   const message = ctx.message;
   if (!message || !('text' in message) || !message.text || message.text.startsWith('/')) return false;
   if (!('reply_to_message' in message) || !message.reply_to_message) return false;
+  if (env.ADMIN_CHAT_ID && String(ctx.chat?.id) !== env.ADMIN_CHAT_ID) return false;
   const replyTo = message.reply_to_message;
   if (replyTo.from?.is_bot !== true) return false;
 
   const c = identity(ctx);
+  let confirmationId: number | undefined;
   try {
+    const pending = await ctx.reply('Sending your reply...');
+    confirmationId = 'message_id' in pending ? pending.message_id : undefined;
     const result = await api<{ ok: boolean }>(
       c.telegramId,
       '/api/feedback/reply',
-      { method: 'POST', body: { messageId: replyTo.message_id, text: message.text } },
+      {
+        method: 'POST',
+        body: {
+          messageId: replyTo.message_id,
+          text: message.text,
+          ...(confirmationId ? { followUpMessageId: confirmationId } : {}),
+        },
+      },
       c,
     );
-    if (result.ok) await ctx.reply('✅ Your reply has been delivered.');
-    return result.ok;
-  } catch {
-    return false;
+    const text = result.ok
+      ? 'Your reply has been delivered.'
+      : 'Could not deliver that reply. Reply to the latest feedback message.';
+    if (confirmationId) {
+      await ctx.telegram.editMessageText(c.chatId, confirmationId, undefined, text);
+    } else {
+      await ctx.reply(text);
+    }
+    return true;
+  } catch (error) {
+    const text = error instanceof ApiError ? error.message : 'Could not deliver that reply.';
+    if (confirmationId) {
+      await ctx.telegram.editMessageText(c.chatId, confirmationId, undefined, text).catch(() => {});
+    } else {
+      await ctx.reply(text).catch(() => {});
+    }
+    logger.warn({ err: error }, 'Admin feedback reply failed');
+    return true;
   }
 }

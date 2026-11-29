@@ -7,6 +7,7 @@ import { disconnect } from '../infra/prisma';
 import { errorHandler } from './http';
 import { openapiDocument } from './openapi';
 import { adminRouter } from './routes/admin';
+import { appsRouter } from './routes/apps';
 import { authRouter } from './routes/auth';
 import { feedbackRouter } from './routes/feedback';
 import { healthRouter } from './routes/health';
@@ -27,6 +28,7 @@ export function createApp(mount?: (app: Express) => void) {
 
   app.use('/auth', authRouter);
   app.use('/internal', internalRouter);
+  app.use('/api/apps', appsRouter);
   app.use('/api/incentives', incentiveRouter);
   app.use('/api/feedback', feedbackRouter);
   app.use('/api/overtime', overtimeRouter);

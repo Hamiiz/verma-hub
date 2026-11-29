@@ -40,9 +40,9 @@ describe('platform primitives', () => {
 });
 
 describe('user-facing message parity', () => {
-  it('renders the legacy latest-incentive message', () => {
+  it('renders the professional latest-incentive message', () => {
     expect(renderCurrent({ month: 'November-2026', amount: 1500, currency: 'ETB' }, 'Hamza')).toBe(
-      '💰 Hi Hamza, Your Latest Incentive (November-2026):\nAmount: ETB 1500.00',
+      'Hi Hamza, Your Latest Incentive (November-2026):\nAmount: ETB 1500.00',
     );
   });
 
@@ -57,9 +57,9 @@ describe('user-facing message parity', () => {
       { month: 'November-2026', amount: 20, currency: 'ETB' },
       { month: 'October-2026', amount: 10, currency: 'ETB' },
     ]);
-    expect(text).toContain('📈');
+    expect(text).toContain('Trend: up.');
     expect(text).toContain('November-2026: ETB 20.00');
-    expect(text).toContain('💰 Total: ETB 30.00');
+    expect(text).toContain('Total: ETB 30.00');
   });
 
   it('renders legacy not-linked guidance', () => {

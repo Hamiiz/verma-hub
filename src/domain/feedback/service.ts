@@ -298,8 +298,12 @@ export async function consumeReplyRoute(adminMessageId: number, token: string): 
   return result.count > 0;
 }
 
-/** Resolve, consume and queue an admin reply in one atomic operation. */
-export async function replyToFeedback(adminMessageId: number, text: string): Promise<boolean> {
+/** Resolve, consume and queue an admin reply; optionally seal a fresh follow-up route. */
+export async function replyToFeedback(
+  adminMessageId: number,
+  text: string,
+  followUpMessageId?: number,
+): Promise<boolean> {
   const route = await resolveReplyRoute(adminMessageId);
   if (!route) return false;
   if (!(await consumeReplyRoute(adminMessageId, route.token))) return false;
@@ -308,6 +312,22 @@ export async function replyToFeedback(adminMessageId: number, text: string): Pro
     message: formatReply(text),
     parseMode: 'HTML',
   });
+  if (followUpMessageId && followUpMessageId !== adminMessageId) {
+    await prisma.replyRoute.upsert({
+      where: { adminMessageId: BigInt(followUpMessageId) },
+      create: {
+        adminMessageId: BigInt(followUpMessageId),
+        token: randomBytes(24).toString('hex'),
+        telegramId: route.telegramId,
+        senderLabel: route.senderLabel,
+      },
+      update: {
+        token: randomBytes(24).toString('hex'),
+        telegramId: route.telegramId,
+        senderLabel: route.senderLabel,
+      },
+    });
+  }
   return true;
 }
 

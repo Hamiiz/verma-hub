@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { listAppsWithVisibility, setAppHidden } from '../../domain/appVisibility';
+import { isAppId } from '../../domain/apps';
 import { ADMIN_SCOPES, SCOPES } from '../../domain/scopes';
 import { ensureUser } from '../../domain/users';
 import { prisma } from '../../infra/prisma';
-import { authenticate, requireScope } from '../auth';
-import { asyncRoute } from '../http';
+import { authenticate, claimsOf, requireScope } from '../auth';
+import { asyncRoute, HttpError } from '../http';
 
 export const adminRouter = Router();
 
@@ -63,5 +65,26 @@ adminRouter.get(
   '/scopes',
   asyncRoute(async (_req, res) => {
     res.json({ scopes: [...Object.values(SCOPES), ...ADMIN_SCOPES.filter((s) => !Object.values(SCOPES).includes(s))] });
+  }),
+);
+
+adminRouter.get(
+  '/apps',
+  asyncRoute(async (_req, res) => {
+    res.json({ apps: await listAppsWithVisibility() });
+  }),
+);
+
+adminRouter.patch(
+  '/apps/:appId',
+  asyncRoute(async (req, res) => {
+    const appId = req.params.appId;
+    if (!isAppId(appId)) {
+      throw new HttpError(404, 'Unknown app', 'UNKNOWN_APP');
+    }
+    const body = z.object({ isHidden: z.boolean() }).parse(req.body);
+    const claims = claimsOf(req);
+    const app = await setAppHidden(appId, body.isHidden, BigInt(claims.telegramId));
+    res.json(app);
   }),
 );

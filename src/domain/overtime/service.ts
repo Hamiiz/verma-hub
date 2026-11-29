@@ -388,7 +388,7 @@ export async function refreshGroupAnnouncement(id: number, botUsername: string) 
     parseMode: 'Markdown',
     replyMarkup: {
       inline_keyboard: botUsername
-        ? [[{ text: '📝 Sign Up Now', url: `https://t.me/${botUsername}?start=signup_${id}` }]]
+        ? [[{ text: 'Sign Up Now', url: `https://t.me/${botUsername}?start=signup_${id}` }]]
         : [],
     },
   });
@@ -399,7 +399,7 @@ export async function publishEvent(id: number, botUsername: string) {
   if (!event) throw new Error('OT event not found.');
   const message = formatAnnouncement(asEventLike(event), botUsername, id);
   const replyMarkup = botUsername
-    ? { inline_keyboard: [[{ text: '📝 Sign Up Now', url: `https://t.me/${botUsername}?start=signup_${id}` }]] }
+    ? { inline_keyboard: [[{ text: 'Sign Up Now', url: `https://t.me/${botUsername}?start=signup_${id}` }]] }
     : undefined;
   if (event.announcementMessageId) {
     await refreshGroupAnnouncement(id, botUsername);
@@ -435,14 +435,14 @@ export async function beginClosure(reason: 'deadline' | 'capacity' | 'manual', i
   const event = await getEvent(id);
   if (!event) return false;
   const signups = await signupViews(id);
-  const heading = reason === 'deadline' ? '⏰ *Signup deadline reached*' : '🎯 *Signup limit reached*';
+  const heading = reason === 'deadline' ? '*Signup deadline reached*' : '*Signup limit reached*';
   const parts = splitText(`${heading}\n\n${formatSignupList(asEventLike(event), signups)}`);
   const keyboard = {
     inline_keyboard: [
       [
-        { text: '✅ Approve final list', callback_data: `otap:${id}` },
-        { text: '✏️ Edit list', callback_data: `oted:${id}` },
-        { text: '⏭ Skip', callback_data: `otskip:${id}` },
+        { text: 'Approve final list', callback_data: `otap:${id}` },
+        { text: 'Edit list', callback_data: `oted:${id}` },
+        { text: 'Skip', callback_data: `otskip:${id}` },
       ],
     ],
   };
@@ -470,12 +470,12 @@ export async function approveClosure(id: number) {
   const fileName = csvFileName(id, event.title);
   await enqueue('overtime', 'OT_CLOSURE_NOTICE', {
     chatId: event.groupChatId.toString(),
-    message: `📢 *OT CLOSED — Final Signup List*\n\n${formatSignupList(asEventLike(event), signups)}`,
+    message: `*OT CLOSED — Final Signup List*\n\n${formatSignupList(asEventLike(event), signups)}`,
     parseMode: 'Markdown',
   });
   await enqueueToAdmins(
     [
-      { message: `✅ Final list approved for *${event.title}*.`, parseMode: 'Markdown' as const },
+      { message: `Final list approved for *${event.title}*.`, parseMode: 'Markdown' as const },
       {
         method: 'sendDocument',
         message: fileName,

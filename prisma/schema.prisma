@@ -183,6 +183,15 @@ model OvertimeSignup {
 }
 
 // ── Platform infrastructure ─────────────────────────────────────────────────
+model AppVisibility {
+  appId     String   @id
+  isHidden  Boolean  @default(false)
+  updatedBy BigInt?
+  updatedAt DateTime @updatedAt
+
+  @@map("app_visibility")
+}
+
 model BotSession {
   id         String   @id
   telegramId BigInt?

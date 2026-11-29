@@ -1,4 +1,5 @@
 import { env } from '../config/env';
+import { APP_CATALOG } from '../domain/apps';
 import { SCOPES } from '../domain/scopes';
 import { ensureUser } from '../domain/users';
 import { prisma, disconnect } from '../infra/prisma';
@@ -16,6 +17,14 @@ export function adminIds(): string[] {
 }
 
 export async function seed(): Promise<void> {
+  for (const app of APP_CATALOG) {
+    await prisma.appVisibility.upsert({
+      where: { appId: app.id },
+      update: {},
+      create: { appId: app.id, isHidden: app.defaultHidden },
+    });
+  }
+
   const ids = adminIds();
   if (ids.length === 0) {
     logger.warn('No admin IDs configured; skipping role seed');

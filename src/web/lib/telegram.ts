@@ -5,6 +5,7 @@ export interface TelegramUser {
   first_name: string;
   last_name?: string;
   username?: string;
+  photo_url?: string;
 }
 
 export interface TelegramThemeParams {
@@ -50,6 +51,11 @@ declare global {
 
 export function telegramWebApp(): TelegramWebApp | undefined {
   return window.Telegram?.WebApp;
+}
+
+export function telegramAvatarUrl(): string | undefined {
+  const url = telegramWebApp()?.initDataUnsafe.user?.photo_url;
+  return url?.startsWith('https://') ? url : undefined;
 }
 
 function setVar(name: string, value: string | undefined) {

@@ -1,7 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Badge } from './Badge';
-import { COPY } from '../lib/copy';
-import { telegramWebApp } from '../lib/telegram';
+import { telegramAvatarUrl, telegramWebApp } from '../lib/telegram';
 
 export interface AppShellProps {
   title: string;
@@ -24,6 +23,14 @@ export function AppShell({
   showBack = false,
   scopeLabel,
 }: AppShellProps) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const avatarUrl = telegramAvatarUrl();
+  const showAvatar = Boolean(avatarUrl && !avatarFailed);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
+
   useEffect(() => {
     if (!showBack) return;
     const backButton = telegramWebApp()?.BackButton;
@@ -49,7 +56,16 @@ export function AppShell({
             type="button"
           >
             <span aria-hidden="true" className="vh-brand__mark">
-              V
+              {showAvatar ? (
+                <img
+                  alt=""
+                  className="vh-brand__avatar"
+                  onError={() => setAvatarFailed(true)}
+                  src={avatarUrl}
+                />
+              ) : (
+                'V'
+              )}
             </span>
             <span className="vh-brand__name">Verma Hub</span>
           </button>
@@ -67,7 +83,6 @@ export function AppShell({
         </div>
         {children}
       </main>
-      <footer className="vh-footer">{COPY.auth}</footer>
     </div>
   );
 }

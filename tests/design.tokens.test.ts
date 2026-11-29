@@ -24,4 +24,10 @@ describe('Mini App design tokens', () => {
     expect(css).toContain('--vh-color-text-muted-dark: #80807f;');
     expect(css).toContain('--vh-color-accent-light: #188752;');
   });
+
+  it('keeps inset and input surfaces tied to the active theme', () => {
+    expect(css).toContain('--vh-surface-alt: color-mix(in srgb, var(--vh-text) 6%, var(--vh-bg));');
+    expect(css).toContain('--vh-input: var(--vh-surface-alt);');
+    expect(css).not.toContain('--vh-surface-alt: var(--vh-color-surface-alt);');
+  });
 });

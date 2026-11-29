@@ -43,7 +43,14 @@
   font-size: var(--vh-type-h5-size);
   height: 40px;
   justify-content: center;
+  overflow: hidden;
   width: 40px;
+}
+
+.vh-brand__avatar {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
 }
 
 .vh-brand__name {
@@ -207,31 +214,75 @@
   overflow-wrap: anywhere;
 }
 
-.vh-module {
-  align-content: start;
+.vh-module-list {
   display: grid;
   gap: var(--vh-gap-2);
-  min-height: 132px;
 }
 
-.vh-module p {
-  margin: 0;
+.vh-module-row {
+  align-items: center;
+  display: grid;
+  gap: var(--vh-gap-3);
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  min-height: 88px;
+  padding: var(--vh-space-2);
 }
 
-.vh-module--action {
-  border-color: var(--vh-accent);
+.vh-module-row__icon {
+  align-items: center;
+  background: var(--vh-input);
+  border: var(--vh-border-width) solid var(--vh-border);
+  border-radius: var(--vh-radius-md);
+  color: var(--vh-accent);
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
 }
 
-.vh-module__session {
-  margin-top: var(--vh-space-2);
+.vh-module-row__svg {
+  height: 22px;
+  width: 22px;
 }
 
-.vh-footer {
-  border-top: var(--vh-border-width) solid var(--vh-border);
+.vh-module-row__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vh-module-row__title {
+  font-family: var(--vh-font-display);
+  font-size: var(--vh-type-h5-size);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.vh-module-row__label {
+  color: var(--vh-accent);
+  font-size: var(--vh-type-small-size);
+}
+
+.vh-module-row__description {
   color: var(--vh-muted);
   font-size: var(--vh-type-small-size);
-  padding: var(--vh-space-2) var(--vh-space-3);
-  text-align: center;
+  line-height: 1.35;
+}
+
+.vh-module-row__tail {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vh-gap-2);
+  justify-content: flex-end;
+}
+
+.vh-chevron {
+  border-right: 2px solid var(--vh-accent);
+  border-top: 2px solid var(--vh-accent);
+  height: 8px;
+  transform: rotate(45deg);
+  width: 8px;
 }
 
 @media (max-width: 1024px) {
@@ -268,5 +319,20 @@
 
   .vh-brand__name {
     font-size: var(--vh-type-h5-size);
+  }
+
+  .vh-module-row {
+    gap: var(--vh-gap-2);
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    padding: var(--vh-space-2);
+  }
+
+  .vh-module-row__icon {
+    height: 40px;
+    width: 40px;
+  }
+
+  .vh-module-row__description {
+    display: none;
   }
 }

@@ -71,7 +71,7 @@ async function isOvertimeAdmin(ctx: Context): Promise<boolean> {
 function dayButtons(days: string[], selected: string[]) {
   return days.map((day) => [
     {
-      text: `${selected.includes(day) ? '✅' : '⬜'} ${day}`,
+      text: `${selected.includes(day) ? '[x]' : '[ ]'} ${day}`,
       callback_data: `otday:${day}`,
     },
   ]);
@@ -106,7 +106,7 @@ export async function startOvertimeSignup(ctx: Context, deepLinkId?: number): Pr
         events: response.events.map((e) => ({ id: e.id, title: e.title })),
       },
     );
-    await ctx.reply('🕒 Multiple OT events are open. Choose one:', {
+    await ctx.reply('Multiple OT events are open. Choose one:', {
       reply_markup: {
         inline_keyboard: response.events.map((e) => [
           { text: `OT ${e.id} | ${e.title.slice(0, 48)}`, callback_data: `otevent:${e.id}` },
@@ -122,8 +122,8 @@ export async function startOvertimeSignup(ctx: Context, deepLinkId?: number): Pr
   if (!selected) {
     await ctx.reply(
       deepLinkId
-        ? '🕒 That OT event is no longer active. Use /start to see open events.'
-        : '🕒 There is no active OT signup at the moment. Please check again later.',
+        ? 'That OT event is no longer active. Use /start to see open events.'
+        : 'There is no active OT signup at the moment. Please check again later.',
     );
     return;
   }
@@ -153,8 +153,8 @@ export async function startOvertimeSignup(ctx: Context, deepLinkId?: number): Pr
   if (selectable.length === 0) {
     await ctx.reply(
       signedDays.length
-        ? `✅ You are already signed up for every available day in *${selected.title}*.`
-        : '🚫 All available days are already booked or closed for this OT event.',
+        ? `You are already signed up for every available day in *${selected.title}*.`
+        : 'All available days are already booked or closed for this OT event.',
       { parse_mode: 'Markdown' },
     );
     return;
@@ -183,7 +183,7 @@ export async function startOvertimeSignup(ctx: Context, deepLinkId?: number): Pr
 
   await setWizard(c.telegramId, 'ot_signup', { ...common, stage: 'name' });
   await ctx.reply(
-    `🕒 *${selected.title}*\n\nPlease enter your exact roster name:`,
+    `*${selected.title}*\n\nPlease enter your exact roster name:`,
     { parse_mode: 'Markdown' },
   );
 }
@@ -203,12 +203,12 @@ async function showDayPicker(
     disabledDays.length ? `Closed by admin: ${disabledDays.join(', ')}` : '',
   ].filter(Boolean);
   await ctx.reply(
-    `🕒 *${title}*\n\nChoose the day(s) you want (${selected.length}/${days.length} selected):` +
+    `*${title}*\n\nChoose the day(s) you want (${selected.length}/${days.length} selected):` +
       (notes.length ? `\n\n_${notes.join('\n_')}_` : ''),
     {
       parse_mode: 'Markdown',
       reply_markup: {
-        inline_keyboard: [...dayButtons(days, selected), [{ text: '✅ Done', callback_data: 'otdays:done' }]],
+        inline_keyboard: [...dayButtons(days, selected), [{ text: 'Done', callback_data: 'otdays:done' }]],
       },
     },
   );
@@ -219,7 +219,7 @@ async function askHours(ctx: Context, day: string, slots: number[]) {
     await ctx.reply(`No time slots configured for ${day}. Skipping.`);
     return;
   }
-  await ctx.reply(`⏱️ Choose hours for *${day}*:`, {
+  await ctx.reply(`Choose hours for *${day}*:`, {
     parse_mode: 'Markdown',
     reply_markup: {
       inline_keyboard: [slots.map((h) => ({ text: `${h}h`, callback_data: `othour:${h}` }))],
@@ -229,7 +229,7 @@ async function askHours(ctx: Context, day: string, slots: number[]) {
 
 async function askClass(ctx: Context, allowed: string[]) {
   await ctx.reply(
-    `👥 Choose your class type (applies to all selected days):\n\nAllowed: *${allowed
+    `Choose your class type (applies to all selected days):\n\nAllowed: *${allowed
       .map((code) => CLASS_LABELS[code] ?? code)
       .join(', ')}*`,
     {
@@ -245,7 +245,7 @@ async function showConfirmation(ctx: Context, wizard: OvertimeWizardPayload & { 
     (day) => `  • ${day}: ${dayHours[day]}h`,
   );
   await ctx.reply(
-    '🕒 *Signup Summary*\n\n' +
+    '*Signup Summary*\n\n' +
       `Agent: *${wizard.agentName ?? '—'}*\n` +
       `Class: *${CLASS_LABELS[wizard.classType ?? ''] ?? wizard.classType ?? '—'}*\n\n` +
       `${lines.join('\n')}\n\n` +
@@ -255,8 +255,8 @@ async function showConfirmation(ctx: Context, wizard: OvertimeWizardPayload & { 
       reply_markup: {
         inline_keyboard: [
           [
-            { text: '✅ Confirm', callback_data: 'otconfirm:yes' },
-            { text: '❌ Cancel', callback_data: 'otconfirm:no' },
+            { text: 'Confirm', callback_data: 'otconfirm:yes' },
+            { text: 'Cancel', callback_data: 'otconfirm:no' },
           ],
         ],
       },
@@ -273,23 +273,23 @@ async function showMyOvertime(ctx: Context) {
   const lines = result.active.map((s) => `• ${s.event.title}: ${s.day} ${Number(s.hours)}h`);
   await ctx.reply(
     lines.length
-      ? `🕒 *Your active OT signups*\n\n${lines.join('\n')}\n\nYour commitment is final and cannot be cancelled.`
-      : '🕒 You have no active OT signups.',
+      ? `*Your active OT signups*\n\n${lines.join('\n')}\n\nYour commitment is final and cannot be cancelled.`
+      : 'You have no active OT signups.',
     { parse_mode: 'Markdown' },
   );
 }
 
 function signupResultMessage(result: string, day: string): string | null {
   const messages: Record<string, string> = {
-    closed: `🚫 The OT event closed before ${day} was saved.`,
-    gone: `🚫 The OT event was removed before ${day} was saved.`,
-    day_disabled: `🔒 ${day} was closed by an admin while you were choosing. It was skipped.`,
-    class_not_allowed: '🚫 The admin changed which classes may sign up. Your class is no longer accepted.',
-    duplicate_day: `⚠️ ${day} is already booked in another open OT.`,
-    full: '🚫 This OT event is full.',
-    error: '⚠️ A signup could not be saved. Please try again.',
+    closed: `The OT event closed before ${day} was saved.`,
+    gone: `The OT event was removed before ${day} was saved.`,
+    day_disabled: `${day} was closed by an admin while you were choosing. It was skipped.`,
+    class_not_allowed: 'The admin changed which classes may sign up. Your class is no longer accepted.',
+    duplicate_day: `${day} is already booked in another open OT.`,
+    full: 'This OT event is full.',
+    error: 'A signup could not be saved. Please try again.',
   };
-  return messages[result] ?? `⚠️ ${day} could not be saved (${result}).`;
+  return messages[result] ?? `${day} could not be saved (${result}).`;
 }
 
 export function registerOvertimeCommands(bot: Telegraf): void {
@@ -309,7 +309,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
 
   bot.action('menu:overtime', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply('🕒 Overtime', overtimeKeyboard());
+    await ctx.reply('Overtime', overtimeKeyboard());
   });
 
   bot.action('ot:signup', async (ctx) => {
@@ -336,7 +336,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     await ctx.editMessageReplyMarkup({
       inline_keyboard: [
         ...dayButtons(days, next),
-        [{ text: '✅ Done', callback_data: 'otdays:done' }],
+        [{ text: 'Done', callback_data: 'otdays:done' }],
       ],
     }).catch(() => {});
   });
@@ -407,7 +407,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
   bot.action('otconfirm:no', async (ctx) => {
     await ctx.answerCbQuery();
     await takeWizard(identity(ctx).telegramId);
-    await ctx.reply('❌ OT signup cancelled.');
+    await ctx.reply('OT signup cancelled.');
   });
 
   bot.action('otconfirm:yes', async (ctx) => {
@@ -444,20 +444,20 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     }
     await takeWizard(c.telegramId);
     const text = saved.length
-      ? `✅ OT signup saved for ${saved.join(', ')}${problems.length ? `\n\n${problems.join('\n')}` : ''}.\n\nYour commitment is final and cannot be cancelled.`
-      : problems.join('\n') || '⚠️ No OT signup was saved.';
+      ? `OT signup saved for ${saved.join(', ')}${problems.length ? `\n\n${problems.join('\n')}` : ''}.\n\nYour commitment is final and cannot be cancelled.`
+      : problems.join('\n') || 'No OT signup was saved.';
     await ctx.reply(text.slice(0, 4000));
   });
 
   // ── Admin flows ────────────────────────────────────────────────────────────
   bot.command('newot', async (ctx) => {
-    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
     await setWizard(identity(ctx).telegramId, 'ot_admin', { stage: 'admin_title' });
-    await ctx.reply('🆕 Send the OT event title:');
+    await ctx.reply('Send the OT event title:');
   });
 
   bot.command(['closesignup', 'closeot'], async (ctx) => {
-    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = Number(ctx.match?.toString().trim());
     if (!Number.isFinite(id) || id <= 0) return void ctx.reply('Usage: /closesignup <event_id>');
     const c = identity(ctx);
@@ -467,13 +467,13 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     }, c);
     await ctx.reply(
       result.triggered
-        ? `🔒 Event #${id} closed. Approval request sent to admins.`
-        : `ℹ️ Event #${id} was already closed or is being processed.`,
+        ? `Event #${id} closed. Approval request sent to admins.`
+        : `Event #${id} was already closed or is being processed.`,
     );
   });
 
   bot.command('approveot', async (ctx) => {
-    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = Number(ctx.match?.toString().trim());
     if (!Number.isFinite(id) || id <= 0) return void ctx.reply('Usage: /approveot <event_id>');
     const c = identity(ctx);
@@ -485,13 +485,13 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     );
     await ctx.reply(
       result.posted
-        ? `✅ Final list posted. CSV: ${result.fileName}`
-        : 'ℹ️ Final list was already posted.',
+        ? `Final list posted. CSV: ${result.fileName}`
+        : 'Final list was already posted.',
     );
   });
 
   bot.command(['status', 'otstatus'], async (ctx) => {
-    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = Number(ctx.match?.toString().trim());
     if (!Number.isFinite(id) || id <= 0) return void ctx.reply('Usage: /status <event_id>');
     const c = identity(ctx);
@@ -500,7 +500,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
   });
 
   bot.command(['summary', 'otsummary'], async (ctx) => {
-    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('⛔ Admin only.');
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = Number(ctx.match?.toString().trim());
     if (!Number.isFinite(id) || id <= 0) return void ctx.reply('Usage: /summary <event_id>');
     const c = identity(ctx);
@@ -511,7 +511,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
       c,
     );
     await ctx.reply(
-      `📊 *Summary for #${id}*\n\nAgents: ${summary.uniqueAgents}\nSlots: ${summary.slots}\nTotal hours: ${summary.totalHours}`,
+      `*Summary for #${id}*\n\nAgents: ${summary.uniqueAgents}\nSlots: ${summary.slots}\nTotal hours: ${summary.totalHours}`,
       { parse_mode: 'Markdown' },
     );
   });
@@ -540,7 +540,7 @@ export async function handleOvertimeText(ctx: Context): Promise<boolean> {
     const title = message.text.trim().slice(0, 255);
     await setWizard(c.telegramId, 'ot_admin', { stage: 'admin_days', title });
     await ctx.reply(
-      `🆕 Title: *${title}*\n\nSend the event days (comma-separated, e.g. \`Saturday, Sunday\`) ` +
+      `Title: *${title}*\n\nSend the event days (comma-separated, e.g. \`Saturday, Sunday\`) ` +
         'or `all` for the full week:',
       { parse_mode: 'Markdown' },
     );
@@ -557,7 +557,7 @@ export async function handleOvertimeText(ctx: Context): Promise<boolean> {
             .map((part) => ALL_DAYS.find((d) => d.toLowerCase() === part))
             .filter((d): d is (typeof ALL_DAYS)[number] => !!d);
     if (!days.length) {
-      await ctx.reply('⚠️ No valid day names found. Try e.g. `Saturday, Sunday` or `all`.');
+      await ctx.reply('No valid day names found. Try e.g. `Saturday, Sunday` or `all`.');
       return true;
     }
     const title = wizard.title ?? 'OT Event';
@@ -576,11 +576,11 @@ export async function handleOvertimeText(ctx: Context): Promise<boolean> {
       }, c);
       await takeWizard(c.telegramId);
       await ctx.reply(
-        `✅ Created OT event "${title}" for ${days.join(', ')}. ` +
+        `Created OT event "${title}" for ${days.join(', ')}. ` +
           'Use /closesignup <id> to close it and /approveot <id> to publish the final list.',
       );
     } catch (error) {
-      await ctx.reply(`❌ Could not create the OT event: ${error instanceof Error ? error.message : 'unknown error'}`);
+      await ctx.reply(`Could not create the OT event: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
     return true;
   }

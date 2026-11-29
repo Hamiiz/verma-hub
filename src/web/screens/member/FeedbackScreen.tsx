@@ -36,6 +36,9 @@ interface SubmissionResult {
 
 type FeedbackTab = 'submit' | 'settings';
 
+/** Keeps an in-progress visibility choice when a member switches categories or screens. */
+const visibilityByTelegramId = new Map<string, boolean>();
+
 interface FeedbackScreenProps {
   session: Session;
   onHome: () => void;
@@ -48,13 +51,23 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [content, setContent] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [anonymous, setAnonymous] = useState(true);
+  const [anonymous, setAnonymousState] = useState(
+    () => visibilityByTelegramId.get(session.telegramId) ?? true,
+  );
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
   const [loadError, setLoadError] = useState('');
   const [loaded, setLoaded] = useState(false);
+
+  const setAnonymous = useCallback(
+    (next: boolean) => {
+      visibilityByTelegramId.set(session.telegramId, next);
+      setAnonymousState(next);
+    },
+    [session.telegramId],
+  );
 
   const load = useCallback(async () => {
     try {
@@ -64,7 +77,9 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
       ]);
       setProfile(nextProfile);
       setCategories(nextCategories.categories);
-      setAnonymous(nextProfile.isAnonymousDefault);
+      if (!visibilityByTelegramId.has(session.telegramId)) {
+        setAnonymous(nextProfile.isAnonymousDefault);
+      }
       const user = telegramWebApp()?.initDataUnsafe.user;
       setFirstName((current) => current || user?.first_name || '');
       setLastName((current) => current || user?.last_name || '');
@@ -75,7 +90,7 @@ export function FeedbackScreen({ session, onHome }: FeedbackScreenProps) {
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [session.telegramId, setAnonymous]);
 
   useEffect(() => {
     void load();

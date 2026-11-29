@@ -10,6 +10,7 @@ const checks = [
   ['GET', '/docs/', 200],
   ['GET', '/app/', 200],
   ['GET', '/api/incentives/current', 401],
+  ['GET', '/api/apps', 401],
 ];
 
 let failed = false;
@@ -32,6 +33,7 @@ const requiredPaths = [
   '/api/incentives/current',
   '/api/incentives/import',
   '/api/feedback/reply-routes',
+  '/api/apps',
 ];
 for (const path of requiredPaths) {
   const ok = Boolean(spec?.paths?.[path]);

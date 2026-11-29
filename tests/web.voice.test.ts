@@ -11,7 +11,7 @@ const source = readdirSync(webRoot, { recursive: true })
 
 describe('Mini App voice', () => {
   it('uses the approved auth wording', () => {
-    expect(COPY.auth).toBe('Telegram handles auth through telegram_id.');
+    expect(COPY).not.toHaveProperty('auth');
     expect(COPY.telegramRequired).toBe('Open Verma Hub in Telegram.');
   });
 
@@ -23,6 +23,7 @@ describe('Mini App voice', () => {
   });
 
   it('keeps Telegram as the only auth flow', () => {
+    expect(source).not.toContain('Telegram handles auth');
     expect(source).not.toMatch(/password|login form|sign in/i);
     const literals = [...source.matchAll(/['"]([^'"\n]+)['"]/g)].map((match) => match[1]);
     expect(literals.filter((literal) => literal.includes('!'))).toEqual([]);
