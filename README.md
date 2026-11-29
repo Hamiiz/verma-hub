@@ -106,7 +106,7 @@ npm run smoke          # requires a running API in API_BASE_URL; checks /app/
 
 ## Deployment
 
-- **CI (every PR):** `npm ci` → reference-import guard → Prisma generate → build → tests → compose validation → image build → critical-vulnerability scan. Original-repo checksums are verified locally with `npm run verify:originals` because CI does not contain the live original repos.
+- **CI (every PR):** `npm ci` → `npm run check:reference-imports` → Prisma generate → build → tests → compose validation → image build → critical-vulnerability scan. Original-repo checksums are verified locally with `npm run verify:originals` because CI does not contain the live original repos.
 - **Staging (push to `main`):** build/push immutable SHA-tagged image and the mutable `:staging` tag → one Render deploy hook → health wait → runtime check → smoke → live staging bot webhook check. The single Render Web Service runs migrations before listening, so no separate migrate service is needed.
 - **Production (manual `workflow_dispatch`, protected environment):** same verification → build/push → Fly deploy (expand migration as release command) → bot → jobs → smoke → auto-rollback on failure.
 

@@ -30,6 +30,7 @@
     "tokens:generate": "node scripts/generate-design-tokens.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "verify:originals": "node scripts/verify-originals.mjs",
+    "check:reference-imports": "node scripts/check-reference-imports.mjs",
     "checksums:originals": "node scripts/generate-original-checksums.mjs"
   },
   "dependencies": {

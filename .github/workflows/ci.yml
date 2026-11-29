@@ -23,11 +23,7 @@ jobs:
         run: npm ci
 
       - name: Verify no runtime code imports from reference sources
-        run: |
-          if grep -R -nE "(from|require\()[^)]*(legacy|reference)/" src; then
-            echo "Runtime code must not import the reference bot sources" >&2
-            exit 1
-          fi
+        run: npm run check:reference-imports
 
       - name: Generate Prisma client
         run: npx prisma generate
