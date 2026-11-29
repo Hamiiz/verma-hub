@@ -46,8 +46,8 @@ jobs:
           target: app
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-            ghcr.io/${{ github.repository }}:staging
+            ghcr.io/hamiiz/verma-hub:sha-${{ github.sha }}
+            ghcr.io/hamiiz/verma-hub:staging
 
       - name: Trigger Render staging deploy hooks
         run: |

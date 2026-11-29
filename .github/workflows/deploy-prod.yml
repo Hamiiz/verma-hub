@@ -51,7 +51,7 @@ jobs:
           context: .
           target: app
           push: true
-          tags: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          tags: ghcr.io/hamiiz/verma-hub:sha-${{ github.sha }}
 
       - uses: superfly/flyctl-actions/setup-flyctl@master
 

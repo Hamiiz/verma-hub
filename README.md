@@ -118,7 +118,7 @@ Render staging uses the same image three times:
 | Bot | Web Service | `node dist/bot/server.js` |
 | Jobs | Background Worker | `node dist/jobs/server.js` |
 
-Point all three at `ghcr.io/OWNER/REPO:staging`. Do not create a Static Site; the Mini App is served by the API at `/app`.
+Point all three at `ghcr.io/hamiiz/verma-hub:staging`. GHCR repository paths must be lowercase, so use `hamiiz`, not `Hamiiz`. Do not create a Static Site; the Mini App is served by the API at `/app`.
 
 For the first setup, build and push `:staging` once, create the three Render services and their deploy hooks, add the GitHub Environment secrets, then push `main`.
 
