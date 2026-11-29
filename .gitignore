@@ -9,3 +9,4 @@ legacy/**/.env
 legacy/**/logs/
 legacy/**/__pycache__/
 .DS_Store
+src/uitokens
