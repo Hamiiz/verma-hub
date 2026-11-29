@@ -1,7 +1,7 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
-RUN npm ci
+RUN npm ci --fetch-retries=10 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=60000 --no-audit --no-fund
 COPY prisma ./prisma
 RUN npx prisma generate
 
@@ -15,7 +15,7 @@ FROM node:22-alpine AS runtime-base
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev --fetch-retries=10 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=60000 --no-audit --no-fund && npm cache clean --force
 COPY --from=deps /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
@@ -23,8 +23,8 @@ USER node
 EXPOSE 3000
 
 # One-off migration job: docker build --target migrate
-FROM runtime-base AS migrate
-USER root
+# Uses the deps stage so the Prisma CLI is available without a network download.
+FROM deps AS migrate
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 # Default image. SERVICE=api|bot|jobs is set by the platform/compose.

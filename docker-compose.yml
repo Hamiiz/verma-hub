@@ -30,7 +30,9 @@ services:
     build:
       context: .
       target: app
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       SERVICE: api
       DATABASE_URL: postgresql://verma:verma@postgres:5432/verma_hub
@@ -45,7 +47,9 @@ services:
     build:
       context: .
       target: app
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       SERVICE: bot
       DATABASE_URL: postgresql://verma:verma@postgres:5432/verma_hub
@@ -58,7 +62,9 @@ services:
     build:
       context: .
       target: app
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       SERVICE: jobs
       PORT: "3001"
