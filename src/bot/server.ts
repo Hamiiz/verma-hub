@@ -4,6 +4,9 @@ import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
 import { registerHandlers } from './handlers';
+import { retryTelegramStart } from './retry';
+
+let botReady = false;
 
 export function createBot(token = env.BOT_TOKEN): Telegraf {
   const bot = new Telegraf(token);
@@ -20,7 +23,12 @@ export function createWebhookApp(bot: Telegraf) {
   app.use(express.json({ limit: '2mb' }));
 
   app.get('/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'verma-hub-bot', uptimeSeconds: Math.round(process.uptime()) });
+    res.json({
+      botReady,
+      service: 'verma-hub-bot',
+      status: 'ok',
+      uptimeSeconds: Math.round(process.uptime()),
+    });
   });
 
   app.post('/telegram/webhook', async (req, res) => {
@@ -46,24 +54,44 @@ const isMain = require.main === module;
 if (isMain) {
   const bot = createBot();
   const app = createWebhookApp(bot);
-  const server = app.listen(env.PORT, '0.0.0.0', async () => {
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
     logger.info({ port: env.PORT }, 'Verma Hub bot listening');
-    if (env.TELEGRAM_WEBHOOK_URL) {
-      const url = `${env.TELEGRAM_WEBHOOK_URL.replace(/\/$/, '')}/telegram/webhook`;
-      await bot.telegram.setWebhook(url, {
-        secret_token: env.WEBHOOK_SECRET || undefined,
-        drop_pending_updates: true,
-      });
-      logger.info({ url }, 'Telegram webhook registered');
-    } else {
+
+    if (!env.TELEGRAM_WEBHOOK_URL) {
       logger.info('No TELEGRAM_WEBHOOK_URL set — using long polling');
-      await bot.launch();
     }
+
+    const start = env.TELEGRAM_WEBHOOK_URL
+      ? retryTelegramStart('Webhook registration', async () => {
+          const url = `${env.TELEGRAM_WEBHOOK_URL.replace(/\/$/, '')}/telegram/webhook`;
+          botReady = false;
+          await bot.telegram.setWebhook(url, {
+            secret_token: env.WEBHOOK_SECRET || undefined,
+            drop_pending_updates: true,
+          });
+          botReady = true;
+          logger.info({ url }, 'Telegram webhook registered');
+        })
+      : retryTelegramStart('Long polling launch', async () => {
+          botReady = false;
+          await bot.launch();
+          botReady = true;
+          logger.info('Telegram long polling active');
+        });
+
+    void start.catch((error) => {
+      logger.error({ err: error }, 'Bot start loop stopped unexpectedly');
+    });
   });
 
   const shutdown = async () => {
+    botReady = false;
     server.close(async () => {
-      bot.stop('SIGTERM');
+      try {
+        bot.stop('SIGTERM');
+      } catch {
+        // The bot may still be retrying its initial launch.
+      }
       await disconnect();
       process.exit(0);
     });

@@ -45,24 +45,16 @@ jobs:
           context: .
           target: app
           push: true
-          tags: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-
-      - name: Build and push migration image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          target: migrate
-          push: true
-          tags: ghcr.io/${{ github.repository }}:migrate-sha-${{ github.sha }}
+          tags: |
+            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+            ghcr.io/${{ github.repository }}:staging
 
       - name: Trigger Render staging deploy hooks
         run: |
-          curl --fail --silent --show-error -X POST "$RENDER_MIGRATE_HOOK"
           curl --fail --silent --show-error -X POST "$RENDER_API_HOOK"
           curl --fail --silent --show-error -X POST "$RENDER_BOT_HOOK"
           curl --fail --silent --show-error -X POST "$RENDER_JOBS_HOOK"
         env:
-          RENDER_MIGRATE_HOOK: ${{ secrets.RENDER_MIGRATE_DEPLOY_HOOK }}
           RENDER_API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
           RENDER_BOT_HOOK: ${{ secrets.RENDER_BOT_DEPLOY_HOOK }}
           RENDER_JOBS_HOOK: ${{ secrets.RENDER_JOBS_DEPLOY_HOOK }}

@@ -107,8 +107,20 @@ npm run smoke          # requires a running API in API_BASE_URL; checks /app/
 ## Deployment
 
 - **CI (every PR):** `npm ci` → reference-import guard → Prisma generate → build → tests → compose validation → image build → critical-vulnerability scan. Original-repo checksums are verified locally with `npm run verify:originals` because CI does not contain the live original repos.
-- **Staging (push to `main`):** build/push immutable SHA-tagged image → Render deploy hooks (migrate → API → bot → jobs) → health wait → smoke → live staging bot webhook check.
+- **Staging (push to `main`):** build/push immutable SHA-tagged image and the mutable `:staging` tag → Render deploy hooks (API → bot → jobs) → health wait → smoke → live staging bot webhook check. The API Web Service runs `prisma migrate deploy` before listening, so no separate migrate service is needed.
 - **Production (manual `workflow_dispatch`, protected environment):** same verification → build/push → Fly deploy (expand migration as release command) → bot → jobs → smoke → auto-rollback on failure.
+
+Render staging uses the same image three times:
+
+| Service | Render type | Start command |
+| --- | --- | --- |
+| API | Web Service | `sh -c "npx prisma migrate deploy && node dist/api/server.js"` |
+| Bot | Web Service | `node dist/bot/server.js` |
+| Jobs | Background Worker | `node dist/jobs/server.js` |
+
+Point all three at `ghcr.io/OWNER/REPO:staging`. Do not create a Static Site; the Mini App is served by the API at `/app`.
+
+For the first setup, build and push `:staging` once, create the three Render services and their deploy hooks, add the GitHub Environment secrets, then push `main`.
 
 Secrets live only in GitHub Environments and platform secret stores. `.env.example` is the only env file in Git.
 
@@ -121,7 +133,7 @@ Required deployment configuration:
 | Domain destinations | `ADMIN_CHAT_ID` (feedback), `GROUP_CHAT_ID` (overtime) |
 | Admin bootstrap | `INITIAL_ADMIN_IDS` / `ADMIN_IDS` (all receive incentive, feedback, overtime and platform admin scopes) |
 | Migration | `LEGACY_INCENTIVE_DATABASE_URL`, `LEGACY_FEEDBACK_DATABASE_URL`, `LEGACY_OTLOCK_DATABASE_URL` |
-| Staging workflow | Render deploy hooks, `STAGING_API_URL`, `STAGING_BOT_URL`, `WEBHOOK_SECRET` |
+| Staging workflow | `RENDER_API_DEPLOY_HOOK`, `RENDER_BOT_DEPLOY_HOOK`, `RENDER_JOBS_DEPLOY_HOOK`, `STAGING_API_URL`, `STAGING_BOT_URL`, `WEBHOOK_SECRET` |
 | Production workflow | `FLY_API_TOKEN`, `PROD_API_URL` |
 
 Additional overtime admins are runtime-managed through `/api/overtime/admins`; feedback admins need the `feedback.admin` scope.
