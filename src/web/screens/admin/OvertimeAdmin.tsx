@@ -14,8 +14,8 @@ import {
 import {
   ALL_DAYS,
   DEFAULT_CLASS_CODES,
-  HOUR_OPTIONS,
   defaultSlotsForDay,
+  hourOptionsForDay,
 } from '../../../domain/overtime/rules';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, apiText } from '../../lib/api';
@@ -66,6 +66,77 @@ interface AdminList {
 
 const CLASS_OPTIONS: readonly string[] = DEFAULT_CLASS_CODES;
 const defaultSlots = defaultSlotsForDay;
+
+function HoursPicker({
+  day,
+  value,
+  onChange,
+}: {
+  day: string;
+  value: number[];
+  onChange: (next: number[]) => void;
+}) {
+  const [custom, setCustom] = useState('');
+  const options = [...new Set([...hourOptionsForDay(day), ...value])].sort((a, b) => a - b);
+  const customValue = Number(custom);
+  const customValid =
+    Boolean(custom.trim()) &&
+    Number.isFinite(customValue) &&
+    customValue > 0 &&
+    customValue <= 999.9 &&
+    Math.round(customValue * 10) === customValue * 10;
+  const toggle = (hour: number) =>
+    onChange(
+      value.includes(hour)
+        ? value.filter((item) => item !== hour)
+        : [...value, hour].sort((a, b) => a - b),
+    );
+  const addCustom = () => {
+    const parsed = Number(custom);
+    if (
+      !Number.isFinite(parsed) ||
+      parsed <= 0 ||
+      parsed > 999.9 ||
+      Math.round(parsed * 10) !== parsed * 10
+    ) {
+      return;
+    }
+    if (!value.includes(parsed)) onChange([...value, parsed].sort((a, b) => a - b));
+    setCustom('');
+  };
+  return (
+    <div className="vh-hours-picker">
+      <div className="vh-choice" role="group" aria-label={`${day} hours`}>
+        {options.map((hour) => (
+          <Button
+            aria-pressed={value.includes(hour)}
+            key={hour}
+            onClick={() => toggle(hour)}
+            variant="ghost"
+          >
+            {hour}h
+          </Button>
+        ))}
+      </div>
+      <div className="vh-hours-picker__custom">
+        <Input
+          aria-label={`Custom hours for ${day}`}
+          inputMode="decimal"
+          max="999.9"
+          min="0.1"
+          onChange={(event) => setCustom(event.target.value)}
+          placeholder="Custom hours"
+          step="0.1"
+          type="number"
+          value={custom}
+        />
+        <Button disabled={!customValid} onClick={addCustom} variant="outline">
+          Add custom
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export function OvertimeAdmin() {
   const action = useAdminAction();
@@ -198,31 +269,11 @@ export function OvertimeAdmin() {
     );
   };
 
-  const toggleHour = (day: string, hour: number) => {
-    setDayHours((current) => {
-      const selected = current[day] ?? defaultSlots(day);
-      const next = selected.includes(hour)
-        ? selected.filter((value) => value !== hour)
-        : [...selected, hour].sort((a, b) => a - b);
-      return { ...current, [day]: next };
-    });
-  };
-
   const editUpdateDays = (next: string[]) => {
     setEditDays(next);
     setEditDayHours((current) =>
       Object.fromEntries(next.map((day) => [day, current[day] ?? defaultSlots(day)])),
     );
-  };
-
-  const editToggleHour = (day: string, hour: number) => {
-    setEditDayHours((current) => {
-      const selected = current[day] ?? defaultSlots(day);
-      const next = selected.includes(hour)
-        ? selected.filter((value) => value !== hour)
-        : [...selected, hour].sort((a, b) => a - b);
-      return { ...current, [day]: next };
-    });
   };
 
   const buildEditPatch = () => {
@@ -327,7 +378,7 @@ export function OvertimeAdmin() {
           <Field label="Title" htmlFor="ot-title">
             <Input id="ot-title" onChange={(event) => setTitle(event.target.value)} value={title} />
           </Field>
-          <Field label="Capacity" htmlFor="ot-capacity">
+          <Field hint="Leave blank for no signup limit." label="Capacity" htmlFor="ot-capacity">
             <Input
               id="ot-capacity"
               inputMode="numeric"
@@ -335,7 +386,7 @@ export function OvertimeAdmin() {
               value={maxAgents}
             />
           </Field>
-          <Field label="Deadline" htmlFor="ot-deadline">
+          <Field hint="Optional closing time." label="Deadline" htmlFor="ot-deadline">
             <Input
               id="ot-deadline"
               onChange={(event) => setDeadline(event.target.value)}
@@ -343,7 +394,7 @@ export function OvertimeAdmin() {
               value={deadline}
             />
           </Field>
-          <Field label="Group chat ID" htmlFor="ot-chat">
+          <Field hint="Optional. Used for the group announcement." label="Group chat ID" htmlFor="ot-chat">
             <Input
               id="ot-chat"
               onChange={(event) => setGroupChatId(event.target.value)}
@@ -360,23 +411,16 @@ export function OvertimeAdmin() {
               value={days}
             />
           </Field>
-          <Field label="Time slots" hint="Choose the hours members can sign up for on each day">
+          <Field label="Time slots" hint="Weekdays: 2 or 4 hours. Weekends: 8, 10, 12, or add a custom value.">
             <div className="vh-stack">
               {days.map((day) => (
                 <div className="vh-slot-row" key={day}>
                   <span className="vh-field__label">{day}</span>
-                  <div className="vh-choice" role="group" aria-label={`${day} hours`}>
-                    {HOUR_OPTIONS.map((hour) => (
-                      <Button
-                        aria-pressed={(dayHours[day] ?? []).includes(hour)}
-                        key={hour}
-                        onClick={() => toggleHour(day, hour)}
-                        variant="ghost"
-                      >
-                        {hour}h
-                      </Button>
-                    ))}
-                  </div>
+                  <HoursPicker
+                    day={day}
+                    onChange={(next) => setDayHours((current) => ({ ...current, [day]: next }))}
+                    value={dayHours[day] ?? []}
+                  />
                 </div>
               ))}
             </div>
@@ -446,23 +490,16 @@ export function OvertimeAdmin() {
               value={editDays}
             />
           </Field>
-          <Field label="Time slots" hint="Choose the hours members can sign up for on each day">
+          <Field label="Time slots" hint="Weekdays: 2 or 4 hours. Weekends: 8, 10, 12, or add a custom value.">
             <div className="vh-stack">
               {editDays.map((day) => (
                 <div className="vh-slot-row" key={day}>
                   <span className="vh-field__label">{day}</span>
-                  <div className="vh-choice" role="group" aria-label={`${day} hours`}>
-                    {HOUR_OPTIONS.map((hour) => (
-                      <Button
-                        aria-pressed={(editDayHours[day] ?? []).includes(hour)}
-                        key={hour}
-                        onClick={() => editToggleHour(day, hour)}
-                        variant="ghost"
-                      >
-                        {hour}h
-                      </Button>
-                    ))}
-                  </div>
+                  <HoursPicker
+                    day={day}
+                    onChange={(next) => setEditDayHours((current) => ({ ...current, [day]: next }))}
+                    value={editDayHours[day] ?? []}
+                  />
                 </div>
               ))}
             </div>

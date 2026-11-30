@@ -79,6 +79,9 @@ incentiveRouter.post(
       if (suggestions) {
         throw new HttpError(400, (error as Error).message, 'NAME_ID_NOT_FOUND', suggestions);
       }
+      if ((error as Error).message.includes('already linked to another Telegram account')) {
+        throw new HttpError(409, (error as Error).message, 'NAME_ID_ALREADY_LINKED');
+      }
       throw error;
     }
   }),

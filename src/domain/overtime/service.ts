@@ -185,8 +185,12 @@ export async function listOpenEvents() {
   const events = await prisma.overtimeEvent.findMany({
     where: { isOpen: true },
     orderBy: { createdAt: 'desc' },
+    include: { signups: { select: { agentTelegramId: true } } },
   });
-  return events.map((event) => ({ ...event, view: asEventLike(event) }));
+  return events.map((event) => ({ ...event, isFull: isFull(
+    new Set(event.signups.map((signup) => signup.agentTelegramId.toString())).size,
+    event.maxAgents,
+  ), view: asEventLike(event) }));
 }
 
 export async function getEvent(id: number) {
@@ -439,9 +443,17 @@ export async function refreshGroupAnnouncement(id: number, botUsername: string) 
   });
 }
 
-export async function publishEvent(id: number, botUsername: string) {
-  const event = await getEvent(id);
+export async function publishEvent(id: number, botUsername: string, groupChatId?: string) {
+  let event = await getEvent(id);
   if (!event) throw new Error('OT event not found.');
+  const destination = event.groupChatId || BigInt(groupChatId || env.GROUP_CHAT_ID || '0');
+  if (!event.groupChatId && destination) {
+    event = await prisma.overtimeEvent.update({
+      where: { id },
+      data: { groupChatId: destination },
+    });
+  }
+  if (!event.groupChatId) throw new Error('GROUP_CHAT_ID is not configured for this OT event.');
   const message = formatAnnouncement(asEventLike(event), botUsername, id);
   const replyMarkup = botUsername
     ? { inline_keyboard: [[{ text: 'Sign Up Now', url: `https://t.me/${botUsername}?start=signup_${id}` }]] }
@@ -454,8 +466,7 @@ export async function publishEvent(id: number, botUsername: string) {
       message,
       parseMode: 'Markdown',
       replyMarkup,
-      // The worker cannot persist the returned message id directly, so the
-      // bot records it when publishing interactively (see handlers).
+      overtimeEventId: id,
     });
   }
   return event;

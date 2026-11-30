@@ -11,8 +11,9 @@ describe('overtime event creation UI', () => {
   it('uses the frozen day, slot and class rules instead of free text', () => {
     expect(admin).toContain('ALL_DAYS');
     expect(admin).toContain('DEFAULT_CLASS_CODES');
-    expect(admin).toContain('HOUR_OPTIONS');
+    expect(admin).toContain('hourOptionsForDay');
     expect(admin).toContain('defaultSlotsForDay');
+    expect(admin).toContain('Custom hours');
     expect(admin).not.toContain('JSON.parse(timeSlots)');
     expect(admin).not.toContain('hint="Comma separated"');
   });

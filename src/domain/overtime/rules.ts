@@ -34,19 +34,16 @@ export function normalizeAgentName(value: string): string {
   return value.trim().slice(0, 50);
 }
 
-/** A saved roster name is immutable unless an authorised admin changes it. */
+/** Members may correct their own roster name; admins may also set it for them. */
 export function canRenameAgent(
-  existingName: string | null | undefined,
+  _existingName: string | null | undefined,
   requestedName: string,
-  isAdmin: boolean,
+  _isAdmin: boolean,
 ): boolean {
-  const requested = normalizeAgentName(requestedName);
-  if (!requested) return false;
-  if (!existingName) return true;
-  return normalizeAgentName(existingName) === requested || isAdmin;
+  return Boolean(normalizeAgentName(requestedName));
 }
 
-/** Signup requests never rename a saved agent; they reuse the stored roster name. */
+/** A signup keeps using the name saved to the agent profile. */
 export function effectiveAgentName(
   existingName: string | null | undefined,
   requestedName: string,
@@ -94,6 +91,10 @@ export function isFull(distinctAgentCount: number, maxAgents: number | null | un
 
 export function defaultSlotsForDay(day: string): number[] {
   return [...(WEEKEND_DAYS.has(day) ? WEEKEND_SLOTS : WEEKDAY_SLOTS)];
+}
+
+export function hourOptionsForDay(day: string): number[] {
+  return defaultSlotsForDay(day);
 }
 
 export function hoursLabel(hours: number): string {

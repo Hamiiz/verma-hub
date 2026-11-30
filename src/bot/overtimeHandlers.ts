@@ -7,10 +7,9 @@ import {
   ALL_DAYS,
   CLASS_LABELS,
   DEFAULT_CLASS_CODES,
-  HOUR_OPTIONS,
   allowedClassCodes,
-  defaultSlotsForDay,
   escMarkdown,
+  eat,
   sortDays,
 } from '../domain/overtime/rules';
 
@@ -20,6 +19,7 @@ interface EventSummary {
   days: string[];
   timeSlots: Record<string, number[]>;
   maxAgents: number | null;
+  isFull?: boolean;
   deadline: string | null;
   allowedClasses: string[];
   disabledDays: string[];
@@ -36,6 +36,7 @@ interface OvertimeWizardPayload {
     | 'admin_title'
     | 'admin_days'
     | 'admin_hours'
+    | 'admin_custom_hour'
     | 'admin_classes'
     | 'admin_capacity'
     | 'admin_deadline'
@@ -113,14 +114,16 @@ function adminDayButtons(days: string[], selected: string[]) {
   return rows;
 }
 
-function adminHourButtons(selected: number[]) {
-  const buttons = HOUR_OPTIONS.map((hour) => ({
+function adminHourButtons(day: string, selected: number[]) {
+  const standardHours = day === 'Saturday' || day === 'Sunday' ? [8, 10, 12] : [2, 4];
+  const buttons = standardHours.map((hour) => ({
     text: `${selected.includes(hour) ? '[x]' : '[ ]'} ${hour}h`,
-    callback_data: `otah:${hour}`,
+    callback_data: `otah:${day}:${hour}`,
   }));
   const rows: Array<typeof buttons> = [];
   for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
-  rows.push([{ text: 'Done with this day', callback_data: 'otah:done' }]);
+  rows.push([{ text: 'Add custom hours', callback_data: `otah:custom:${day}` }]);
+  rows.push([{ text: 'Done with this day', callback_data: `otah:done:${day}` }]);
   return rows;
 }
 
@@ -159,7 +162,7 @@ async function showAdminHourPicker(
     `Select hours for *${day}* (${selected.length} selected):`;
   const options = {
     parse_mode: 'Markdown' as const,
-    reply_markup: { inline_keyboard: adminHourButtons(selected) },
+    reply_markup: { inline_keyboard: adminHourButtons(day, selected) },
   };
   if (edit) {
     await ctx.editMessageText(text, options).catch(() => void ctx.reply(text, options));
@@ -170,7 +173,7 @@ async function showAdminHourPicker(
 
 async function showAdminClassPicker(ctx: Context, wizard: OvertimeWizardPayload, edit = false) {
   const selected = wizard.adminClasses ?? [];
-  const text = `Select the classes that may sign up (${selected.length} selected):`;
+  const text = `Select the classes that may sign up (${selected.length} selected). New events start with all classes selected:`;
   const options = {
     reply_markup: { inline_keyboard: adminClassButtons(selected) },
   };
@@ -197,7 +200,7 @@ function adminReviewText(wizard: OvertimeWizardPayload): string {
     '',
     `Classes: ${classes.join(', ') || 'none'}`,
     `Capacity: ${wizard.adminCapacity === null || wizard.adminCapacity === undefined ? 'unlimited' : wizard.adminCapacity}`,
-    `Deadline: ${wizard.adminDeadline ?? 'none'}`,
+    `Closes: ${wizard.adminDeadline ? `${eat(new Date(wizard.adminDeadline))} EAT` : 'none'}`,
     '',
     wizard.editEventId ? 'Saving updates the event and refreshes the group announcement when configured.' : 'Publishing announces the event to the configured group.',
   ].join('\n');
@@ -224,6 +227,10 @@ async function showAdminReview(ctx: Context, wizard: OvertimeWizardPayload) {
 
 async function publishAdminEvent(ctx: Context, wizard: OvertimeWizardPayload): Promise<void> {
   const c = identity(ctx);
+  if (!wizard.editEventId && !env.GROUP_CHAT_ID) {
+    await ctx.reply('OT group announcements are not configured. Set GROUP_CHAT_ID before creating an OT event.');
+    return;
+  }
   const days = sortDays(wizard.adminDays ?? []);
   const classes = wizard.adminClasses ?? [];
   if (!wizard.title?.trim() || !days.length || !classes.length) {
@@ -256,14 +263,23 @@ async function publishAdminEvent(ctx: Context, wizard: OvertimeWizardPayload): P
           allowedClasses: classes,
         },
       }, c);
-      if (env.GROUP_CHAT_ID) {
+      await takeWizard(c.telegramId);
+      try {
         await api(c.telegramId, `/api/overtime/events/${wizard.editEventId}/publish`, {
           method: 'POST',
-          body: { botUsername: env.BOT_USERNAME },
-        }, c).catch(() => undefined);
+          body: {
+            botUsername: env.BOT_USERNAME,
+            ...(env.GROUP_CHAT_ID ? { groupChatId: env.GROUP_CHAT_ID } : {}),
+          },
+        }, c);
+        await ctx.reply(`OT event #${wizard.editEventId} updated. The group announcement refresh is queued.`);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'unknown error';
+        await ctx.reply(
+          `OT event #${wizard.editEventId} was updated, but its group announcement could not be queued: ${reason}\n` +
+            `After fixing the group destination, retry with /publishot ${wizard.editEventId}.`,
+        );
       }
-      await takeWizard(c.telegramId);
-      await ctx.reply(`OT event #${wizard.editEventId} updated.`);
       return;
     }
 
@@ -279,17 +295,26 @@ async function publishAdminEvent(ctx: Context, wizard: OvertimeWizardPayload): P
         ...(env.GROUP_CHAT_ID ? { groupChatId: env.GROUP_CHAT_ID } : {}),
       },
     }, c);
-    if (env.GROUP_CHAT_ID) {
+    await takeWizard(c.telegramId);
+    try {
       await api(c.telegramId, `/api/overtime/events/${created.id}/publish`, {
         method: 'POST',
-        body: { botUsername: env.BOT_USERNAME },
-      }, c).catch(() => undefined);
+        body: {
+          botUsername: env.BOT_USERNAME,
+          groupChatId: env.GROUP_CHAT_ID,
+        },
+      }, c);
+      await ctx.reply(
+        `OT event #${created.id} created and its group announcement is queued.\n\n` +
+          `Use /closesignup ${created.id} to close signups and /approveot ${created.id} to publish the final list.`,
+      );
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      await ctx.reply(
+        `OT event #${created.id} was created, but its group announcement could not be queued: ${reason}\n` +
+          `After fixing the group destination, retry with /publishot ${created.id}.`,
+      );
     }
-    await takeWizard(c.telegramId);
-    await ctx.reply(
-      `OT event #${created.id} created.\n\n` +
-        `Use /closesignup ${created.id} to close signups and /approveot ${created.id} to publish the final list.`,
-    );
   } catch (error) {
     await ctx.reply(
       `Could not ${wizard.editEventId ? 'update' : 'create'} the OT event: ${error instanceof Error ? error.message : 'unknown error'}`,
@@ -335,6 +360,13 @@ export async function startOvertimeSignup(ctx: Context, deepLinkId?: number): Pr
         ? 'That OT event is no longer active. Use /start to see open events.'
         : 'There is no active OT signup at the moment. Please check again later.',
     );
+    return;
+  }
+
+  if (selected.isFull) {
+    await ctx.reply(`The OT signup for *${escMarkdown(selected.title)}* is currently full.`, {
+      parse_mode: 'Markdown',
+    });
     return;
   }
 
@@ -393,7 +425,7 @@ export async function startOvertimeSignup(ctx: Context, deepLinkId?: number): Pr
 
   await setWizard(c.telegramId, 'ot_signup', { ...common, stage: 'name' });
   await ctx.reply(
-    `*${selected.title}*\n\nPlease enter your exact roster name:`,
+      `*${escMarkdown(selected.title)}*\n\nPlease enter your exact roster name:`,
     { parse_mode: 'Markdown' },
   );
 }
@@ -413,7 +445,7 @@ async function showDayPicker(
     disabledDays.length ? `Closed by admin: ${disabledDays.join(', ')}` : '',
   ].filter(Boolean);
   await ctx.reply(
-    `*${title}*\n\nChoose the day(s) you want (${selected.length}/${days.length} selected):` +
+      `*${escMarkdown(title)}*\n\nChoose the day(s) you want (${selected.length}/${days.length} selected):` +
       (notes.length ? `\n\n_${notes.join('\n_')}_` : ''),
     {
       parse_mode: 'Markdown',
@@ -456,10 +488,11 @@ async function showConfirmation(ctx: Context, wizard: OvertimeWizardPayload & { 
   );
   await ctx.reply(
     '*Signup Summary*\n\n' +
-      `Agent: *${wizard.agentName ?? '—'}*\n` +
+      `OT: *${escMarkdown(wizard.eventTitle ?? '')}*\n` +
+      `Agent: *${escMarkdown(wizard.agentName ?? '—')}*\n` +
       `Class: *${CLASS_LABELS[wizard.classType ?? ''] ?? wizard.classType ?? '—'}*\n\n` +
       `${lines.join('\n')}\n\n` +
-      '*Important:* Once you confirm, you cannot cancel your OT commitment.',
+      '*Important:* Once you confirm, you cannot cancel your OT commitment.\n\nAre you sure you want to sign up?',
     {
       parse_mode: 'Markdown',
       reply_markup: {
@@ -480,7 +513,7 @@ async function showMyOvertime(ctx: Context) {
     active: Array<{ day: string; hours: string | number; event: { title: string } }>;
     closed: Array<{ day: string; hours: string | number; event: { title: string } }>;
   }>(c.telegramId, '/api/overtime/my', {}, c);
-  const lines = result.active.map((s) => `• ${s.event.title}: ${s.day} ${Number(s.hours)}h`);
+  const lines = result.active.map((s) => `• ${escMarkdown(s.event.title)}: ${s.day} ${Number(s.hours)}h`);
   await ctx.reply(
     lines.length
       ? `*Your active OT signups*\n\n${lines.join('\n')}\n\nYour commitment is final and cannot be cancelled.`
@@ -707,7 +740,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
       return void ctx.answerCbQuery('Select at least one day.', { show_alert: true });
     }
     const days = sortDays(wizard.adminDays);
-    const adminDayHours = Object.fromEntries(days.map((day) => [day, defaultSlotsForDay(day)]));
+    const adminDayHours = Object.fromEntries(days.map((day) => [day, []]));
     const next: OvertimeWizardPayload = {
       ...wizard,
       stage: 'admin_hours',
@@ -719,7 +752,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     await showAdminHourPicker(ctx, next, true);
   });
 
-  bot.action(/^otah:([\d.]+)$/, async (ctx) => {
+  bot.action(/^otah:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday):([\d.]+)$/, async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await requireAdmin(ctx))) return;
     const c = identity(ctx);
@@ -727,11 +760,15 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_hours' || !wizard.adminHourDay) {
       return;
     }
-    const hour = Number(ctx.match![1]);
-    if (!HOUR_OPTIONS.includes(hour)) {
+    const day = ctx.match![1];
+    const hour = Number(ctx.match![2]);
+    if (wizard.adminHourDay !== day) {
+      return void ctx.answerCbQuery('That day is no longer being edited.', { show_alert: true });
+    }
+    const standardHours = day === 'Saturday' || day === 'Sunday' ? [8, 10, 12] : [2, 4];
+    if (!standardHours.includes(hour)) {
       return void ctx.answerCbQuery('That hour is not available.', { show_alert: true });
     }
-    const day = wizard.adminHourDay;
     const adminDayHours = { ...(wizard.adminDayHours ?? {}) };
     const selected = adminDayHours[day] ?? [];
     adminDayHours[day] = selected.includes(hour)
@@ -742,7 +779,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     await showAdminHourPicker(ctx, next, true);
   });
 
-  bot.action('otah:done', async (ctx) => {
+  bot.action(/^otah:done:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await requireAdmin(ctx))) return;
     const c = identity(ctx);
@@ -750,7 +787,10 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_hours' || !wizard.adminHourDay) {
       return;
     }
-    const day = wizard.adminHourDay;
+    const day = ctx.match![1];
+    if (wizard.adminHourDay !== day) {
+      return void ctx.answerCbQuery('That day is no longer being edited.', { show_alert: true });
+    }
     if (!(wizard.adminDayHours?.[day] ?? []).length) {
       return void ctx.answerCbQuery('Select at least one hour for this day.', { show_alert: true });
     }
@@ -764,12 +804,25 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     }
     const next: OvertimeWizardPayload = {
       ...wizard,
-      stage: 'admin_classes',
+      stage: 'admin_capacity',
       adminHourDay: undefined,
-      adminClasses: [],
     };
     await setWizard(c.telegramId, 'ot_admin', next);
-    await showAdminClassPicker(ctx, next, true);
+    await ctx.editMessageText(
+      'Set the maximum number of agents who can sign up. Send a number, or 0 for no limit.',
+    ).catch(() => void ctx.reply(
+      'Set the maximum number of agents who can sign up. Send a number, or 0 for no limit.',
+    ));
+  });
+
+  bot.action(/^otah:custom:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_hours' || wizard.adminHourDay !== ctx.match![1]) return;
+    await setWizard(c.telegramId, 'ot_admin', { ...wizard, stage: 'admin_custom_hour' });
+    await ctx.reply(`Send custom hours for ${wizard.adminHourDay} (a number greater than zero):`);
   });
 
   bot.action(/^otac:(DIALER|IB|TOPLIST|SUPERVISOR)$/, async (ctx) => {
@@ -804,11 +857,9 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     if (!wizard.adminClasses?.length) {
       return void ctx.answerCbQuery('Select at least one class.', { show_alert: true });
     }
-    const next = { ...wizard, stage: 'admin_capacity' as const };
+    const next = { ...wizard, stage: 'admin_review' as const };
     await setWizard(c.telegramId, 'ot_admin', next);
-    await ctx.reply(
-      'Send the agent capacity as a whole number, or send /skip for unlimited.',
-    );
+    await showAdminReview(ctx, next);
   });
 
   bot.action('otarev:days', async (ctx) => {
@@ -867,7 +918,10 @@ export function registerOvertimeCommands(bot: Telegraf): void {
   // ── Admin flows ────────────────────────────────────────────────────────────
   bot.command('newot', async (ctx) => {
     if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
-    await setWizard(identity(ctx).telegramId, 'ot_admin', { stage: 'admin_title' });
+    await setWizard(identity(ctx).telegramId, 'ot_admin', {
+      stage: 'admin_title',
+      adminClasses: [...DEFAULT_CLASS_CODES],
+    });
     await ctx.reply('Send the OT event title:');
   });
 
@@ -885,6 +939,25 @@ export function registerOvertimeCommands(bot: Telegraf): void {
         ? `Event #${id} closed. Approval request sent to admins.`
         : `Event #${id} was already closed or is being processed.`,
     );
+  });
+
+  bot.command('publishot', async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const id = Number(ctx.match?.toString().trim());
+    if (!Number.isInteger(id) || id <= 0) return void ctx.reply('Usage: /publishot <event_id>');
+    const c = identity(ctx);
+    try {
+      await api(c.telegramId, `/api/overtime/events/${id}/publish`, {
+        method: 'POST',
+        body: {
+          botUsername: env.BOT_USERNAME,
+          ...(env.GROUP_CHAT_ID ? { groupChatId: env.GROUP_CHAT_ID } : {}),
+        },
+      }, c);
+      await ctx.reply(`OT event #${id} group announcement is queued.`);
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not queue the OT announcement.');
+    }
   });
 
   bot.command('approveot', async (ctx) => {
@@ -1129,7 +1202,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
         title: event.event.title,
         adminDays: event.event.days,
         adminDayHours: event.event.timeSlots,
-        adminClasses: event.event.allowedClasses,
+        adminClasses: allowedClassCodes(event.event.allowedClasses),
         adminCapacity: event.event.maxAgents,
         adminDeadline: event.event.deadline,
       };
@@ -1187,21 +1260,17 @@ export async function handleOvertimeText(ctx: Context): Promise<boolean> {
   if (!wizard || (wizard.kind !== 'ot_signup' && wizard.kind !== 'ot_admin')) return false;
 
   if (text === '/skip') {
-    if (wizard.kind !== 'ot_admin' || (wizard.stage !== 'admin_capacity' && wizard.stage !== 'admin_deadline')) {
+    if (wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_deadline') {
       await ctx.reply('/skip is not available at this step.');
       return true;
     }
-    if (wizard.stage === 'admin_capacity') {
-      const next = { ...wizard, stage: 'admin_deadline' as const, adminCapacity: null };
-      await setWizard(c.telegramId, 'ot_admin', next);
-      await ctx.reply('Send the deadline as `YYYY-MM-DDTHH:mm` UTC, or send /skip for none.', {
-        parse_mode: 'Markdown',
-      });
-      return true;
-    }
-    const next = { ...wizard, stage: 'admin_review' as const, adminDeadline: null };
+    const next = {
+      ...wizard,
+      stage: 'admin_classes' as const,
+      adminDeadline: wizard.editEventId ? wizard.adminDeadline ?? null : null,
+    };
     await setWizard(c.telegramId, 'ot_admin', next);
-    await showAdminReview(ctx, next);
+    await showAdminClassPicker(ctx, next);
     return true;
   }
 
@@ -1230,39 +1299,53 @@ export async function handleOvertimeText(ctx: Context): Promise<boolean> {
 
   if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_capacity') {
     const capacity = Number(text);
-    if (!/^\d+$/.test(text) || !Number.isInteger(capacity) || capacity <= 0) {
-      await ctx.reply('Send a whole number greater than zero, or /skip for unlimited.');
-      return true;
-    }
-    const next = { ...wizard, stage: 'admin_deadline' as const, adminCapacity: capacity };
-    await setWizard(c.telegramId, 'ot_admin', next);
-    await ctx.reply('Send the deadline as `YYYY-MM-DDTHH:mm` UTC, or send /skip for none.', {
-      parse_mode: 'Markdown',
-    });
-    return true;
-  }
-
-  if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_deadline') {
-    const candidate = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(text)
-      ? text.replace(' ', 'T')
-      : text;
-    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(candidate)
-      ? `${candidate}:00Z`
-      : candidate;
-    const parsed = new Date(iso);
-    if (Number.isNaN(parsed.getTime())) {
-      await ctx.reply('Use `YYYY-MM-DDTHH:mm` UTC, or send /skip for none.', {
-        parse_mode: 'Markdown',
-      });
+    if (!/^\d+$/.test(text) || !Number.isInteger(capacity) || capacity < 0) {
+      await ctx.reply('Send a whole number greater than or equal to zero. Use 0 for no limit.');
       return true;
     }
     const next = {
       ...wizard,
-      stage: 'admin_review' as const,
-      adminDeadline: parsed.toISOString(),
+      stage: 'admin_deadline' as const,
+      adminCapacity: capacity > 0 ? capacity : null,
     };
     await setWizard(c.telegramId, 'ot_admin', next);
-    await showAdminReview(ctx, next);
+    await ctx.reply(
+      `Optional: send the number of hours until signup closes (for example 24 or 48). Send 0 or /skip${wizard.editEventId && wizard.adminDeadline ? ' to keep the current deadline' : ' for no deadline'}.`,
+    );
+    return true;
+  }
+
+  if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_custom_hour') {
+    const hours = Number(text);
+    if (!Number.isFinite(hours) || hours <= 0 || !wizard.adminHourDay) {
+      await ctx.reply('Send a valid number of hours greater than zero.');
+      return true;
+    }
+    const adminDayHours = { ...(wizard.adminDayHours ?? {}) };
+    const selected = adminDayHours[wizard.adminHourDay] ?? [];
+    adminDayHours[wizard.adminHourDay] = selected.includes(hours)
+      ? selected
+      : [...selected, hours].sort((a, b) => a - b);
+    const next = { ...wizard, stage: 'admin_hours' as const, adminDayHours };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminHourPicker(ctx, next);
+    return true;
+  }
+
+  if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_deadline') {
+    const hours = Number(text);
+    if (!Number.isFinite(hours) || hours < 0) {
+      await ctx.reply('Send a positive number of hours, or 0 for no deadline.');
+      return true;
+    }
+    const deadline = hours > 0
+      ? new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
+      : wizard.editEventId
+        ? wizard.adminDeadline ?? null
+        : null;
+    const next = { ...wizard, stage: 'admin_classes' as const, adminDeadline: deadline };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminClassPicker(ctx, next);
     return true;
   }
 

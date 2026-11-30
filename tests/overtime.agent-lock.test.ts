@@ -9,11 +9,11 @@ import {
 
 const read = (relative: string) => readFileSync(path.resolve(process.cwd(), relative), 'utf8');
 
-describe('overtime roster name lock', () => {
-  it('allows first save and identical resubmissions only', () => {
+describe('overtime roster name corrections', () => {
+  it('allows first save, identical resubmissions, and member corrections', () => {
     expect(canRenameAgent(null, '  Abebe Bekele  ', false)).toBe(true);
     expect(canRenameAgent('Abebe Bekele', 'Abebe Bekele', false)).toBe(true);
-    expect(canRenameAgent('Abebe Bekele', 'Abebe B.', false)).toBe(false);
+    expect(canRenameAgent('Abebe Bekele', 'Abebe B.', false)).toBe(true);
     expect(canRenameAgent('Abebe Bekele', 'Abebe B.', true)).toBe(true);
     expect(canRenameAgent('Abebe Bekele', '   ', true)).toBe(false);
   });
@@ -24,15 +24,16 @@ describe('overtime roster name lock', () => {
     expect(effectiveAgentName('Abebe Bekele', 'Someone Else')).toBe('Abebe Bekele');
   });
 
-  it('enforces the lock at the API and signup boundary', () => {
+  it('enforces name validation and uniqueness at the API and signup boundary', () => {
     const route = read('src/api/routes/overtime.ts');
     const service = read('src/domain/overtime/service.ts');
     const ui = read('src/web/screens/member/OvertimeScreen.tsx');
 
     expect(route).toContain('canRenameAgent(');
-    expect(route).toContain('Ask an overtime admin to change it.');
+    expect(route).toContain('Please enter a roster name.');
+    expect(route).toContain('ROSTER_NAME_TAKEN');
     expect(service).toContain('effectiveAgentName(existingAgent?.agentName, input.agentName)');
-    expect(ui).toContain('disabled={agentNameLocked}');
-    expect(ui).toContain('Contact an overtime admin to change it.');
+    expect(ui).toContain('maxLength={50}');
+    expect(ui).toContain('You can correct it here at any time');
   });
 });

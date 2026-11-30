@@ -6,7 +6,7 @@ import { logger } from '../infra/logger';
 import { feedbackKeyboard } from './views';
 
 export interface FeedbackWizardPayload {
-  stage?: 'anonymous' | 'category' | 'compose';
+  stage?: 'category' | 'compose';
   anonymous?: boolean;
   categoryId?: number;
 }
@@ -32,7 +32,7 @@ async function isFeedbackAdmin(ctx: Context): Promise<boolean> {
   }
 }
 
-/** `/feedback` — per-submission anonymity, never a sticky user setting. */
+/** `/feedback` — uses the saved anonymous mode and follows the legacy category-first flow. */
 export async function startFeedback(ctx: Context): Promise<void> {
   const c = identity(ctx);
   const profile = await api<{ isAnonymousDefault: boolean; isBanned: boolean }>(
@@ -44,64 +44,71 @@ export async function startFeedback(ctx: Context): Promise<void> {
   if (profile.isBanned) return void ctx.reply('You are not allowed to submit feedback.');
 
   await api(c.telegramId, '/api/feedback/identity', { method: 'POST', body: {} }, c).catch(() => {});
-  await setWizard(c.telegramId, 'feedback', { stage: 'anonymous' });
-  await ctx.reply(
-    '*Submit Feedback*\n\n' +
-      'Your message goes to the administrators. Choose how it should appear for this submission:\n\n' +
-      '• *Named* — admins can see who sent it and reply directly.\n' +
-      '• *Anonymous* — admins see only a random code; replies still reach you.\n\n' +
-      'This choice applies only to this submission.',
-    {
-      parse_mode: 'Markdown',
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: 'Named', callback_data: 'fb:anon:no' },
-            { text: 'Anonymous', callback_data: 'fb:anon:yes' },
-          ],
-        ],
-      },
+  const result = await api<{ categories: Array<{ id: number; name: string }> }>(
+    c.telegramId,
+    '/api/feedback/categories',
+    {},
+    c,
+  ).catch(() => ({ categories: [] as Array<{ id: number; name: string }> }));
+
+  if (!result.categories.length) {
+    await setWizard(c.telegramId, 'feedback', { stage: 'compose', anonymous: profile.isAnonymousDefault });
+    await ctx.reply('Send your feedback as text, photo, video, voice message, or a file. Type /cancel to abort.');
+    return;
+  }
+
+  await setWizard(c.telegramId, 'feedback', { stage: 'category', anonymous: profile.isAnonymousDefault });
+  await ctx.reply('Choose a category for your feedback:', {
+    reply_markup: {
+      inline_keyboard: [
+        ...result.categories.map((category) => [
+          { text: category.name, callback_data: `fb:cat:${category.id}` },
+        ]),
+        [{ text: 'Cancel', callback_data: 'fb:cancel' }],
+      ],
     },
-  );
+  });
 }
 
 export function registerFeedbackCommands(bot: Telegraf): void {
   bot.command('feedback', (ctx) => void startFeedback(ctx));
-  bot.action(/^fb:anon:(yes|no)$/, async (ctx) => {
+  bot.action(/^fb:cat:(\d+)$/, async (ctx) => {
     await ctx.answerCbQuery();
     const c = identity(ctx);
-    const anonymous = ctx.match?.[1] === 'yes';
-    await setWizard(c.telegramId, 'feedback', { stage: 'category', anonymous });
-    const categories = await api<{ categories: Array<{ id: number; name: string }> }>(
+    const wizard = await peekWizard<FeedbackWizardPayload>(c.telegramId);
+    if (wizard?.kind !== 'feedback' || wizard.stage !== 'category' || typeof wizard.anonymous !== 'boolean') {
+      await ctx.reply('Start again with /feedback and choose a category.');
+      return;
+    }
+    const categoryId = Number(ctx.match?.[1]);
+    const result = await api<{ categories: Array<{ id: number; name: string }> }>(
       c.telegramId,
       '/api/feedback/categories',
       {},
       c,
     ).catch(() => ({ categories: [] as Array<{ id: number; name: string }> }));
-    const buttons = categories.categories.map((cat) => [
-      { text: cat.name, callback_data: `fb:cat:${cat.id}` },
-    ]);
-    buttons.push([{ text: 'General / Skip', callback_data: 'fb:cat:0' }]);
-    await ctx.reply('Choose a category (or skip):', {
-      reply_markup: { inline_keyboard: buttons },
-    });
-  });
-
-  bot.action(/^fb:cat:(\d+)$/, async (ctx) => {
-    await ctx.answerCbQuery();
-    const c = identity(ctx);
-    const wizard = await peekWizard<FeedbackWizardPayload>(c.telegramId);
-    if (wizard?.kind !== 'feedback' || typeof wizard.anonymous !== 'boolean') {
-      await ctx.reply('Start again with /feedback and choose visibility.');
+    const category = result.categories.find((item) => item.id === categoryId);
+    if (!category) {
+      await ctx.reply('That category is no longer available. Start again with /feedback.');
+      await takeWizard(c.telegramId);
       return;
     }
-    const categoryId = Number(ctx.match?.[1] ?? 0) || undefined;
     await setWizard(c.telegramId, 'feedback', {
       stage: 'compose',
       anonymous: wizard.anonymous,
       categoryId,
     });
-    await ctx.reply('Send your feedback as text or media (photo/video/voice/file). Use /cancel to stop.');
+    const prompt = `Category: ${category.name}\n\nNow send your feedback - text, photo, video, voice message, or a file. Type /cancel to abort.`;
+    await ctx.editMessageText(prompt).catch(() => void ctx.reply(prompt));
+  });
+
+  bot.action('fb:cancel', async (ctx) => {
+    await ctx.answerCbQuery('Cancelled.');
+    const c = identity(ctx);
+    const wizard = await peekWizard(c.telegramId);
+    if (wizard?.kind !== 'feedback') return;
+    await takeWizard(c.telegramId);
+    await ctx.editMessageText('Feedback submission cancelled.').catch(() => void ctx.reply('Feedback submission cancelled.'));
   });
 
   const toggleAnonymous = async (ctx: Context) => {
@@ -114,7 +121,7 @@ export function registerFeedbackCommands(bot: Telegraf): void {
     );
     await ctx.reply(
       `Default anonymity is now *${next.isAnonymous ? 'ON' : 'OFF'}*. ` +
-        'You can still choose per submission with /feedback.',
+        'This setting applies to your feedback submissions.',
       { parse_mode: 'Markdown' },
     );
   };
@@ -209,7 +216,17 @@ export function registerFeedbackCommands(bot: Telegraf): void {
 
   bot.action('menu:feedback', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply('Feedback', feedbackKeyboard());
+    const c = identity(ctx);
+    const profile = await api<{ isAnonymousDefault: boolean }>(
+      c.telegramId,
+      '/api/feedback/profile',
+      {},
+      c,
+    ).catch(() => ({ isAnonymousDefault: false }));
+    await ctx.reply(
+      `Feedback\n\nAnonymous mode is ${profile.isAnonymousDefault ? 'ON' : 'OFF'}.`,
+      feedbackKeyboard(profile.isAnonymousDefault),
+    );
   });
 
   bot.action('fb:start', async (ctx) => {
@@ -226,9 +243,10 @@ export function registerFeedbackCommands(bot: Telegraf): void {
       { method: 'POST' },
       c,
     );
-    await ctx.reply(`Default anonymity is now *${result.isAnonymous ? 'ON' : 'OFF'}*.`, {
-      parse_mode: 'Markdown',
-    });
+    await ctx.reply(
+      `Anonymous mode is now ${result.isAnonymous ? 'ON' : 'OFF'}.`,
+      feedbackKeyboard(result.isAnonymous),
+    );
   });
 
   bot.command('cancel', async (ctx) => {

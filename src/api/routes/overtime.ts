@@ -55,6 +55,7 @@ overtimeRouter.get(
         days: event.days,
         timeSlots: event.timeSlots,
         maxAgents: event.maxAgents,
+        isFull: event.isFull,
         deadline: event.deadline,
         allowedClasses: event.allowedClasses,
         disabledDays: event.disabledDays,
@@ -71,24 +72,18 @@ overtimeRouter.post(
       .parse(req.body);
     const claims = claimsOf(req);
     const existing = await getAgent(claims.telegramId);
-    if (
-      !canRenameAgent(
-        existing?.agentName,
-        body.agentName,
-        hasScope(claims, SCOPES.OVERTIME_ADMIN),
-      )
-    ) {
-      throw new HttpError(
-        403,
-        'Your roster name is saved. Ask an overtime admin to change it.',
-        'FORBIDDEN',
-      );
+    if (!canRenameAgent(existing?.agentName, body.agentName, hasScope(claims, SCOPES.OVERTIME_ADMIN))) {
+      throw new HttpError(400, 'Please enter a roster name.', 'INVALID_AGENT_NAME');
     }
-    const agent = await upsertAgent(
-      claims.telegramId,
-      body.agentName,
-      body.username ?? claims.username,
-    );
+    let agent: Awaited<ReturnType<typeof upsertAgent>>;
+    try {
+      agent = await upsertAgent(claims.telegramId, body.agentName, body.username ?? claims.username);
+    } catch (error) {
+      if ((error as Error).message.includes('already assigned')) {
+        throw new HttpError(409, (error as Error).message, 'ROSTER_NAME_TAKEN');
+      }
+      throw error;
+    }
     res.json(overtimeAgentView(agent));
   }),
 );
@@ -159,7 +154,10 @@ overtimeRouter.use(requireScope(SCOPES.OVERTIME_ADMIN));
 const eventSchema = z.object({
   title: z.string().min(1),
   days: z.array(z.string()),
-  timeSlots: z.record(z.array(z.number())),
+  timeSlots: z.record(z.array(z.number().positive().max(999.9).refine(
+    (hours) => Math.abs(hours * 10 - Math.round(hours * 10)) < 1e-8,
+    'Hours must use at most one decimal place.',
+  ))),
   maxAgents: z.number().int().nullable(),
   deadline: z.string().datetime().nullable().optional(),
   allowedClasses: z.array(z.string()),
@@ -180,7 +178,7 @@ overtimeRouter.post(
       deadline: body.deadline ? new Date(body.deadline) : null,
       createdByTelegramId: claims.telegramId,
     });
-    res.status(201).json(event);
+    res.status(201).json(overtimeEventView(event));
   }),
 );
 
@@ -191,10 +189,10 @@ overtimeRouter.patch(
     const body = eventSchema.partial().parse(req.body);
     const { deadline, ...rest } = body;
     res.json(
-      await updateEvent(id, {
+      overtimeEventView(await updateEvent(id, {
         ...rest,
         ...(deadline !== undefined ? { deadline: deadline ? new Date(deadline) : null } : {}),
-      }),
+      })),
     );
   }),
 );
@@ -203,8 +201,11 @@ overtimeRouter.post(
   '/events/:id/publish',
   asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
-    const { botUsername } = z.object({ botUsername: z.string().default('') }).parse(req.body ?? {});
-    res.json(await publishEvent(id, botUsername));
+    const { botUsername, groupChatId } = z.object({
+      botUsername: z.string().default(''),
+      groupChatId: z.string().regex(/^-?[1-9]\d*$/).optional(),
+    }).parse(req.body ?? {});
+    res.json(overtimeEventView(await publishEvent(id, botUsername, groupChatId)));
   }),
 );
 

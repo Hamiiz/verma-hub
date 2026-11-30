@@ -194,7 +194,7 @@ export function IncentiveAdmin() {
         <div className="vh-inline-form">
           <Field label="Excel file" htmlFor="incentive-file">
             <Input
-              accept=".xlsx,.xls,.csv"
+              accept=".xlsx,.xls"
               id="incentive-file"
               onChange={async (event) => {
                 const file = event.target.files?.[0];

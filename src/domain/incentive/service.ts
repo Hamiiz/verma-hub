@@ -179,50 +179,30 @@ export class IncentiveService {
       throw error;
     }
 
-    const employeeLink = await prisma.incentiveLink.findUnique({
-      where: { employeeId: employee.id },
-    });
-    if (employeeLink && employeeLink.telegramId !== BigInt(telegramId)) {
-      throw new Error('This Name ID is already linked to another Telegram account.');
-    }
+    const id = BigInt(telegramId);
+    return prisma.$transaction(async (tx) => {
+      const employeeLink = await tx.incentiveLink.findUnique({ where: { employeeId: employee.id } });
+      if (employeeLink && employeeLink.telegramId !== id) {
+        throw new Error('This Name ID is already linked to another Telegram account.');
+      }
+      const existingLink = await tx.incentiveLink.findUnique({ where: { telegramId: id } });
+      await tx.user.upsert({
+        where: { telegramId: id },
+        update: { username, ...(firstName ? { firstName } : {}), lastName: lastName || null },
+        create: { telegramId: id, username, firstName: firstName || 'Unknown', lastName: lastName || null },
+      });
 
-    const existingLink = await prisma.incentiveLink.findUnique({
-      where: { telegramId: BigInt(telegramId) },
-    });
-    if (existingLink && existingLink.employeeId !== employee.id) {
-      throw new Error('This Telegram account is already linked to another Name ID.');
-    }
-
-    await prisma.user.upsert({
-      where: { telegramId: BigInt(telegramId) },
-      update: {
-        username,
-        ...(firstName ? { firstName } : {}),
-        lastName: lastName || null,
-      },
-      create: {
-        telegramId: BigInt(telegramId),
-        username,
-        firstName: firstName || 'Unknown',
-        lastName: lastName || null,
-      },
-    });
-
-    return prisma.incentiveLink.upsert({
-      where: { telegramId: BigInt(telegramId) },
-      update: {
-        employeeId: employee.id,
-        isLinked: true,
-        linkedAt: new Date(),
-        telegramUsername: username,
-      },
-      create: {
-        telegramId: BigInt(telegramId),
-        employeeId: employee.id,
-        isLinked: true,
-        linkedAt: new Date(),
-        telegramUsername: username,
-      },
+      // Update the existing row in place so changing records is atomic: the old
+      // Name ID is released only when the new record is successfully claimed.
+      if (existingLink) {
+        return tx.incentiveLink.update({
+          where: { telegramId: id },
+          data: { employeeId: employee.id, isLinked: true, linkedAt: new Date(), telegramUsername: username },
+        });
+      }
+      return tx.incentiveLink.create({
+        data: { telegramId: id, employeeId: employee.id, isLinked: true, linkedAt: new Date(), telegramUsername: username },
+      });
     });
   }
 

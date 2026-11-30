@@ -14,11 +14,10 @@ import {
   Tabs,
   Toast,
 } from '../../components';
-import { canRenameAgent, DEFAULT_CLASS_CODES } from '../../../domain/overtime/rules';
+import { DEFAULT_CLASS_CODES } from '../../../domain/overtime/rules';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, type Session } from '../../lib/api';
 import { COPY } from '../../lib/copy';
-import { canManage, SCOPES } from '../../lib/session';
 import { telegramWebApp } from '../../lib/telegram';
 
 interface OvertimeEvent {
@@ -112,13 +111,7 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
   const [agentUsername, setAgentUsername] = useState('');
   const [loadError, setLoadError] = useState('');
   const [loaded, setLoaded] = useState(false);
-  const canChangeAgentName = canManage(session, SCOPES.OVERTIME_ADMIN);
-  const agentNameLocked = Boolean(agent) && !canChangeAgentName;
-  const agentNameChangeAllowed = canRenameAgent(
-    agent?.agentName,
-    agentName || '',
-    canChangeAgentName,
-  );
+  const agentNameChangeAllowed = Boolean(agentName.trim());
 
   const load = useCallback(async () => {
     try {
@@ -180,8 +173,6 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
             ? current
             : (eventResult.allowedClasses.length ? eventResult.allowedClasses : DEFAULT_CLASSES)[0] ?? '',
         );
-        const firstSlot = Object.values(eventResult.timeSlots).flat()[0];
-        setHours((current) => current || (firstSlot === undefined ? '' : String(firstSlot)));
       })
       .catch(() => {
         if (!active) return;
@@ -196,8 +187,22 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
     };
   }, [selectedId]);
 
+  useEffect(() => {
+    if (!selectedEvent || !day) return;
+    const slots = selectedEvent.timeSlots[day] ?? [];
+    setHours((current) =>
+      slots.includes(Number(current)) ? current : String(slots[0] ?? ''),
+    );
+  }, [selectedEvent, day]);
+
   const signup = () =>
     action.run(async () => {
+      if (!agent || agentName.trim() !== agent.agentName) {
+        await api('/api/overtime/agents', {
+          method: 'POST',
+          body: JSON.stringify({ agentName: agentName.trim(), username: agentUsername.trim() || null }),
+        });
+      }
       const response = await api<SignupResponse>('/api/overtime/signup', {
         method: 'POST',
         body: JSON.stringify({
@@ -226,9 +231,7 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
       await load();
     }, 'Agent name saved.');
 
-  const slotOptions = Object.entries(selectedEvent?.timeSlots ?? {}).flatMap(([label, values]) =>
-    values.map((value) => ({ label: `${label} · ${value}h`, value: String(value) })),
-  );
+  const slotOptions = (selectedEvent?.timeSlots[day] ?? []).map((value) => String(value));
   const classOptions = selectedEvent?.allowedClasses.length
     ? selectedEvent.allowedClasses
     : DEFAULT_CLASSES;
@@ -332,23 +335,24 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
 
               <div className="vh-form-grid vh-form-grid--three vh-section">
                 <Field
-                  hint={
-                    agentNameLocked
-                      ? 'Saved on your profile. Ask an overtime admin to change it.'
-                      : 'Use the exact name from the overtime roster.'
-                  }
+                  hint="Use the exact name from the overtime roster."
                   htmlFor="ot-agent-name"
                   label="Roster name"
                 >
                   <Input
-                    disabled={agentNameLocked}
                     id="ot-agent-name"
+                    maxLength={50}
                     onChange={(event) => setAgentName(event.target.value)}
                     value={agentName}
                   />
                 </Field>
                 <Field htmlFor="ot-day" label="Day">
-                  <Select id="ot-day" onChange={(event) => setDay(event.target.value)} value={day}>
+                  <Select id="ot-day" onChange={(event) => {
+                    const nextDay = event.target.value;
+                    setDay(nextDay);
+                    const nextSlots = selectedEvent.timeSlots[nextDay] ?? [];
+                    setHours((current) => nextSlots.includes(Number(current)) ? current : String(nextSlots[0] ?? ''));
+                  }} value={day}>
                     <option value="">Select a day</option>
                     {selectedEvent.days.map((item) => (
                       <option disabled={blockedDays.includes(item)} key={item} value={item}>
@@ -365,8 +369,8 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
                   >
                     <option value="">Select hours</option>
                     {slotOptions.map((slot) => (
-                      <option key={`${slot.label}-${slot.value}`} value={slot.value}>
-                        {slot.label}
+                      <option key={slot} value={slot}>
+                        {slot}h
                       </option>
                     ))}
                   </Select>
@@ -462,21 +466,19 @@ export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {
           <div className="vh-section__head">
             <h2 className="vh-section__title">Roster identity</h2>
             {agent ? (
-              <Badge accent>{agentNameLocked ? 'Saved · locked' : 'Saved'}</Badge>
+              <Badge accent>Saved</Badge>
             ) : (
               <Badge>Not saved</Badge>
             )}
           </div>
           <p className="vh-muted">
-            {agentNameLocked
-              ? 'Your roster name is saved and locked. Contact an overtime admin to change it.'
-              : 'Use the exact name from the overtime roster.'}
+            Use the exact name from the overtime roster. You can correct it here at any time; your signups will show the updated name.
           </p>
           <div className="vh-form-grid vh-section">
             <Field htmlFor="ot-agent-roster" label="Agent name">
               <Input
-                disabled={agentNameLocked}
                 id="ot-agent-roster"
+                maxLength={50}
                 onChange={(event) => setAgentName(event.target.value)}
                 value={agentName}
               />

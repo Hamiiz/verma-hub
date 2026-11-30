@@ -106,6 +106,7 @@ export function renderHelp(isAdmin: boolean, firstName: string): string {
     '/notifications - View notification history\n' +
     '/cleanup - Manage inactive users\n' +
     '/newot - Create an OT event\n' +
+    '/publishot ID - Retry an OT group announcement\n' +
     '/closesignup ID - Close OT signups\n' +
     '/approveot ID - Publish final OT list\n' +
     '/fbstats - Feedback statistics'
@@ -140,9 +141,12 @@ export const overtimeKeyboard = () =>
     [Markup.button.callback('« Main menu', 'menu:main')],
   ]);
 
-export const feedbackKeyboard = () =>
+export const feedbackKeyboard = (isAnonymous = false) =>
   Markup.inlineKeyboard([
-    [Markup.button.callback('Send feedback', 'fb:start'), Markup.button.callback('Default anonymity', 'fb:myanon')],
+    [
+      Markup.button.callback('Send Feedback', 'fb:start'),
+      Markup.button.callback(isAnonymous ? 'Turn Off Anonymous Mode' : 'Turn On Anonymous Mode', 'fb:myanon'),
+    ],
     [Markup.button.callback('« Main menu', 'menu:main')],
   ]);
 

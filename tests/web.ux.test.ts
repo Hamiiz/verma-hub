@@ -56,8 +56,10 @@ describe('Mini App mobile UX', () => {
 
   it('requires an explicit match before linking', () => {
     expect(incentives).toContain('setSelectedNameId');
-    expect(incentives).toContain('disabled={!selectedNameId}');
-    expect(incentives).toContain('Select a match before linking.');
+    expect(incentives).toContain('disabled={!selectedNameId || selectedNameId === profile?.nameId}');
+    expect(incentives).toContain('setConfirmChange(true)');
+    expect(incentives).toContain('Select a match before ');
+    expect(incentives).toContain('changing your Name ID');
   });
 
   it('uses a one-tap visibility choice and guards restricted accounts', () => {

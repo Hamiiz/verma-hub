@@ -81,6 +81,7 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
   const [lookup, setLookup] = useState<LookupResult | null>(null);
   const [newAlias, setNewAlias] = useState('');
   const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [confirmChange, setConfirmChange] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -140,8 +141,9 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
       setLookup(null);
       setNameId('');
       setSelectedNameId('');
+      setConfirmChange(false);
       await load();
-    }, 'Name ID linked.');
+    }, profile ? 'Name ID changed.' : 'Name ID linked.');
 
   const runUnlink = () =>
     action.run(async () => {
@@ -263,7 +265,10 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
             {profile ? <Badge accent>Linked</Badge> : <Badge>Not linked</Badge>}
           </div>
           <p className="vh-muted">
-            One Telegram ID links to one nameId. One nameId links to one Telegram ID.
+            {profile
+              ? `This Telegram account is linked to ${profile.nameId} (${profile.fullName}). You can change the linked record here.`
+              : 'Choose the employee record that belongs to this Telegram account.'}
+            {' '}Each Name ID can link to one Telegram account.
           </p>
           <div className="vh-row vh-section">
             <span className="vh-field__label">Telegram ID</span>
@@ -293,12 +298,12 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
               Find Matches
             </Button>
             <Button
-              disabled={!selectedNameId}
+              disabled={!selectedNameId || selectedNameId === profile?.nameId}
               loading={action.busy}
-              onClick={() => void runLink()}
+              onClick={() => profile ? setConfirmChange(true) : void runLink()}
               variant="primary"
             >
-              Link
+              {profile ? 'Change Name ID' : 'Link'}
             </Button>
           </div>
           {lookup ? (
@@ -324,7 +329,9 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
                 <p className="vh-muted">No matches found.</p>
               )}
               {!selectedNameId ? (
-                <p className="vh-muted">Select a match before linking.</p>
+                <p className="vh-muted">
+                  Select a match before {profile ? 'changing your Name ID' : 'linking'}.
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -371,6 +378,22 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
           </div>
         </Card>
       ) : null}
+
+      <Modal
+        actions={
+          <>
+            <Button onClick={() => setConfirmChange(false)} variant="ghost">Keep Current Name ID</Button>
+            <Button disabled={!selectedNameId} loading={action.busy} onClick={() => void runLink()} variant="primary">Confirm Change</Button>
+          </>
+        }
+        onClose={() => setConfirmChange(false)}
+        open={confirmChange}
+        title="Change linked Name ID?"
+      >
+        <p className="vh-muted">
+          This will move your Telegram link from {profile?.nameId} to {selectedNameId}. The previous record will become available to link again.
+        </p>
+      </Modal>
 
       <Modal
         actions={

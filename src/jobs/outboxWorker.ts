@@ -133,6 +133,13 @@ export async function sendTelegramMessage(payload: OutboxPayload): Promise<void>
   if (upload) delete body.document;
   const messageId = await callTelegram(method, body, upload);
 
+  if (payload.overtimeEventId && messageId) {
+    await prisma.overtimeEvent.updateMany({
+      where: { id: payload.overtimeEventId, announcementMessageId: null },
+      data: { announcementMessageId: BigInt(messageId) },
+    });
+  }
+
   // Stickers and video notes cannot carry captions, so the notification text
   // is a second message. That message is the one admins reply to.
   if ((method === 'sendSticker' || method === 'sendVideoNote') && payload.message) {
