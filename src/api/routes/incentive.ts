@@ -10,7 +10,11 @@ import {
   generateNameIdVariants,
   parseFullName,
 } from '../../domain/incentive/nameId';
-import { incentiveService, normalizeMonthKey } from '../../domain/incentive/service';
+import {
+  UploadParseError,
+  incentiveService,
+  normalizeMonthKey,
+} from '../../domain/incentive/service';
 import { prisma } from '../../infra/prisma';
 import { authenticate, claimsOf, requireScope } from '../auth';
 import { HttpError, asyncRoute } from '../http';
@@ -176,12 +180,22 @@ incentiveRouter.post(
       .parse(req.body);
     const buffer = Buffer.from(contentBase64, 'base64');
     if (buffer.length > 10 * 1024 * 1024) {
-      throw new Error('File is too large (maximum 10 MB)');
+      throw new HttpError(413, 'File is too large (maximum 10 MB).', 'FILE_TOO_LARGE');
+    }
+    if (!/\.(xlsx|xls)$/i.test(fileName)) {
+      throw new HttpError(400, 'Use an Excel workbook with an .xlsx or .xls extension.', 'INVALID_UPLOAD');
     }
     const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
     const path = join(tmpdir(), `verma-upload-${randomUUID()}-${safeName}`);
     writeFileSync(path, buffer);
-    res.json(await incentiveService.parseAndPreviewIncentiveFile(path));
+    try {
+      res.json(await incentiveService.parseAndPreviewIncentiveFile(path));
+    } catch (error) {
+      if (error instanceof UploadParseError) {
+        throw new HttpError(400, error.message, 'INVALID_UPLOAD');
+      }
+      throw error;
+    }
   }),
 );
 
@@ -321,7 +335,11 @@ incentiveRouter.post(
     const body = z
       .object({ nameId: z.string().min(1), month: z.string().min(1), amount: z.number() })
       .parse(req.body);
-    res.json(await incentiveService.createOrUpdateIncentive(body.nameId, body.month, body.amount));
+    const month = normalizeMonthKey(body.month);
+    if (!month) {
+      throw new HttpError(400, 'Use a month like November-2026 or 2026-11.', 'BAD_REQUEST');
+    }
+    res.json(await incentiveService.createOrUpdateIncentive(body.nameId, month, body.amount));
   }),
 );
 

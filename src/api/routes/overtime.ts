@@ -18,6 +18,7 @@ import {
   daysTakenInOtherOpenEvents,
   isAdmin,
   listAdmins,
+  listAgents,
   listOpenEvents,
   publishEvent,
   removeAdmin,
@@ -26,6 +27,7 @@ import {
   signupViews,
   asEventLike,
   updateEvent,
+  renameAgentByAdmin,
   upsertAgent,
 } from '../../domain/overtime/service';
 import { canRenameAgent, generateCsv } from '../../domain/overtime/rules';
@@ -161,7 +163,11 @@ const eventSchema = z.object({
   maxAgents: z.number().int().nullable(),
   deadline: z.string().datetime().nullable().optional(),
   allowedClasses: z.array(z.string()),
-  groupChatId: z.string().optional(),
+  groupChatId: z
+    .string()
+    .regex(/^-?\d+$/)
+    .refine((value) => /^-?[1-9]\d*$/.test(value), 'groupChatId must be a valid non-zero chat id')
+    .optional(),
 });
 
 overtimeRouter.post(
@@ -277,6 +283,23 @@ overtimeRouter.get(
     if (!event) throw new HttpError(404, 'OT event not found.', 'NOT_FOUND');
     const csv = generateCsv(asEventLike(event), await signupViews(event.id));
     res.type('text/csv').send(csv);
+  }),
+);
+
+overtimeRouter.get(
+  '/agents',
+  asyncRoute(async (_req, res) => {
+    const agents = await listAgents();
+    res.json({ agents: agents.map(overtimeAgentView) });
+  }),
+);
+
+overtimeRouter.post(
+  '/agents/:telegramId/rename',
+  asyncRoute(async (req, res) => {
+    const body = z.object({ agentName: z.string().min(1) }).parse(req.body);
+    const agent = await renameAgentByAdmin(req.params.telegramId, body.agentName);
+    res.json(overtimeAgentView(agent));
   }),
 );
 

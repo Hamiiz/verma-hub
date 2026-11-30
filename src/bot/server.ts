@@ -41,7 +41,7 @@ export function createWebhookRouter(bot: Telegraf) {
 export function createWebhookApp(bot: Telegraf) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/health', (_req, res) => {
     res.json({
@@ -74,7 +74,7 @@ if (isMain) {
           setBotReady(false);
           await bot.telegram.setWebhook(url, {
             secret_token: env.WEBHOOK_SECRET || undefined,
-            drop_pending_updates: true,
+            drop_pending_updates: false,
           });
           setBotReady(true);
           logger.info({ url }, 'Telegram webhook registered');

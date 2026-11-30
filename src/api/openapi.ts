@@ -1,5 +1,6 @@
 const bearer = [{ bearerAuth: [] } as Record<string, string[]>];
 const pathId = [{ in: 'path', name: 'id', required: true, schema: { type: 'integer' } }];
+const pathTextId = (name: string) => [{ in: 'path', name, required: true, schema: { type: 'string' } }];
 const ok = (description: string) => ({ 200: { description } });
 const jsonBody = (schema: Record<string, unknown>) => ({
   required: true,
@@ -363,6 +364,16 @@ export const openapiDocument = {
         responses: { 201: { description: 'Created event' } },
       },
     },
+    '/api/overtime/agents/{telegramId}/rename': {
+      post: {
+        tags: ['Overtime', 'Admin'],
+        security: bearer,
+        summary: 'Rename a saved overtime roster agent',
+        parameters: pathTextId('telegramId'),
+        requestBody: jsonBody(object({ agentName: { type: 'string' } }, ['agentName'])),
+        responses: ok('Renamed agent'),
+      },
+    },
     '/api/overtime/signup': {
       post: {
         tags: ['Overtime'],
@@ -382,7 +393,7 @@ export const openapiDocument = {
             ['eventId', 'agentName', 'day', 'hours', 'classType'],
           ),
         ),
-        responses: ok('created / exists / closed / full / duplicate_day / day_disabled / class_not_allowed'),
+        responses: ok('created / exists / gone / closed / full / duplicate_day / day_disabled / class_not_allowed / invalid_day / invalid_hours / deadline_passed'),
       },
     },
     '/api/overtime/events/{id}/approve': {
@@ -512,6 +523,12 @@ export const openapiDocument = {
       get: operation(['Feedback', 'Admin'], 'Feedback user, ban and category statistics'),
     },
     '/api/overtime/agents': {
+      get: {
+        tags: ['Overtime', 'Admin'],
+        security: bearer,
+        summary: 'List saved overtime roster agents',
+        responses: ok('Agents'),
+      },
       post: operation(['Overtime'], 'Create or update the caller’s overtime agent profile', {
         requestBody: jsonBody(object({ agentName: { type: 'string' }, username: { type: 'string', nullable: true } }, ['agentName'])),
       }),

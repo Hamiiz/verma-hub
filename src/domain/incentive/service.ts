@@ -17,6 +17,13 @@ export class NotLinkedError extends Error {
   }
 }
 
+export class UploadParseError extends Error {
+  constructor() {
+    super('The uploaded file could not be read. Use a valid .xlsx or .xls workbook and try again.');
+    this.name = 'UploadParseError';
+  }
+}
+
 export type PreviewResolution = 'create' | 'link' | 'ignore';
 
 export interface PreviewRow {
@@ -51,7 +58,8 @@ export function normalizeMonthKey(value: string): string | null {
   const named = /^([A-Za-z]+)-(\d{4})$/.exec(input);
   if (named) {
     const month = FULL_MONTHS.find((name) => name.toLowerCase().startsWith(named[1].toLowerCase()));
-    return month ? `${month}-${named[2]}` : null;
+    if (!month) return null;
+    return `${month}-${named[2]}`;
   }
   const numeric = /^(\d{4})-(\d{1,2})$/.exec(input);
   if (numeric) {
@@ -59,6 +67,15 @@ export function normalizeMonthKey(value: string): string | null {
     return index >= 0 && index < FULL_MONTHS.length ? `${FULL_MONTHS[index]}-${numeric[1]}` : null;
   }
   return null;
+}
+
+/** Chronological sort key; unknown months sort last so real data stays visible. */
+export function monthSortKey(value: string): string {
+  const canonical = normalizeMonthKey(value);
+  if (!canonical) return '9999-99';
+  const [name, year] = canonical.split('-');
+  const monthIndex = FULL_MONTHS.indexOf(name as (typeof FULL_MONTHS)[number]) + 1;
+  return `${year}-${String(monthIndex).padStart(2, '0')}`;
 }
 
 export interface ImportRow {
@@ -285,7 +302,7 @@ export class IncentiveService {
       } catch {
         // ignore
       }
-      throw new Error(`Failed to parse Excel file: ${(error as Error).message}`);
+      throw new UploadParseError();
     }
   }
 
@@ -748,8 +765,8 @@ export class IncentiveService {
       by: ['month'],
       _sum: { amount: true },
       _count: { id: true },
-      orderBy: { month: 'desc' },
     });
+    incentives.sort((a, b) => monthSortKey(b.month).localeCompare(monthSortKey(a.month)));
     if (incentives.length === 0) {
       return '*Monthly Incentive Report*\n\n_No incentive data available yet._';
     }
@@ -787,11 +804,12 @@ export class IncentiveService {
   }
 
   async getLatestAvailableMonth(): Promise<string> {
-    const latest = await prisma.incentive.findFirst({
-      orderBy: { month: 'desc' },
+    const rows = await prisma.incentive.findMany({
+      distinct: ['month'],
       select: { month: true },
     });
-    return latest?.month || 'No data available';
+    rows.sort((a, b) => monthSortKey(b.month).localeCompare(monthSortKey(a.month)));
+    return rows[0]?.month ?? '';
   }
 
   async getTopEarnersReport(limit = 15) {
@@ -824,7 +842,7 @@ export class IncentiveService {
 
   async getInactiveUsersReport() {
     const latestMonth = await this.getLatestAvailableMonth();
-    if (latestMonth === 'No data available') return { latestMonth: null, rows: [] };
+    if (!latestMonth) return { latestMonth: null, rows: [] };
 
     const all = await prisma.employee.findMany({
       where: { isArchived: false },

@@ -54,6 +54,7 @@ export function AppShell({
             onClick={onHome}
             title="Go to Home"
             type="button"
+            disabled={!onHome}
           >
             <span aria-hidden="true" className="vh-brand__mark">
               {showAvatar ? (

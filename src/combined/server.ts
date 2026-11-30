@@ -49,7 +49,7 @@ export function createCombinedApp() {
   return { app, bot };
 }
 
-function runMigrations(): Promise<void> {
+function runMigrationsOnce(): Promise<void> {
   const prismaCli = path.join(process.cwd(), 'node_modules', 'prisma', 'build', 'index.js');
 
   return new Promise((resolve, reject) => {
@@ -73,6 +73,28 @@ function runMigrations(): Promise<void> {
   });
 }
 
+export async function runMigrationsWithRetry(
+  maxAttempts = 10,
+  run: () => Promise<void> = runMigrationsOnce,
+  sleep: (delayMs: number) => Promise<void> = (delayMs) =>
+    new Promise((resolve) => setTimeout(resolve, delayMs)),
+): Promise<void> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await run();
+      return;
+    } catch (error) {
+      const delayMs = Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5));
+      logger.error(
+        { err: error, attempt, maxAttempts, delayMs },
+        'Database migration failed; runtime will stay unready until migrations succeed',
+      );
+      if (attempt === maxAttempts) throw error;
+      await sleep(delayMs);
+    }
+  }
+}
+
 const isMain = require.main === module;
 if (isMain) {
   const { app, bot } = createCombinedApp();
@@ -89,7 +111,7 @@ if (isMain) {
           setBotReady(false);
           await bot.telegram.setWebhook(url, {
             secret_token: env.WEBHOOK_SECRET || undefined,
-            drop_pending_updates: true,
+            drop_pending_updates: false,
           });
           setBotReady(true);
           logger.info({ url }, 'Telegram webhook registered');
@@ -109,7 +131,7 @@ if (isMain) {
   const server = app.listen(env.PORT, '0.0.0.0', () => {
     logger.info({ port: env.PORT }, 'Verma Hub combined service listening');
 
-    void runMigrations()
+    void runMigrationsWithRetry()
       .then(seed)
       .then(() => {
         markMigrationsReady();
@@ -120,7 +142,7 @@ if (isMain) {
         startBot();
       })
       .catch((error) => {
-        logger.error({ err: error }, 'Startup bootstrap failed');
+        logger.error({ err: error }, 'Startup bootstrap failed after migration retries');
       });
   });
 

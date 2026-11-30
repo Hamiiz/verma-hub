@@ -23,6 +23,9 @@ export const CLASS_LABELS: Record<string, string> = {
 };
 export const WEEKDAY_SLOTS = [2, 4];
 export const WEEKEND_SLOTS = [8, 10, 12];
+export const HOUR_OPTIONS: readonly number[] = [...new Set([...WEEKDAY_SLOTS, ...WEEKEND_SLOTS])].sort(
+  (a, b) => a - b,
+);
 export const TELEGRAM_MAX_MESSAGE_LENGTH = 4096;
 
 const DAY_INDEX = new Map<string, number>(ALL_DAYS.map((day, index) => [day, index]));
@@ -87,6 +90,10 @@ export function allowedClassCodes(allowedClasses: string[] | null | undefined): 
 
 export function isFull(distinctAgentCount: number, maxAgents: number | null | undefined): boolean {
   return maxAgents != null && distinctAgentCount >= maxAgents;
+}
+
+export function defaultSlotsForDay(day: string): number[] {
+  return [...(WEEKEND_DAYS.has(day) ? WEEKEND_SLOTS : WEEKDAY_SLOTS)];
 }
 
 export function hoursLabel(hours: number): string {

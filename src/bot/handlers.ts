@@ -10,6 +10,7 @@ import {
   feedbackKeyboard,
   incentiveKeyboard,
   mainKeyboard,
+  openAppButton,
   overtimeKeyboard,
   renderCurrent,
   renderHelp,
@@ -171,7 +172,10 @@ async function startLink(ctx: Context): Promise<void> {
 
 async function handleText(ctx: Context): Promise<void> {
   const message = ctx.message;
-  if (!message || !('text' in message) || !message.text || message.text.startsWith('/')) return;
+  const isOvertimeSkip = !!message && 'text' in message && message.text?.trim() === '/skip';
+  if (!message || !('text' in message) || !message.text || (message.text.startsWith('/') && !isOvertimeSkip)) {
+    return;
+  }
   const c = info(ctx);
 
   // Admin replies to a feedback notification are matched by the replied-to
@@ -325,7 +329,7 @@ export function registerHandlers(bot: Telegraf): void {
   bot.command('profile', showProfile);
   bot.command('link', startLink);
 
-  bot.command(['notifications', 'notification'], async (ctx) => {
+  bot.command(['notifications', 'notification', 'recent'], async (ctx) => {
     const c = info(ctx);
     try {
       const rows = await api<Array<{ type: string; month: string | null; successCount: number; failCount: number; sentAt: string }>>(
@@ -347,15 +351,55 @@ export function registerHandlers(bot: Telegraf): void {
 
   bot.command('upload', async (ctx) => {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    await setWizard(info(ctx).telegramId, 'upload');
     await ctx.reply(
-      'Upload flow (API-first): POST the Excel file as base64 to `/api/incentives/upload/preview`, then POST the resolved rows to `/api/incentives/import`.\n\nOpenAPI docs: /docs',
-      { parse_mode: 'Markdown' },
+      'Send the incentive Excel workbook as a document (.xlsx or .xls). I will preview it before import.',
     );
   });
 
   bot.command('report', async (ctx) => {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    const arg = ctx.match?.toString().trim().toLowerCase();
+    if (!arg) {
+      await ctx.reply('Choose a report:', {
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: 'Monthly', callback_data: 'increport:monthly' }, { text: 'Total', callback_data: 'increport:total' }],
+            [{ text: 'Linking', callback_data: 'increport:linking' }, { text: 'Duplicates', callback_data: 'increport:duplicates' }],
+            [{ text: 'All', callback_data: 'increport:all' }],
+          ],
+        },
+      });
+      return;
+    }
     await showReport(ctx);
+  });
+
+  bot.action(/^increport:(monthly|total|linking|duplicates|all)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    const kind = ctx.match[1];
+    const c = info(ctx);
+    try {
+      if (kind === 'duplicates') {
+        await showDuplicates(ctx);
+        return;
+      }
+      if (kind === 'all') {
+        await showReport(ctx);
+        return;
+      }
+      const path =
+        kind === 'monthly'
+          ? '/api/incentives/reports/monthly'
+          : kind === 'total'
+            ? '/api/incentives/reports/total'
+            : '/api/incentives/reports/linking';
+      const result = await api<{ text: string }>(c.telegramId, path, {}, c);
+      await ctx.reply(result.text.slice(0, 4000), { parse_mode: 'Markdown' });
+    } catch (error) {
+      await fail(ctx, error, 'Error generating report.');
+    }
   });
 
   bot.command('duplicates', async (ctx) => {
@@ -385,8 +429,19 @@ export function registerHandlers(bot: Telegraf): void {
 
   bot.command('cleanup', async (ctx) => {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    const arg = ctx.match?.toString().trim().toLowerCase();
     const c = info(ctx);
     try {
+      if (arg === 'run' || arg === 'execute') {
+        await ctx.reply('Confirm cleanup? This is destructive.', {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: 'Run cleanup', callback_data: 'inc:cleanup:run' }, { text: 'Cancel', callback_data: 'inc:cleanup:cancel' }],
+            ],
+          },
+        });
+        return;
+      }
       const result = await api<{
         wouldDelete?: Array<{ nameId: string; fullName: string }>;
         skippedReason?: string;
@@ -395,8 +450,37 @@ export function registerHandlers(bot: Telegraf): void {
       if (result.skippedReason) return void ctx.reply(`${result.skippedReason}`);
       const rows = result.wouldDelete ?? [];
       await ctx.reply(
-        `Dry run: ${rows.length} inactive users\n\n${rows.slice(0, 20).map((r) => `${r.fullName} (${r.nameId})`).join('\n') || 'None'}`,
+        `Dry run: ${rows.length} inactive users\n\n${rows.slice(0, 20).map((r) => `${r.fullName} (${r.nameId})`).join('\n') || 'None'}\n\nUse /cleanup run or the button below to execute.`,
+        {
+          reply_markup: {
+            inline_keyboard: [[{ text: 'Run cleanup', callback_data: 'inc:cleanup:run' }]],
+          },
+        },
       );
+    } catch (error) {
+      await fail(ctx, error, 'Cleanup failed.');
+    }
+  });
+
+  bot.action('inc:cleanup:cancel', async (ctx) => {
+    await ctx.answerCbQuery();
+    await ctx.editMessageText('Cleanup cancelled.').catch(() => void ctx.reply('Cleanup cancelled.'));
+  });
+
+  bot.action('inc:cleanup:run', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    const c = info(ctx);
+    try {
+      const result = await api<{ deleted?: number; archived?: number; notified?: number }>(
+        c.telegramId,
+        '/api/incentives/cleanup',
+        { method: 'POST', body: { dryRun: false } },
+        c,
+      );
+      await ctx.editMessageText(
+        `Cleanup complete. Deleted: ${result.deleted ?? 0}, archived: ${result.archived ?? 0}, notified: ${result.notified ?? 0}.`,
+      ).catch(() => {});
     } catch (error) {
       await fail(ctx, error, 'Cleanup failed.');
     }
@@ -423,6 +507,71 @@ export function registerHandlers(bot: Telegraf): void {
     await ctx.reply('Send the announcement text:');
   });
 
+  bot.command('admin', async (ctx) => {
+    const c = info(ctx);
+    const scopes = await getScopes(c.telegramId, c).catch(() => [] as string[]);
+    if (!scopes.includes(SCOPES.PLATFORM_ADMIN)) return void ctx.reply('Admin only.');
+    const args = ctx.match?.toString().trim().split(/\s+/).filter(Boolean) ?? [];
+    const sub = (args[0] ?? 'help').toLowerCase();
+    try {
+      if (sub === 'list') {
+        const rows = await api<Array<{ telegramId: string; scope: string; isActive: boolean }>>(
+          c.telegramId,
+          '/api/admin/roles',
+          {},
+          c,
+        );
+        const active = rows.filter((r) => r.isActive);
+        await ctx.reply(
+          active.length
+            ? `Active roles:\n${active.slice(0, 40).map((r) => `${r.telegramId} — ${r.scope}`).join('\n')}`.slice(0, 4000)
+            : 'No active roles found.',
+        );
+        return;
+      }
+      if (sub === 'add') {
+        const telegramId = args[1]?.replace(/^@/, '');
+        const scope = args[2] ?? SCOPES.PLATFORM_ADMIN;
+        if (!telegramId || !/^\d+$/.test(telegramId)) return void ctx.reply('Usage: /admin add <telegram_id> [scope]');
+        await api(c.telegramId, '/api/admin/roles', { method: 'POST', body: { telegramId, scope } }, c);
+        await ctx.reply(`Role added: ${telegramId} ${scope}`);
+        return;
+      }
+      if (sub === 'remove') {
+        const telegramId = args[1]?.replace(/^@/, '');
+        const scope = args[2] ?? SCOPES.PLATFORM_ADMIN;
+        if (!telegramId || !/^\d+$/.test(telegramId)) return void ctx.reply('Usage: /admin remove <telegram_id> [scope]');
+        await api(c.telegramId, `/api/admin/roles/${telegramId}/${encodeURIComponent(scope)}`, { method: 'DELETE' }, c);
+        await ctx.reply(`Role removed: ${telegramId} ${scope}`);
+        return;
+      }
+      await ctx.reply(
+        'Admin commands:\n/admin list\n/admin add <telegram_id> [scope]\n/admin remove <telegram_id> [scope]\n/admin help',
+      );
+    } catch (error) {
+      await fail(ctx, error, 'Admin command failed.');
+    }
+  });
+
+  bot.command('webhook_info', async (ctx) => {
+    const c = info(ctx);
+    const scopes = await getScopes(c.telegramId, c).catch(() => [] as string[]);
+    if (!scopes.includes(SCOPES.PLATFORM_ADMIN)) return void ctx.reply('Admin only.');
+    try {
+      const info = await ctx.telegram.getWebhookInfo();
+      await ctx.reply(
+        [
+          `URL: ${info.url || '(none)'}`,
+          `Pending: ${info.pending_update_count}`,
+          `Last error: ${info.last_error_message ?? 'none'}`,
+          `Max connections: ${info.max_connections ?? 'default'}`,
+        ].join('\n'),
+      );
+    } catch (error) {
+      await fail(ctx, error, 'Could not fetch webhook info.');
+    }
+  });
+
   registerFeedbackCommands(bot);
   registerOvertimeCommands(bot);
 
@@ -445,9 +594,9 @@ export function registerHandlers(bot: Telegraf): void {
   });
   bot.action('menu:timeoff', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply(
-      'Time Off is available in the Mini App. Open Verma Hub from the Telegram menu to review it.',
-    );
+    await ctx.reply('Open Time Off in the Mini App.', {
+      reply_markup: { inline_keyboard: [[openAppButton('Open Time Off', 'timeoff')]] },
+    });
   });
 
   bot.action('inc:current', async (ctx) => {
@@ -484,11 +633,27 @@ export function registerHandlers(bot: Telegraf): void {
   bot.action('inc:cleanup:dry', async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await ctx.reply('Use /cleanup for the inactive-user dry run.');
+    const c = info(ctx);
+    try {
+      const result = await api<{
+        wouldDelete?: Array<{ nameId: string; fullName: string }>;
+        skippedReason?: string;
+      }>(c.telegramId, '/api/incentives/cleanup', { method: 'POST', body: { dryRun: true } }, c);
+      if (result.skippedReason) return void ctx.reply(`${result.skippedReason}`);
+      const rows = result.wouldDelete ?? [];
+      await ctx.reply(
+        `Dry run: ${rows.length} inactive users\n\n${rows.slice(0, 20).map((r) => `${r.fullName} (${r.nameId})`).join('\n') || 'None'}`,
+        { reply_markup: { inline_keyboard: [[{ text: 'Run cleanup', callback_data: 'inc:cleanup:run' }]] } },
+      );
+    } catch (error) {
+      await fail(ctx, error, 'Cleanup failed.');
+    }
   });
   bot.action('inc:upload:help', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply('Use /upload for the API-first upload flow.');
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    await setWizard(info(ctx).telegramId, 'upload');
+    await ctx.reply('Send the incentive Excel workbook as a document (.xlsx or .xls).');
   });
   bot.action('inc:admin', async (ctx) => {
     await ctx.answerCbQuery();
@@ -500,8 +665,102 @@ export function registerHandlers(bot: Telegraf): void {
   // first matching middleware, and a text handler would swallow /commands.
   bot.on('text', handleText);
 
+  bot.on('document', async (ctx) => {
+    const c = info(ctx);
+    const wizard = await peekWizard(c.telegramId);
+    if (wizard?.kind === 'feedback') {
+      const payload = wizard as { stage?: string; anonymous?: boolean; categoryId?: number };
+      if (payload.stage !== 'compose' || typeof payload.anonymous !== 'boolean') return;
+      await handleFeedbackMedia(ctx, payload.anonymous, payload.categoryId);
+      return;
+    }
+    if (wizard?.kind === 'upload') {
+      if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+      const document = ctx.message && 'document' in ctx.message ? ctx.message.document : undefined;
+      if (!document) return;
+      const name = document.file_name ?? 'upload.xlsx';
+      if (!/\.(xlsx|xls)$/i.test(name)) {
+        await ctx.reply('Use an Excel workbook with an .xlsx or .xls extension.');
+        return;
+      }
+      try {
+        const link = await ctx.telegram.getFileLink(document.file_id);
+        const download = await fetch(link.href);
+        if (!download.ok) throw new Error(`Download failed: ${download.status}`);
+        const buffer = Buffer.from(await download.arrayBuffer());
+        if (buffer.length > 10 * 1024 * 1024) {
+          await ctx.reply('File is too large (maximum 10 MB).');
+          return;
+        }
+        const preview = await api<{
+          month: string;
+          rows: Array<{ fullName: string; amount: number; resolution: 'create' | 'link' | 'ignore'; matchType: string; employeeId?: number; nameId?: string; reason?: string }>;
+          errors: string[];
+        }>(
+          c.telegramId,
+          '/api/incentives/upload/preview',
+          { method: 'POST', body: { fileName: name, contentBase64: buffer.toString('base64') } },
+          c,
+        );
+        await setWizard(c.telegramId, 'upload', { preview });
+        const createCount = preview.rows.filter((r) => r.resolution === 'create').length;
+        const linkCount = preview.rows.filter((r) => r.resolution === 'link').length;
+        const ignoreCount = preview.rows.filter((r) => r.resolution === 'ignore').length;
+        await ctx.reply(
+          `Preview ready for ${preview.month}.\nRows: ${preview.rows.length} (link ${linkCount}, create ${createCount}, ignore ${ignoreCount})\nErrors: ${preview.errors.length}\n\nImport this preview?`,
+          {
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: 'Import preview', callback_data: 'inc:upload:import' }, { text: 'Cancel', callback_data: 'inc:upload:cancel' }],
+              ],
+            },
+          },
+        );
+      } catch (error) {
+        await fail(ctx, error, 'Upload preview failed.');
+      }
+    }
+  });
+
+  bot.action('inc:upload:cancel', async (ctx) => {
+    await ctx.answerCbQuery();
+    await takeWizard(info(ctx).telegramId);
+    await ctx.editMessageText('Upload cancelled.').catch(() => void ctx.reply('Upload cancelled.'));
+  });
+
+  bot.action('inc:upload:import', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    const c = info(ctx);
+    const wizard = await peekWizard<{
+      preview?: {
+        month: string;
+        rows: Array<{ fullName: string; amount: number; resolution: 'create' | 'link' | 'ignore'; employeeId?: number }>;
+      };
+    }>(c.telegramId);
+    const preview = wizard?.kind === 'upload' ? wizard.preview : undefined;
+    if (!preview?.month || !Array.isArray(preview.rows)) {
+      await ctx.reply('No upload preview found. Send /upload and attach a workbook first.');
+      return;
+    }
+    try {
+      const result = await api<{ processed: number; newUsersCreated?: number; errors: string[]; message: string }>(
+        c.telegramId,
+        '/api/incentives/import',
+        { method: 'POST', body: { month: preview.month, rows: preview.rows } },
+        c,
+      );
+      await takeWizard(c.telegramId);
+      await ctx.editMessageText(
+        `${result.message}\nProcessed: ${result.processed}\nNew users: ${result.newUsersCreated ?? 0}\nErrors: ${result.errors.length}`,
+      ).catch(() => {});
+    } catch (error) {
+      await fail(ctx, error, 'Import failed.');
+    }
+  });
+
   // Feedback media submission. Telegraf exposes one update type per media kind.
-  const mediaKinds = ['photo', 'video', 'voice', 'audio', 'document', 'sticker', 'video_note'] as const;
+  const mediaKinds = ['photo', 'video', 'voice', 'audio', 'sticker', 'video_note'] as const;
   for (const kind of mediaKinds) {
     bot.on(kind, async (ctx) => {
       const c = info(ctx);

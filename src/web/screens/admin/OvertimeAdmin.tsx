@@ -14,8 +14,8 @@ import {
 import {
   ALL_DAYS,
   DEFAULT_CLASS_CODES,
-  WEEKDAY_SLOTS,
-  WEEKEND_SLOTS,
+  HOUR_OPTIONS,
+  defaultSlotsForDay,
 } from '../../../domain/overtime/rules';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, apiText } from '../../lib/api';
@@ -65,13 +65,7 @@ interface AdminList {
 }
 
 const CLASS_OPTIONS: readonly string[] = DEFAULT_CLASS_CODES;
-const HOUR_OPTIONS = Array.from(new Set([...WEEKDAY_SLOTS, ...WEEKEND_SLOTS])).sort(
-  (a, b) => a - b,
-);
-
-const defaultSlots = (day: string) => [
-  ...(day === 'Saturday' || day === 'Sunday' ? WEEKEND_SLOTS : WEEKDAY_SLOTS),
-];
+const defaultSlots = defaultSlotsForDay;
 
 export function OvertimeAdmin() {
   const action = useAdminAction();
@@ -88,31 +82,47 @@ export function OvertimeAdmin() {
   const [title, setTitle] = useState('');
   const [days, setDays] = useState<string[]>(['Monday', 'Tuesday', 'Wednesday']);
   const [dayHours, setDayHours] = useState<Record<string, number[]>>({
-    Monday: [...WEEKDAY_SLOTS],
-    Tuesday: [...WEEKDAY_SLOTS],
-    Wednesday: [...WEEKDAY_SLOTS],
+    Monday: defaultSlotsForDay('Monday'),
+    Tuesday: defaultSlotsForDay('Tuesday'),
+    Wednesday: defaultSlotsForDay('Wednesday'),
   });
   const [maxAgents, setMaxAgents] = useState('10');
   const [deadline, setDeadline] = useState('');
   const [allowedClasses, setAllowedClasses] = useState<string[]>([...DEFAULT_CLASS_CODES]);
   const [groupChatId, setGroupChatId] = useState('');
+
+  const [editTitle, setEditTitle] = useState('');
+  const [editDays, setEditDays] = useState<string[]>([]);
+  const [editDayHours, setEditDayHours] = useState<Record<string, number[]>>({});
+  const [editMaxAgents, setEditMaxAgents] = useState('');
+  const [editDeadline, setEditDeadline] = useState('');
+  const [editAllowedClasses, setEditAllowedClasses] = useState<string[]>([]);
+  const [confirmDayRemoval, setConfirmDayRemoval] = useState<{
+    days: string[];
+    count: number;
+  } | null>(null);
   const [botUsername, setBotUsername] = useState('');
   const [closeReason, setCloseReason] = useState('manual');
   const [disabledDays, setDisabledDays] = useState<string[]>([]);
   const [cleanupDays, setCleanupDays] = useState('30');
   const [adminId, setAdminId] = useState('');
   const [adminName, setAdminName] = useState('');
+  const [agents, setAgents] = useState<Array<{ telegramId: string; agentName: string }>>([]);
+  const [renameAgentId, setRenameAgentId] = useState('');
+  const [renameAgentName, setRenameAgentName] = useState('');
 
   const loadEvents = useCallback(async () => {
     try {
-      const [eventResult, adminResult, isAdminResult] = await Promise.all([
+      const [eventResult, adminResult, isAdminResult, agentResult] = await Promise.all([
         api<{ events: OvertimeEvent[] }>('/api/overtime/events'),
         api<AdminList>('/api/overtime/admins'),
         api<{ isAdmin: boolean }>('/api/overtime/is-admin'),
+        api<{ agents: Array<{ telegramId: string; agentName: string }> }>('/api/overtime/agents').catch(() => ({ agents: [] })),
       ]);
       setEvents(eventResult.events);
       setAdmins(adminResult);
       setCurrentAdmin(isAdminResult.isAdmin);
+      setAgents(agentResult.agents);
       if (!eventResult.events.some((event) => String(event.id) === selectedId)) {
         setSelectedId(eventResult.events[0] ? String(eventResult.events[0].id) : '');
       }
@@ -145,6 +155,29 @@ export function OvertimeAdmin() {
     }
   }, [selectedId]);
 
+  const toLocalInput = (value: string | null) => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
+  };
+
+  const loadEditDraft = useCallback(
+    (event: OvertimeEvent) => {
+      setEditTitle(event.title);
+      setEditDays([...event.days]);
+      setEditDayHours(
+        Object.fromEntries(event.days.map((day) => [day, [...(event.timeSlots[day] ?? [])]])),
+      );
+      setEditMaxAgents(event.maxAgents === null ? '' : String(event.maxAgents));
+      setEditDeadline(toLocalInput(event.deadline));
+      setEditAllowedClasses([...event.allowedClasses]);
+    },
+    [],
+  );
+
   useEffect(() => {
     void loadEvents();
   }, [loadEvents]);
@@ -152,6 +185,11 @@ export function OvertimeAdmin() {
   useEffect(() => {
     void loadEventDetails();
   }, [loadEventDetails]);
+
+  useEffect(() => {
+    const selected = events.find((event) => String(event.id) === selectedId);
+    if (selected) loadEditDraft(selected);
+  }, [selectedId, events, loadEditDraft]);
 
   const updateDays = (next: string[]) => {
     setDays(next);
@@ -168,6 +206,76 @@ export function OvertimeAdmin() {
         : [...selected, hour].sort((a, b) => a - b);
       return { ...current, [day]: next };
     });
+  };
+
+  const editUpdateDays = (next: string[]) => {
+    setEditDays(next);
+    setEditDayHours((current) =>
+      Object.fromEntries(next.map((day) => [day, current[day] ?? defaultSlots(day)])),
+    );
+  };
+
+  const editToggleHour = (day: string, hour: number) => {
+    setEditDayHours((current) => {
+      const selected = current[day] ?? defaultSlots(day);
+      const next = selected.includes(hour)
+        ? selected.filter((value) => value !== hour)
+        : [...selected, hour].sort((a, b) => a - b);
+      return { ...current, [day]: next };
+    });
+  };
+
+  const buildEditPatch = () => {
+    const selected = events.find((event) => String(event.id) === selectedId);
+    if (!selected) throw new Error('Select an event first.');
+    const nextDays = [...editDays];
+    const nextSlots = Object.fromEntries(
+      nextDays.map((day) => [day, [...(editDayHours[day] ?? [])].sort((a, b) => a - b)]),
+    );
+    const nextMax = editMaxAgents.trim() ? Number(editMaxAgents) : null;
+    const nextDeadline = editDeadline ? new Date(editDeadline).toISOString() : null;
+    const nextClasses = [...editAllowedClasses];
+    const patch: Record<string, unknown> = {};
+    if (editTitle.trim() && editTitle.trim() !== selected.title) patch.title = editTitle.trim();
+    if (nextDays.join('|') !== selected.days.join('|')) patch.days = nextDays;
+    if (JSON.stringify(nextSlots) !== JSON.stringify(selected.timeSlots)) patch.timeSlots = nextSlots;
+    if (nextMax !== selected.maxAgents) patch.maxAgents = nextMax;
+    if (nextDeadline !== selected.deadline) patch.deadline = nextDeadline;
+    if (nextClasses.join('|') !== selected.allowedClasses.join('|')) patch.allowedClasses = nextClasses;
+    return patch;
+  };
+
+  const applyEdit = () => {
+    void eventAction(async () => {
+      const patch = buildEditPatch();
+      if (!Object.keys(patch).length) throw new Error('No changes to save.');
+      await api(`/api/overtime/events/${selectedId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+    }, 'Event updated.');
+  };
+
+  const requestEdit = () => {
+    const selected = events.find((event) => String(event.id) === selectedId);
+    if (!selected) {
+      void action.run(async () => {
+        throw new Error('Select an event first.');
+      }, 'Select an event first.');
+      return;
+    }
+    const patch = buildEditPatch();
+    if (!('days' in patch)) {
+      applyEdit();
+      return;
+    }
+    const removed = selected.days.filter((day) => !editDays.includes(day));
+    const affected = signups.filter((signup) => removed.includes(signup.day)).length;
+    if (affected > 0) {
+      setConfirmDayRemoval({ days: removed, count: affected });
+      return;
+    }
+    applyEdit();
   };
 
   const eventPayload = () => {
@@ -300,21 +408,77 @@ export function OvertimeAdmin() {
           >
             Create Event
           </Button>
-          <Button
-            disabled={!selectedId}
-            loading={action.busy}
-            onClick={() =>
-              void eventAction(
-                () =>
-                  api(`/api/overtime/events/${selectedId}`, {
-                    method: 'PATCH',
-                    body: JSON.stringify(eventPayload()),
-                  }),
-                'Event updated.',
-              )
-            }
-          >
-            Update Selected
+        </div>
+      </Card>
+
+      <Card>
+        <div className="vh-section__head">
+          <h2 className="vh-section__title">Edit Selected Event</h2>
+          <span className="vh-muted">Changes are applied only to the selected event.</span>
+        </div>
+        <div className="vh-form-grid">
+          <Field label="Title" htmlFor="ot-edit-title">
+            <Input id="ot-edit-title" onChange={(event) => setEditTitle(event.target.value)} value={editTitle} />
+          </Field>
+          <Field label="Capacity" htmlFor="ot-edit-capacity">
+            <Input
+              id="ot-edit-capacity"
+              inputMode="numeric"
+              onChange={(event) => setEditMaxAgents(event.target.value)}
+              value={editMaxAgents}
+            />
+          </Field>
+          <Field label="Deadline" htmlFor="ot-edit-deadline">
+            <Input
+              id="ot-edit-deadline"
+              onChange={(event) => setEditDeadline(event.target.value)}
+              type="datetime-local"
+              value={editDeadline}
+            />
+          </Field>
+        </div>
+        <div className="vh-section vh-stack">
+          <Field label="Days" hint="Removing a day removes its signups after confirmation">
+            <OptionChips
+              label="Event days"
+              onChange={editUpdateDays}
+              options={ALL_DAYS}
+              value={editDays}
+            />
+          </Field>
+          <Field label="Time slots" hint="Choose the hours members can sign up for on each day">
+            <div className="vh-stack">
+              {editDays.map((day) => (
+                <div className="vh-slot-row" key={day}>
+                  <span className="vh-field__label">{day}</span>
+                  <div className="vh-choice" role="group" aria-label={`${day} hours`}>
+                    {HOUR_OPTIONS.map((hour) => (
+                      <Button
+                        aria-pressed={(editDayHours[day] ?? []).includes(hour)}
+                        key={hour}
+                        onClick={() => editToggleHour(day, hour)}
+                        variant="ghost"
+                      >
+                        {hour}h
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Field>
+          <Field label="Allowed classes" hint="Select the classes that may sign up">
+            <OptionChips
+              label="Allowed classes"
+              onChange={setEditAllowedClasses}
+              options={CLASS_OPTIONS}
+              value={editAllowedClasses}
+            />
+          </Field>
+        </div>
+        <div className="vh-form-actions">
+          <Button disabled={!selectedId} loading={action.busy} onClick={requestEdit} variant="primary">
+            Save Changes
           </Button>
         </div>
       </Card>
@@ -601,6 +765,52 @@ export function OvertimeAdmin() {
         </Card>
 
         <Card>
+          <h2 className="vh-section__title">Roster Names</h2>
+          <p className="vh-muted">Saved roster names are locked for members. Admins can rename them here.</p>
+          <div className="vh-inline-form vh-section">
+            <Field label="Agent" htmlFor="ot-rename-agent">
+              <Select
+                id="ot-rename-agent"
+                onChange={(event) => {
+                  setRenameAgentId(event.target.value);
+                  const agent = agents.find((item) => item.telegramId === event.target.value);
+                  setRenameAgentName(agent?.agentName ?? '');
+                }}
+                value={renameAgentId}
+              >
+                <option value="">Select an agent</option>
+                {agents.map((agent) => (
+                  <option key={agent.telegramId} value={agent.telegramId}>
+                    {agent.agentName} ({agent.telegramId})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="New name" htmlFor="ot-rename-name">
+              <Input
+                id="ot-rename-name"
+                onChange={(event) => setRenameAgentName(event.target.value)}
+                value={renameAgentName}
+              />
+            </Field>
+            <Button
+              disabled={!renameAgentId || !renameAgentName.trim()}
+              loading={action.busy}
+              onClick={() =>
+                void action.run(async () => {
+                  await api(`/api/overtime/agents/${renameAgentId}/rename`, {
+                    method: 'POST',
+                    body: JSON.stringify({ agentName: renameAgentName.trim() }),
+                  });
+                  await loadEvents();
+                }, 'Roster name updated.')
+              }
+            >
+              Rename Agent
+            </Button>
+          </div>
+        </Card>
+        <Card>
           <h2 className="vh-section__title">Cleanup</h2>
           <p className="vh-muted">Remove closed events older than the selected window.</p>
           <div className="vh-inline-form vh-section">
@@ -631,6 +841,34 @@ export function OvertimeAdmin() {
           </div>
         </Card>
       </div>
+
+      <Modal
+        actions={
+          <>
+            <Button onClick={() => setConfirmDayRemoval(null)} variant="ghost">
+              Keep Days
+            </Button>
+            <Button
+              loading={action.busy}
+              onClick={() => {
+                setConfirmDayRemoval(null);
+                applyEdit();
+              }}
+              variant="danger"
+            >
+              Remove Signups and Save
+            </Button>
+          </>
+        }
+        onClose={() => setConfirmDayRemoval(null)}
+        open={confirmDayRemoval !== null}
+        title="Remove event days"
+      >
+        <p className="vh-muted">
+          Removing {confirmDayRemoval?.days.join(', ') ?? 'these days'} will permanently delete{' '}
+          {confirmDayRemoval?.count ?? 0} signup(s). This cannot be undone.
+        </p>
+      </Modal>
 
       <Modal
         actions={

@@ -14,14 +14,28 @@ export interface FieldProps {
 }
 
 export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+  const hintId = htmlFor ? `${htmlFor}-hint` : undefined;
+  const errorId = htmlFor ? `${htmlFor}-error` : undefined;
+  const describedBy = [error ? errorId : null, !error && hint ? hintId : null].filter(Boolean).join(' ') || undefined;
+
   return (
     <div className="vh-field">
       <label className="vh-field__label" htmlFor={htmlFor}>
         {label}
       </label>
-      {children}
-      {error ? <span className="vh-field__error">{error}</span> : null}
-      {!error && hint ? <span className="vh-field__hint">{hint}</span> : null}
+      <div className="vh-field__control-wrap" data-describedby={describedBy}>
+        {children}
+      </div>
+      {error ? (
+        <span className="vh-field__error" id={errorId} role="status">
+          {error}
+        </span>
+      ) : null}
+      {!error && hint ? (
+        <span className="vh-field__hint" id={hintId}>
+          {hint}
+        </span>
+      ) : null}
     </div>
   );
 }

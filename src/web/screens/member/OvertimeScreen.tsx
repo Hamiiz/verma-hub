@@ -14,7 +14,7 @@ import {
   Tabs,
   Toast,
 } from '../../components';
-import { canRenameAgent } from '../../../domain/overtime/rules';
+import { canRenameAgent, DEFAULT_CLASS_CODES } from '../../../domain/overtime/rules';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api, type Session } from '../../lib/api';
 import { COPY } from '../../lib/copy';
@@ -63,7 +63,10 @@ interface SignupResponse {
     | 'day_disabled'
     | 'class_not_allowed'
     | 'duplicate_day'
-    | 'full';
+    | 'full'
+    | 'invalid_day'
+    | 'invalid_hours'
+    | 'deadline_passed';
 }
 
 type OvertimeTab = 'events' | 'mine' | 'agent';
@@ -73,7 +76,7 @@ interface OvertimeScreenProps {
   onHome: () => void;
 }
 
-const DEFAULT_CLASSES = ['DIALER', 'IB', 'TOPLIST', 'SUPERVISOR'];
+const DEFAULT_CLASSES = [...DEFAULT_CLASS_CODES];
 
 const resultMessages: Record<SignupResponse['result'], string> = {
   created: 'Signup saved.',
@@ -84,6 +87,9 @@ const resultMessages: Record<SignupResponse['result'], string> = {
   class_not_allowed: 'That class is not available.',
   duplicate_day: 'You already have another open event that day.',
   full: 'That event is full.',
+  invalid_day: 'That day is no longer part of this event.',
+  invalid_hours: 'That time is no longer available.',
+  deadline_passed: 'The signup deadline has passed.',
 };
 
 export function OvertimeScreen({ session, onHome }: OvertimeScreenProps) {

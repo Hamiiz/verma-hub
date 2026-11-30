@@ -28,10 +28,12 @@ export function Button({
     .filter(Boolean)
     .join(' ');
 
+  const { 'aria-label': ariaLabel, ...buttonRest } = rest;
   return (
     <button
-      {...rest}
+      {...buttonRest}
       aria-busy={loading || undefined}
+      aria-label={ariaLabel}
       className={classes}
       disabled={disabled || loading}
       type={type}

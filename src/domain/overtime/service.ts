@@ -27,7 +27,10 @@ export type SignupResult =
   | 'day_disabled'
   | 'class_not_allowed'
   | 'duplicate_day'
-  | 'full';
+  | 'full'
+  | 'invalid_day'
+  | 'invalid_hours'
+  | 'deadline_passed';
 
 export interface OvertimeEventData {
   title: string;
@@ -122,6 +125,13 @@ export async function upsertAgent(telegramId: string, agentName: string, usernam
   const rawName = agentName.trim().slice(0, 50);
   if (!rawName) throw new Error('Please enter your exact roster name.');
   const id = BigInt(telegramId);
+  const conflict = await prisma.overtimeAgent.findFirst({
+    where: { agentName: rawName, NOT: { telegramId: id } },
+    select: { telegramId: true },
+  });
+  if (conflict) {
+    throw new Error('That roster name is already assigned to another agent. Use your exact unique roster name.');
+  }
   await prisma.user.upsert({
     where: { telegramId: id },
     update: {
@@ -143,6 +153,32 @@ export async function upsertAgent(telegramId: string, agentName: string, usernam
 
 export async function getAgent(telegramId: string) {
   return prisma.overtimeAgent.findUnique({ where: { telegramId: BigInt(telegramId) } });
+}
+
+export async function listAgents() {
+  return prisma.overtimeAgent.findMany({ orderBy: { agentName: 'asc' } });
+}
+
+export async function renameAgentByAdmin(telegramId: string, agentName: string) {
+  const rawName = agentName.trim().slice(0, 50);
+  if (!rawName) throw new Error('Roster name is required.');
+  const id = BigInt(telegramId);
+  const existing = await prisma.overtimeAgent.findUnique({ where: { telegramId: id } });
+  if (!existing) throw new Error('Agent not found.');
+  const conflict = await prisma.overtimeAgent.findFirst({
+    where: { agentName: rawName, NOT: { telegramId: id } },
+    select: { telegramId: true },
+  });
+  if (conflict) throw new Error('That roster name is already assigned to another agent.');
+  await prisma.user.upsert({
+    where: { telegramId: id },
+    update: { firstName: rawName },
+    create: { telegramId: id, firstName: rawName },
+  });
+  return prisma.overtimeAgent.update({
+    where: { telegramId: id },
+    data: { agentName: rawName },
+  });
 }
 
 export async function listOpenEvents() {
@@ -247,6 +283,11 @@ export async function commitSignup(input: {
     const event = await tx.overtimeEvent.findUnique({ where: { id: input.eventId } });
     if (!event) return 'gone';
     if (!event.isOpen) return 'closed';
+    if (event.deadline && event.deadline.getTime() <= Date.now()) return 'deadline_passed';
+    if (!(event.days as string[]).includes(input.day)) return 'invalid_day';
+    if (!(event.timeSlots as Record<string, number[]>)[input.day]?.includes(input.hours)) {
+      return 'invalid_hours';
+    }
     if ((event.disabledDays as string[]).includes(input.day)) return 'day_disabled';
     if (!allowedClassCodes(event.allowedClasses as string[]).includes(input.classType)) {
       return 'class_not_allowed';

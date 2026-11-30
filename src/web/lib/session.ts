@@ -1,22 +1,8 @@
 import type { Session } from './api';
+import { ADMIN_SCOPES as SHARED_ADMIN_SCOPES, SCOPES } from '../../domain/scopes';
 
-export const SCOPES = {
-  USER: 'user',
-  INCENTIVE_USER: 'incentive.user',
-  INCENTIVE_ADMIN: 'incentive.admin',
-  OVERTIME_USER: 'overtime.user',
-  OVERTIME_ADMIN: 'overtime.admin',
-  FEEDBACK_USER: 'feedback.user',
-  FEEDBACK_ADMIN: 'feedback.admin',
-  PLATFORM_ADMIN: 'platform_admin',
-} as const;
-
-export const ADMIN_SCOPES: string[] = [
-  SCOPES.INCENTIVE_ADMIN,
-  SCOPES.OVERTIME_ADMIN,
-  SCOPES.FEEDBACK_ADMIN,
-  SCOPES.PLATFORM_ADMIN,
-];
+export { SCOPES };
+export const ADMIN_SCOPES: string[] = [...SHARED_ADMIN_SCOPES];
 
 export function hasScope(session: Session, scope: string): boolean {
   return session.scopes.includes(scope);

@@ -104,9 +104,8 @@ export function registerFeedbackCommands(bot: Telegraf): void {
     await ctx.reply('Send your feedback as text or media (photo/video/voice/file). Use /cancel to stop.');
   });
 
-  bot.command('myanon', async (ctx) => {
+  const toggleAnonymous = async (ctx: Context) => {
     const c = identity(ctx);
-    const profile = await api<{ isAnonymousDefault: boolean }>(c.telegramId, '/api/feedback/profile', {}, c);
     const next = await api<{ isAnonymous: boolean }>(
       c.telegramId,
       '/api/feedback/anonymous-default',
@@ -118,7 +117,14 @@ export function registerFeedbackCommands(bot: Telegraf): void {
         'You can still choose per submission with /feedback.',
       { parse_mode: 'Markdown' },
     );
-    void profile;
+  };
+
+  bot.command(['myanon', 'anonymous'], async (ctx) => {
+    try {
+      await toggleAnonymous(ctx);
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not update anonymity setting.');
+    }
   });
 
   bot.command('ban', async (ctx) => {
@@ -141,19 +147,64 @@ export function registerFeedbackCommands(bot: Telegraf): void {
     await ctx.reply(`Unbanned ${id}.`);
   });
 
-  bot.command('fbstats', async (ctx) => {
+  bot.command(['fbstats', 'stats'], async (ctx) => {
     if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
     const c = identity(ctx);
-    const stats = await api<{ totalUsers: number; bannedUsers: number; categories: string[] }>(
-      c.telegramId,
-      '/api/feedback/stats',
-      {},
-      c,
-    );
-    await ctx.reply(
-      `*Feedback Stats*\n\nUsers: ${stats.totalUsers}\nBanned: ${stats.bannedUsers}\nCategories: ${stats.categories.join(', ') || 'none'}`,
-      { parse_mode: 'Markdown' },
-    );
+    try {
+      const stats = await api<{ totalUsers: number; bannedUsers: number; categories: string[] }>(
+        c.telegramId,
+        '/api/feedback/stats',
+        {},
+        c,
+      );
+      await ctx.reply(
+        `*Feedback Stats*\n\nUsers: ${stats.totalUsers}\nBanned: ${stats.bannedUsers}\nCategories: ${stats.categories.join(', ') || 'none'}`,
+        { parse_mode: 'Markdown' },
+      );
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not load feedback stats.');
+    }
+  });
+
+  bot.command('listcategories', async (ctx) => {
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
+    const c = identity(ctx);
+    try {
+      const result = await api<{ categories: Array<{ id: number; name: string }> }>(c.telegramId, '/api/feedback/categories', {}, c);
+      const text = result.categories.length
+        ? result.categories.map((cat) => `${cat.id}. ${cat.name}`).join('\n')
+        : 'No categories found.';
+      await ctx.reply(text.slice(0, 4000));
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not load categories.');
+    }
+  });
+
+  bot.command('addcategory', async (ctx) => {
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
+    const name = ctx.match?.toString().trim();
+    if (!name) return void ctx.reply('Usage: /addcategory <name>');
+    const c = identity(ctx);
+    try {
+      await api(c.telegramId, '/api/feedback/categories', { method: 'POST', body: { name } }, c);
+      await ctx.reply(`Category added: ${name}`);
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not add category.');
+    }
+  });
+
+  bot.command('removecategory', async (ctx) => {
+    if (!(await isFeedbackAdmin(ctx))) return void ctx.reply('Admin only.');
+    const raw = ctx.match?.toString().trim();
+    const id = Number(raw);
+    if (!Number.isInteger(id) || id <= 0) return void ctx.reply('Usage: /removecategory <category_id>');
+    const c = identity(ctx);
+    try {
+      await api(c.telegramId, `/api/feedback/categories/${id}`, { method: 'DELETE' }, c);
+      await ctx.reply(`Category removed: ${id}`);
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not remove category.');
+    }
   });
 
   bot.action('menu:feedback', async (ctx) => {

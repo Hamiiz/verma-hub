@@ -67,21 +67,44 @@ export async function enqueue(
   });
 }
 
+const PROCESSING_TIMEOUT_MS = 5 * 60_000;
+const MAX_OUTBOX_ATTEMPTS = 8;
+
+export async function reapStaleOutbox(): Promise<number> {
+  const staleBefore = new Date(Date.now() - PROCESSING_TIMEOUT_MS);
+  const result = await prisma.outboxMessage.updateMany({
+    where: {
+      status: 'PROCESSING',
+      nextAttemptAt: { lte: staleBefore },
+    },
+    data: {
+      status: 'PENDING',
+      lastError: 'Processing timed out; requeued.',
+      nextAttemptAt: new Date(),
+    },
+  });
+  return result.count;
+}
+
 export async function claimBatch(limit = 25) {
   const now = new Date();
-  const rows = await prisma.outboxMessage.findMany({
+  const candidates = await prisma.outboxMessage.findMany({
     where: { status: 'PENDING', nextAttemptAt: { lte: now } },
     take: limit,
     orderBy: { createdAt: 'asc' },
   });
-  if (rows.length === 0) return [];
+  if (candidates.length === 0) return [];
 
-  const ids = rows.map((r) => r.id);
-  await prisma.outboxMessage.updateMany({
-    where: { id: { in: ids } },
-    data: { status: 'PROCESSING' },
-  });
-  return rows;
+  const claimed: typeof candidates = [];
+  const leaseUntil = new Date(Date.now() + PROCESSING_TIMEOUT_MS);
+  for (const row of candidates) {
+    const result = await prisma.outboxMessage.updateMany({
+      where: { id: row.id, status: 'PENDING' },
+      data: { status: 'PROCESSING', nextAttemptAt: leaseUntil },
+    });
+    if (result.count === 1) claimed.push(row);
+  }
+  return claimed;
 }
 
 export async function markDone(id: string): Promise<void> {
@@ -91,15 +114,16 @@ export async function markDone(id: string): Promise<void> {
 export async function markFailed(id: string, error: string): Promise<void> {
   const row = await prisma.outboxMessage.findUnique({ where: { id } });
   const attempts = (row?.attempts ?? 0) + 1;
+  const terminal = attempts >= MAX_OUTBOX_ATTEMPTS;
   const delayMs = Math.min(60_000, 1000 * 2 ** attempts);
   await prisma.outboxMessage.update({
     where: { id },
     data: {
-      status: 'PENDING',
+      status: terminal ? 'DEAD' : 'PENDING',
       attempts,
       lastError: error.slice(0, 500),
-      nextAttemptAt: new Date(Date.now() + delayMs),
+      nextAttemptAt: terminal ? new Date() : new Date(Date.now() + delayMs),
     },
   });
-  logger.warn({ outboxId: id, attempts, error }, 'Outbox delivery failed, scheduled retry');
+  logger.warn({ outboxId: id, attempts, terminal, error }, 'Outbox delivery failed');
 }

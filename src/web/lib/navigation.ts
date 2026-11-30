@@ -24,6 +24,20 @@ export function navItems(
   return canAdmin ? [...visible, { id: 'admin', label: 'Admin' }] : visible;
 }
 
+export function primaryNavItems(
+  canAdmin: boolean,
+  visibleAppIds: readonly string[] = ROUTABLE_APP_IDS,
+): NavItem[] {
+  return navItems(canAdmin, visibleAppIds).slice(0, 5);
+}
+
+export function overflowNavItems(
+  canAdmin: boolean,
+  visibleAppIds: readonly string[] = ROUTABLE_APP_IDS,
+): NavItem[] {
+  return navItems(canAdmin, visibleAppIds).slice(5);
+}
+
 export function isAppScreen(value: string): value is AppScreen {
   return value === 'home' || value === 'admin' || ROUTABLE_APP_IDS.includes(value as RoutableAppId);
 }

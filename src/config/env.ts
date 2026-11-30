@@ -20,6 +20,7 @@ const schema = z.object({
   INITIAL_ADMIN_IDS: z.string().default(''),
   ADMIN_IDS: z.string().default(''),
   API_BASE_URL: z.string().default('http://localhost:3000'),
+  MINI_APP_URL: z.string().default(''),
 
   RATE_LIMIT_MAX: z.coerce.number().default(5),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().default(60),

@@ -5,6 +5,7 @@ import {
   claimBatch,
   markDone,
   markFailed,
+  reapStaleOutbox,
   type OutboxPayload,
   type TelegramMethod,
 } from '../infra/outbox';
@@ -151,6 +152,7 @@ export async function sendTelegramMessage(payload: OutboxPayload): Promise<void>
 }
 
 export async function processOutbox(limit = 25): Promise<{ processed: number; failed: number }> {
+  await reapStaleOutbox();
   const rows = await claimBatch(limit);
   let processed = 0;
   let failed = 0;

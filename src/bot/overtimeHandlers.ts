@@ -1,13 +1,16 @@
 import type { Context, Telegraf } from 'telegraf';
-import { api, getScopes } from './apiClient';
+import { env } from '../config/env';
+import { ApiError, api, getScopes } from './apiClient';
 import { setWizard, takeWizard, peekWizard } from './wizards';
-import { overtimeKeyboard } from './views';
+import { openAppButton, overtimeKeyboard } from './views';
 import {
   ALL_DAYS,
   CLASS_LABELS,
-  WEEKDAY_SLOTS,
-  WEEKEND_SLOTS,
+  DEFAULT_CLASS_CODES,
+  HOUR_OPTIONS,
   allowedClassCodes,
+  defaultSlotsForDay,
+  escMarkdown,
   sortDays,
 } from '../domain/overtime/rules';
 
@@ -31,7 +34,12 @@ interface OvertimeWizardPayload {
     | 'class'
     | 'confirm'
     | 'admin_title'
-    | 'admin_days';
+    | 'admin_days'
+    | 'admin_hours'
+    | 'admin_classes'
+    | 'admin_capacity'
+    | 'admin_deadline'
+    | 'admin_review';
   eventId?: number;
   events?: Array<{ id: number; title: string }>;
   agentName?: string;
@@ -45,6 +53,13 @@ interface OvertimeWizardPayload {
   timeSlots?: Record<string, number[]>;
   title?: string;
   eventTitle?: string;
+  adminDays?: string[];
+  adminDayHours?: Record<string, number[]>;
+  adminHourDay?: string;
+  adminClasses?: string[];
+  adminCapacity?: number | null;
+  adminDeadline?: string | null;
+  editEventId?: number;
 }
 
 function identity(ctx: Context) {
@@ -85,6 +100,201 @@ function classButtons(allowed: string[]) {
   const rows: Array<typeof buttons> = [];
   for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
   return rows;
+}
+
+function adminDayButtons(days: string[], selected: string[]) {
+  const rows = days.map((day) => [
+    {
+      text: `${selected.includes(day) ? '[x]' : '[ ]'} ${day}`,
+      callback_data: `otad:${day}`,
+    },
+  ]);
+  rows.push([{ text: 'Done', callback_data: 'otad:done' }]);
+  return rows;
+}
+
+function adminHourButtons(selected: number[]) {
+  const buttons = HOUR_OPTIONS.map((hour) => ({
+    text: `${selected.includes(hour) ? '[x]' : '[ ]'} ${hour}h`,
+    callback_data: `otah:${hour}`,
+  }));
+  const rows: Array<typeof buttons> = [];
+  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
+  rows.push([{ text: 'Done with this day', callback_data: 'otah:done' }]);
+  return rows;
+}
+
+function adminClassButtons(selected: string[]) {
+  const buttons = DEFAULT_CLASS_CODES.map((code) => ({
+    text: `${selected.includes(code) ? '[x]' : '[ ]'} ${CLASS_LABELS[code] ?? code}`,
+    callback_data: `otac:${code}`,
+  }));
+  const rows: Array<typeof buttons> = [];
+  for (let i = 0; i < buttons.length; i += 2) rows.push(buttons.slice(i, i + 2));
+  rows.push([{ text: 'Done', callback_data: 'otac:done' }]);
+  return rows;
+}
+
+async function showAdminDayPicker(ctx: Context, wizard: OvertimeWizardPayload) {
+  const selected = wizard.adminDays ?? [];
+  await ctx.reply(
+    `*${escMarkdown(wizard.title ?? 'OT Event')}*\n\nSelect event days (${selected.length} selected):`,
+    {
+      parse_mode: 'Markdown',
+      reply_markup: { inline_keyboard: adminDayButtons([...ALL_DAYS], selected) },
+    },
+  );
+}
+
+async function showAdminHourPicker(
+  ctx: Context,
+  wizard: OvertimeWizardPayload,
+  edit = false,
+) {
+  const day = wizard.adminHourDay;
+  if (!day) return;
+  const selected = wizard.adminDayHours?.[day] ?? [];
+  const text =
+    `*${escMarkdown(wizard.title ?? 'OT Event')}*\n\n` +
+    `Select hours for *${day}* (${selected.length} selected):`;
+  const options = {
+    parse_mode: 'Markdown' as const,
+    reply_markup: { inline_keyboard: adminHourButtons(selected) },
+  };
+  if (edit) {
+    await ctx.editMessageText(text, options).catch(() => void ctx.reply(text, options));
+    return;
+  }
+  await ctx.reply(text, options);
+}
+
+async function showAdminClassPicker(ctx: Context, wizard: OvertimeWizardPayload, edit = false) {
+  const selected = wizard.adminClasses ?? [];
+  const text = `Select the classes that may sign up (${selected.length} selected):`;
+  const options = {
+    reply_markup: { inline_keyboard: adminClassButtons(selected) },
+  };
+  if (edit) {
+    await ctx.editMessageText(text, options).catch(() => void ctx.reply(text, options));
+    return;
+  }
+  await ctx.reply(text, options);
+}
+
+function adminReviewText(wizard: OvertimeWizardPayload): string {
+  const days = sortDays(wizard.adminDays ?? []);
+  const dayLines = days.map((day) => {
+    const hours = wizard.adminDayHours?.[day] ?? [];
+    return `  • ${day}: ${hours.length ? hours.join(', ') + 'h' : 'none'}`;
+  });
+  const classes = (wizard.adminClasses ?? []).map((code) => CLASS_LABELS[code] ?? code);
+  return [
+    wizard.editEventId ? '*Review OT edit*' : '*Review OT event*',
+    '',
+    `Title: *${escMarkdown(wizard.title ?? 'Untitled')}*`,
+    'Days:',
+    ...dayLines,
+    '',
+    `Classes: ${classes.join(', ') || 'none'}`,
+    `Capacity: ${wizard.adminCapacity === null || wizard.adminCapacity === undefined ? 'unlimited' : wizard.adminCapacity}`,
+    `Deadline: ${wizard.adminDeadline ?? 'none'}`,
+    '',
+    wizard.editEventId ? 'Saving updates the event and refreshes the group announcement when configured.' : 'Publishing announces the event to the configured group.',
+  ].join('\n');
+}
+
+async function showAdminReview(ctx: Context, wizard: OvertimeWizardPayload) {
+  await ctx.reply(adminReviewText(wizard), {
+    parse_mode: 'Markdown',
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: wizard.editEventId ? 'Save changes' : 'Publish', callback_data: 'otarev:publish' }],
+        [
+          { text: 'Edit days', callback_data: 'otarev:days' },
+          { text: 'Edit hours', callback_data: 'otarev:hours' },
+        ],
+        [
+          { text: 'Edit classes', callback_data: 'otarev:classes' },
+          { text: 'Cancel', callback_data: 'otarev:cancel' },
+        ],
+      ],
+    },
+  });
+}
+
+async function publishAdminEvent(ctx: Context, wizard: OvertimeWizardPayload): Promise<void> {
+  const c = identity(ctx);
+  const days = sortDays(wizard.adminDays ?? []);
+  const classes = wizard.adminClasses ?? [];
+  if (!wizard.title?.trim() || !days.length || !classes.length) {
+    await ctx.reply('The event draft is incomplete. Start again with /newot.');
+    return;
+  }
+  const timeSlots = Object.fromEntries(
+    days.map((day) => [day, [...(wizard.adminDayHours?.[day] ?? [])].sort((a, b) => a - b)]),
+  );
+  if (Object.values(timeSlots).some((hours) => hours.length === 0)) {
+    await ctx.reply('Every selected day needs at least one hour. Go back and review hours.');
+    return;
+  }
+  const deadline = wizard.adminDeadline ? new Date(wizard.adminDeadline).toISOString() : null;
+  if (wizard.adminDeadline && Number.isNaN(Date.parse(wizard.adminDeadline))) {
+    await ctx.reply('The saved deadline is invalid. Start again with /newot.');
+    return;
+  }
+
+  try {
+    if (wizard.editEventId) {
+      await api(c.telegramId, `/api/overtime/events/${wizard.editEventId}`, {
+        method: 'PATCH',
+        body: {
+          title: wizard.title.trim(),
+          days,
+          timeSlots,
+          maxAgents: wizard.adminCapacity ?? null,
+          deadline,
+          allowedClasses: classes,
+        },
+      }, c);
+      if (env.GROUP_CHAT_ID) {
+        await api(c.telegramId, `/api/overtime/events/${wizard.editEventId}/publish`, {
+          method: 'POST',
+          body: { botUsername: env.BOT_USERNAME },
+        }, c).catch(() => undefined);
+      }
+      await takeWizard(c.telegramId);
+      await ctx.reply(`OT event #${wizard.editEventId} updated.`);
+      return;
+    }
+
+    const created = await api<{ id: number }>(c.telegramId, '/api/overtime/events', {
+      method: 'POST',
+      body: {
+        title: wizard.title.trim(),
+        days,
+        timeSlots,
+        maxAgents: wizard.adminCapacity ?? null,
+        deadline,
+        allowedClasses: classes,
+        ...(env.GROUP_CHAT_ID ? { groupChatId: env.GROUP_CHAT_ID } : {}),
+      },
+    }, c);
+    if (env.GROUP_CHAT_ID) {
+      await api(c.telegramId, `/api/overtime/events/${created.id}/publish`, {
+        method: 'POST',
+        body: { botUsername: env.BOT_USERNAME },
+      }, c).catch(() => undefined);
+    }
+    await takeWizard(c.telegramId);
+    await ctx.reply(
+      `OT event #${created.id} created.\n\n` +
+        `Use /closesignup ${created.id} to close signups and /approveot ${created.id} to publish the final list.`,
+    );
+  } catch (error) {
+    await ctx.reply(
+      `Could not ${wizard.editEventId ? 'update' : 'create'} the OT event: ${error instanceof Error ? error.message : 'unknown error'}`,
+    );
+  }
 }
 
 /** `/start signup_<id>` or `/signup <id>` — enter the durable wizard. */
@@ -287,6 +497,9 @@ function signupResultMessage(result: string, day: string): string | null {
     class_not_allowed: 'The admin changed which classes may sign up. Your class is no longer accepted.',
     duplicate_day: `${day} is already booked in another open OT.`,
     full: 'This OT event is full.',
+    invalid_day: `${day} is no longer part of this OT event. Start a new signup.`,
+    invalid_hours: 'The selected time is no longer available. Start a new signup.',
+    deadline_passed: 'The signup deadline has passed.',
     error: 'A signup could not be saved. Please try again.',
   };
   return messages[result] ?? `${day} could not be saved (${result}).`;
@@ -415,6 +628,10 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     const c = identity(ctx);
     const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
     if (!wizard || wizard.stage !== 'confirm' || !wizard.dayHours || !wizard.classType) return;
+    if (!wizard.agentName) {
+      await ctx.reply('Enter your exact roster name before confirming signup.');
+      return;
+    }
 
     const saved: string[] = [];
     const problems: string[] = [];
@@ -426,7 +643,7 @@ export function registerOvertimeCommands(bot: Telegraf): void {
         method: 'POST',
         body: {
           eventId: wizard.eventId,
-          agentName: wizard.agentName ?? c.firstName,
+          agentName: wizard.agentName,
           day,
           hours,
           classType: wizard.classType,
@@ -438,7 +655,11 @@ export function registerOvertimeCommands(bot: Telegraf): void {
       }
       const message = signupResultMessage(response.result, day);
       if (message) problems.push(message);
-      if (['closed', 'gone', 'full', 'duplicate_day', 'class_not_allowed', 'error'].includes(response.result)) {
+      if (
+        ['closed', 'gone', 'full', 'duplicate_day', 'class_not_allowed', 'invalid_day', 'invalid_hours', 'deadline_passed', 'error'].includes(
+          response.result,
+        )
+      ) {
         break;
       }
     }
@@ -447,6 +668,200 @@ export function registerOvertimeCommands(bot: Telegraf): void {
       ? `OT signup saved for ${saved.join(', ')}${problems.length ? `\n\n${problems.join('\n')}` : ''}.\n\nYour commitment is final and cannot be cancelled.`
       : problems.join('\n') || 'No OT signup was saved.';
     await ctx.reply(text.slice(0, 4000));
+  });
+
+  const requireAdmin = async (ctx: Context): Promise<boolean> => {
+    if (await isOvertimeAdmin(ctx)) return true;
+    await ctx.answerCbQuery('Admin only.', { show_alert: true }).catch(() => undefined);
+    return false;
+  };
+
+  bot.action(/^otad:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_days') return;
+    const day = ctx.match![1];
+    if (!(ALL_DAYS as readonly string[]).includes(day)) return;
+    const selected = wizard.adminDays ?? [];
+    const next = selected.includes(day)
+      ? selected.filter((item) => item !== day)
+      : [...selected, day];
+    const updated = { ...wizard, adminDays: next };
+    await setWizard(c.telegramId, 'ot_admin', updated);
+    await ctx
+      .editMessageReplyMarkup({
+        inline_keyboard: adminDayButtons([...ALL_DAYS], next),
+      })
+      .catch(() => undefined);
+  });
+
+  bot.action('otad:done', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_days') return;
+    if (!wizard.adminDays?.length) {
+      return void ctx.answerCbQuery('Select at least one day.', { show_alert: true });
+    }
+    const days = sortDays(wizard.adminDays);
+    const adminDayHours = Object.fromEntries(days.map((day) => [day, defaultSlotsForDay(day)]));
+    const next: OvertimeWizardPayload = {
+      ...wizard,
+      stage: 'admin_hours',
+      adminDays: days,
+      adminDayHours,
+      adminHourDay: days[0],
+    };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminHourPicker(ctx, next, true);
+  });
+
+  bot.action(/^otah:([\d.]+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_hours' || !wizard.adminHourDay) {
+      return;
+    }
+    const hour = Number(ctx.match![1]);
+    if (!HOUR_OPTIONS.includes(hour)) {
+      return void ctx.answerCbQuery('That hour is not available.', { show_alert: true });
+    }
+    const day = wizard.adminHourDay;
+    const adminDayHours = { ...(wizard.adminDayHours ?? {}) };
+    const selected = adminDayHours[day] ?? [];
+    adminDayHours[day] = selected.includes(hour)
+      ? selected.filter((value) => value !== hour)
+      : [...selected, hour].sort((a, b) => a - b);
+    const next = { ...wizard, adminDayHours };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminHourPicker(ctx, next, true);
+  });
+
+  bot.action('otah:done', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_hours' || !wizard.adminHourDay) {
+      return;
+    }
+    const day = wizard.adminHourDay;
+    if (!(wizard.adminDayHours?.[day] ?? []).length) {
+      return void ctx.answerCbQuery('Select at least one hour for this day.', { show_alert: true });
+    }
+    const days = sortDays(wizard.adminDays ?? []);
+    const index = days.indexOf(day);
+    if (index >= 0 && index < days.length - 1) {
+      const next = { ...wizard, adminHourDay: days[index + 1] };
+      await setWizard(c.telegramId, 'ot_admin', next);
+      await showAdminHourPicker(ctx, next, true);
+      return;
+    }
+    const next: OvertimeWizardPayload = {
+      ...wizard,
+      stage: 'admin_classes',
+      adminHourDay: undefined,
+      adminClasses: [],
+    };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminClassPicker(ctx, next, true);
+  });
+
+  bot.action(/^otac:(DIALER|IB|TOPLIST|SUPERVISOR)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_classes') return;
+    const code = ctx.match![1];
+    if (!(DEFAULT_CLASS_CODES as readonly string[]).includes(code)) return;
+    const selected = wizard.adminClasses ?? [];
+    const next = {
+      ...wizard,
+      adminClasses: selected.includes(code)
+        ? selected.filter((item) => item !== code)
+        : [...selected, code],
+    };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await ctx
+      .editMessageReplyMarkup({
+        inline_keyboard: adminClassButtons(next.adminClasses ?? []),
+      })
+      .catch(() => undefined);
+  });
+
+  bot.action('otac:done', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_classes') return;
+    if (!wizard.adminClasses?.length) {
+      return void ctx.answerCbQuery('Select at least one class.', { show_alert: true });
+    }
+    const next = { ...wizard, stage: 'admin_capacity' as const };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await ctx.reply(
+      'Send the agent capacity as a whole number, or send /skip for unlimited.',
+    );
+  });
+
+  bot.action('otarev:days', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin') return;
+    const next = { ...wizard, stage: 'admin_days' as const };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminDayPicker(ctx, next);
+  });
+
+  bot.action('otarev:hours', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || !wizard.adminDays?.length) return;
+    const next: OvertimeWizardPayload = {
+      ...wizard,
+      stage: 'admin_hours',
+      adminHourDay: wizard.adminDays[0],
+    };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminHourPicker(ctx, next);
+  });
+
+  bot.action('otarev:classes', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin') return;
+    const next = { ...wizard, stage: 'admin_classes' as const };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminClassPicker(ctx, next);
+  });
+
+  bot.action('otarev:cancel', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    await takeWizard(identity(ctx).telegramId);
+    await ctx.editMessageText('OT event draft cancelled.').catch(() => void ctx.reply('OT event draft cancelled.'));
+  });
+
+  bot.action('otarev:publish', async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const c = identity(ctx);
+    const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
+    if (!wizard || wizard.kind !== 'ot_admin' || wizard.stage !== 'admin_review') return;
+    await publishAdminEvent(ctx, wizard);
   });
 
   // ── Admin flows ────────────────────────────────────────────────────────────
@@ -490,6 +905,50 @@ export function registerOvertimeCommands(bot: Telegraf): void {
     );
   });
 
+  bot.action(/^otap:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const id = Number(ctx.match![1]);
+    const c = identity(ctx);
+    try {
+      const result = await api<{ posted: boolean; fileName?: string }>(
+        c.telegramId,
+        `/api/overtime/events/${id}/approve`,
+        { method: 'POST' },
+        c,
+      );
+      const text = result.posted
+        ? `Final list posted.${result.fileName ? ` CSV: ${result.fileName}` : ''}`
+        : 'Final list was already posted.';
+      await ctx.editMessageText(text).catch(() => void ctx.reply(text));
+    } catch (error) {
+      await ctx.reply(
+        `Could not approve event #${id}: ${error instanceof Error ? error.message : 'unknown error'}`,
+      );
+    }
+  });
+
+  bot.action(/^oted:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const id = Number(ctx.match![1]);
+    await ctx
+      .editMessageText(`Edit the final list for OT #${id} in the admin console.`, {
+        reply_markup: { inline_keyboard: [[openAppButton('Edit final list', 'admin')]] },
+      })
+      .catch(() => void ctx.reply('Edit the final list in the admin console.', {
+        reply_markup: { inline_keyboard: [[openAppButton('Edit final list', 'admin')]] },
+      }));
+  });
+
+  bot.action(/^otskip:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const id = Number(ctx.match![1]);
+    const text = `Closure review skipped for OT #${id}. No final list was posted.`;
+    await ctx.editMessageText(text).catch(() => void ctx.reply(text));
+  });
+
   bot.command(['status', 'otstatus'], async (ctx) => {
     if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
     const id = Number(ctx.match?.toString().trim());
@@ -515,18 +974,238 @@ export function registerOvertimeCommands(bot: Telegraf): void {
       { parse_mode: 'Markdown' },
     );
   });
+
+  bot.command('cancelot', async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const id = Number(ctx.match?.toString().trim());
+    if (!Number.isFinite(id) || id <= 0) return void ctx.reply('Usage: /cancelot <event_id>');
+    const c = identity(ctx);
+    try {
+      await api(c.telegramId, `/api/overtime/events/${id}/cancel`, { method: 'POST' }, c);
+      await ctx.reply(`OT event #${id} cancelled.`);
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not cancel OT event.');
+    }
+  });
+
+  bot.command('export', async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const id = Number(ctx.match?.toString().trim());
+    if (!Number.isFinite(id) || id <= 0) return void ctx.reply('Usage: /export <event_id>');
+    const c = identity(ctx);
+    try {
+      const { env } = await import('../config/env');
+      const tokenResponse = await fetch(`${env.API_BASE_URL}/internal/token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-bot-secret': env.BOT_SERVICE_SECRET },
+        body: JSON.stringify({
+          telegramId: c.telegramId,
+          username: c.username,
+          firstName: c.firstName,
+          lastName: c.lastName,
+          chatId: c.chatId,
+        }),
+      });
+      if (!tokenResponse.ok) throw new Error(`Token issue failed: ${tokenResponse.status}`);
+      const { token } = (await tokenResponse.json()) as { token: string };
+      const response = await fetch(`${env.API_BASE_URL}/api/overtime/events/${id}/export`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error(`Export failed: ${response.status}`);
+      const csv = Buffer.from(await response.arrayBuffer());
+      await ctx.replyWithDocument({ source: csv, filename: `ot_event_${id}.csv` });
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : (error as Error).message || 'Could not export OT event.');
+    }
+  });
+
+  bot.command('disableday', async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const parts = ctx.match?.toString().trim().split(/\s+/).filter(Boolean) ?? [];
+    const id = Number(parts[0]);
+    const day = parts[1];
+    if (!Number.isFinite(id) || id <= 0 || !day) {
+      return void ctx.reply('Usage: /disableday <event_id> <day>');
+    }
+    const c = identity(ctx);
+    try {
+      const event = await api<{ event: { days: string[]; disabledDays: string[] } }>(
+        c.telegramId,
+        `/api/overtime/events/${id}`,
+        {},
+        c,
+      );
+      const disabled = new Set(event.event.disabledDays ?? []);
+      disabled.add(day);
+      const result = await api<{ newlyDisabled: string[]; affectedSignups: number }>(
+        c.telegramId,
+        `/api/overtime/events/${id}/disabled-days`,
+        { method: 'POST', body: { days: Array.from(disabled), botUsername: '' } },
+        c,
+      );
+      await ctx.reply(
+        `Disabled ${result.newlyDisabled.join(', ') || day} for OT #${id}. Affected signups: ${result.affectedSignups}.`,
+      );
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not disable day.');
+    }
+  });
+
+  bot.command('remove', async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const parts = ctx.match?.toString().trim().split(/\s+/).filter(Boolean) ?? [];
+    const eventId = Number(parts[0]);
+    if (!Number.isFinite(eventId) || eventId <= 0) {
+      return void ctx.reply('Usage: /remove <event_id> [signup_id]');
+    }
+    const c = identity(ctx);
+    try {
+      if (parts[1]) {
+        const signupId = Number(parts[1]);
+        if (!Number.isInteger(signupId) || signupId <= 0) return void ctx.reply('Usage: /remove <event_id> [signup_id]');
+        await api(c.telegramId, `/api/overtime/signups/${signupId}/remove`, { method: 'POST' }, c);
+        await ctx.reply(`Removed signup #${signupId}.`);
+        return;
+      }
+      const signups = await api<{ signups: Array<{ id: number; agentName: string; day: string; hours: number; classType: string }> }>(
+        c.telegramId,
+        `/api/overtime/events/${eventId}/signups`,
+        {},
+        c,
+      );
+      if (signups.signups.length === 0) return void ctx.reply('No signups found for this event.');
+      const buttons = signups.signups.slice(0, 20).map((s) => [
+        {
+          text: `${s.agentName} · ${s.day} · ${s.hours}h · ${s.classType}`.slice(0, 60),
+          callback_data: `otrm:${s.id}:${eventId}`,
+        },
+      ]);
+      await ctx.reply(`Select a signup to remove from OT #${eventId}:`, {
+        reply_markup: { inline_keyboard: buttons },
+      });
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not remove signup.');
+    }
+  });
+
+  bot.action(/^otrm:(\d+):(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await requireAdmin(ctx))) return;
+    const signupId = Number(ctx.match![1]);
+    const eventId = Number(ctx.match![2]);
+    const c = identity(ctx);
+    try {
+      await api(c.telegramId, `/api/overtime/signups/${signupId}/remove`, { method: 'POST' }, c);
+      await ctx.editMessageText(`Removed signup #${signupId} from OT #${eventId}.`).catch(() => {});
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not remove signup.');
+    }
+  });
+
+  bot.command('editot', async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const c = identity(ctx);
+    const id = Number(ctx.match?.toString().trim());
+    try {
+      const targetId =
+        Number.isFinite(id) && id > 0
+          ? id
+          : (await api<{ events: Array<{ id: number; title: string }> }>(c.telegramId, '/api/overtime/events', {}, c)).events[0]?.id;
+      if (!targetId) return void ctx.reply('No open OT events to edit.');
+      const event = await api<{
+        event: {
+          id: number;
+          title: string;
+          days: string[];
+          timeSlots: Record<string, number[]>;
+          maxAgents: number | null;
+          deadline: string | null;
+          allowedClasses: string[];
+        };
+      }>(c.telegramId, `/api/overtime/events/${targetId}`, {}, c);
+      const next: OvertimeWizardPayload = {
+        stage: 'admin_title',
+        editEventId: event.event.id,
+        title: event.event.title,
+        adminDays: event.event.days,
+        adminDayHours: event.event.timeSlots,
+        adminClasses: event.event.allowedClasses,
+        adminCapacity: event.event.maxAgents,
+        adminDeadline: event.event.deadline,
+      };
+      await setWizard(c.telegramId, 'ot_admin', next);
+      await ctx.reply(
+        `Editing OT #${event.event.id}. Send a new title, or send the current title to keep it.\n\nCurrent: ${event.event.title}`,
+      );
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Could not start OT edit.');
+    }
+  });
+
+  bot.command(['addadmin', 'removeadmin', 'listadmins'], async (ctx) => {
+    if (!(await isOvertimeAdmin(ctx))) return void ctx.reply('Admin only.');
+    const command = (ctx.message && 'text' in ctx.message ? ctx.message.text : '').split(/\s+/)[0].replace('/', '');
+    const c = identity(ctx);
+    try {
+      if (command === 'listadmins') {
+        const admins = await api<{ envAdmins: string[]; dynamic: Array<{ telegramId: string; name: string | null }> }>(
+          c.telegramId,
+          '/api/overtime/admins',
+          {},
+          c,
+        );
+        const lines = [
+          ...admins.envAdmins.map((id) => `${id} (env)`),
+          ...admins.dynamic.map((admin) => `${admin.telegramId}${admin.name ? ` (${admin.name})` : ''}`),
+        ];
+        await ctx.reply(lines.length ? `OT admins:\n${lines.join('\n')}` : 'No OT admins found.');
+        return;
+      }
+      const target = ctx.match?.toString().trim();
+      if (!target) return void ctx.reply(`Usage: /${command} <telegram_id>`);
+      if (command === 'addadmin') {
+        await api(c.telegramId, '/api/overtime/admins', { method: 'POST', body: { telegramId: target } }, c);
+        await ctx.reply(`Added OT admin ${target}.`);
+      } else {
+        await api(c.telegramId, `/api/overtime/admins/${encodeURIComponent(target)}`, { method: 'DELETE' }, c);
+        await ctx.reply(`Removed OT admin ${target}.`);
+      }
+    } catch (error) {
+      await ctx.reply(error instanceof ApiError ? error.message : 'Admin command failed.');
+    }
+  });
 }
 
 /** Handle text while an OT signup/admin wizard is active. */
 export async function handleOvertimeText(ctx: Context): Promise<boolean> {
   const message = ctx.message;
-  if (!message || !('text' in message) || !message.text || message.text.startsWith('/')) return false;
+  if (!message || !('text' in message) || !message.text) return false;
+  const text = message.text.trim();
+  if (text.startsWith('/') && text !== '/skip') return false;
   const c = identity(ctx);
   const wizard = await peekWizard<OvertimeWizardPayload>(c.telegramId);
   if (!wizard || (wizard.kind !== 'ot_signup' && wizard.kind !== 'ot_admin')) return false;
 
+  if (text === '/skip') {
+    if (wizard.kind !== 'ot_admin' || (wizard.stage !== 'admin_capacity' && wizard.stage !== 'admin_deadline')) {
+      await ctx.reply('/skip is not available at this step.');
+      return true;
+    }
+    if (wizard.stage === 'admin_capacity') {
+      const next = { ...wizard, stage: 'admin_deadline' as const, adminCapacity: null };
+      await setWizard(c.telegramId, 'ot_admin', next);
+      await ctx.reply('Send the deadline as `YYYY-MM-DDTHH:mm` UTC, or send /skip for none.', {
+        parse_mode: 'Markdown',
+      });
+      return true;
+    }
+    const next = { ...wizard, stage: 'admin_review' as const, adminDeadline: null };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminReview(ctx, next);
+    return true;
+  }
+
   if (wizard.stage === 'event') {
-    const text = message.text.trim();
     const id = Number(/^(?:OT\s*)?(\d+)$/i.exec(text)?.[1] ?? NaN);
     if (!Number.isFinite(id) || id <= 0) {
       await ctx.reply('Choose one of the OT buttons above.');
@@ -537,51 +1216,53 @@ export async function handleOvertimeText(ctx: Context): Promise<boolean> {
   }
 
   if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_title') {
-    const title = message.text.trim().slice(0, 255);
-    await setWizard(c.telegramId, 'ot_admin', { stage: 'admin_days', title });
-    await ctx.reply(
-      `Title: *${title}*\n\nSend the event days (comma-separated, e.g. \`Saturday, Sunday\`) ` +
-        'or `all` for the full week:',
-      { parse_mode: 'Markdown' },
-    );
+    const title = text.slice(0, 255);
+    const next = {
+      ...wizard,
+      stage: 'admin_days' as const,
+      title,
+      adminDays: wizard.adminDays ?? [],
+    };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminDayPicker(ctx, next);
     return true;
   }
 
-  if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_days') {
-    const raw = message.text.trim().toLowerCase();
-    const days =
-      raw === 'all' || raw === 'skip'
-        ? [...ALL_DAYS]
-        : raw
-            .split(/[,\s]+/)
-            .map((part) => ALL_DAYS.find((d) => d.toLowerCase() === part))
-            .filter((d): d is (typeof ALL_DAYS)[number] => !!d);
-    if (!days.length) {
-      await ctx.reply('No valid day names found. Try e.g. `Saturday, Sunday` or `all`.');
+  if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_capacity') {
+    const capacity = Number(text);
+    if (!/^\d+$/.test(text) || !Number.isInteger(capacity) || capacity <= 0) {
+      await ctx.reply('Send a whole number greater than zero, or /skip for unlimited.');
       return true;
     }
-    const title = wizard.title ?? 'OT Event';
-    try {
-      await api(c.telegramId, '/api/overtime/events', {
-        method: 'POST',
-        body: {
-          title,
-          days,
-          timeSlots: Object.fromEntries(
-            days.map((d) => [d, d === 'Saturday' || d === 'Sunday' ? WEEKEND_SLOTS : WEEKDAY_SLOTS]),
-          ),
-          maxAgents: null,
-          allowedClasses: allowedClassCodes([]),
-        },
-      }, c);
-      await takeWizard(c.telegramId);
-      await ctx.reply(
-        `Created OT event "${title}" for ${days.join(', ')}. ` +
-          'Use /closesignup <id> to close it and /approveot <id> to publish the final list.',
-      );
-    } catch (error) {
-      await ctx.reply(`Could not create the OT event: ${error instanceof Error ? error.message : 'unknown error'}`);
+    const next = { ...wizard, stage: 'admin_deadline' as const, adminCapacity: capacity };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await ctx.reply('Send the deadline as `YYYY-MM-DDTHH:mm` UTC, or send /skip for none.', {
+      parse_mode: 'Markdown',
+    });
+    return true;
+  }
+
+  if (wizard.kind === 'ot_admin' && wizard.stage === 'admin_deadline') {
+    const candidate = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(text)
+      ? text.replace(' ', 'T')
+      : text;
+    const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(candidate)
+      ? `${candidate}:00Z`
+      : candidate;
+    const parsed = new Date(iso);
+    if (Number.isNaN(parsed.getTime())) {
+      await ctx.reply('Use `YYYY-MM-DDTHH:mm` UTC, or send /skip for none.', {
+        parse_mode: 'Markdown',
+      });
+      return true;
     }
+    const next = {
+      ...wizard,
+      stage: 'admin_review' as const,
+      adminDeadline: parsed.toISOString(),
+    };
+    await setWizard(c.telegramId, 'ot_admin', next);
+    await showAdminReview(ctx, next);
     return true;
   }
 

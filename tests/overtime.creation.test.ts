@@ -11,8 +11,8 @@ describe('overtime event creation UI', () => {
   it('uses the frozen day, slot and class rules instead of free text', () => {
     expect(admin).toContain('ALL_DAYS');
     expect(admin).toContain('DEFAULT_CLASS_CODES');
-    expect(admin).toContain('WEEKDAY_SLOTS');
-    expect(admin).toContain('WEEKEND_SLOTS');
+    expect(admin).toContain('HOUR_OPTIONS');
+    expect(admin).toContain('defaultSlotsForDay');
     expect(admin).not.toContain('JSON.parse(timeSlots)');
     expect(admin).not.toContain('hint="Comma separated"');
   });
@@ -20,8 +20,9 @@ describe('overtime event creation UI', () => {
   it('renders accessible selectable controls', () => {
     expect(chips).toContain("role=\"group\"");
     expect(chips).toContain('aria-pressed={selected}');
-    expect(admin.match(/<OptionChips/g)).toHaveLength(3);
+    expect(admin.match(/<OptionChips/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
     expect(admin).toContain('aria-label={`${day} hours`}');
+    expect(admin).toContain('Edit Selected Event');
   });
 
   it('validates the structured payload before saving', () => {

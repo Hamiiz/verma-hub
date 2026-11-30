@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_DAYS,
+  HOUR_OPTIONS,
   allowedClassCodes,
   csvFileName,
+  defaultSlotsForDay,
   escMarkdown,
   formatAnnouncement,
   formatSignupList,
@@ -36,6 +38,12 @@ const signups: SignupLike[] = [
 ];
 
 describe('overtime frozen rules', () => {
+  it('uses frozen weekday/weekend slot sets for selectable hours', () => {
+    expect(HOUR_OPTIONS).toEqual([2, 4, 8, 10, 12]);
+    expect(defaultSlotsForDay('Monday')).toEqual([2, 4]);
+    expect(defaultSlotsForDay('Sunday')).toEqual([8, 10, 12]);
+  });
+
   it('sorts days in calendar order, unknown days last', () => {
     expect(sortDays(['Sunday', 'Wednesday', 'Monday'])).toEqual(['Monday', 'Wednesday', 'Sunday']);
     expect(sortDays(['Funday', 'Monday'])).toEqual(['Monday', 'Funday']);

@@ -3,7 +3,7 @@ import { AppShell, Card, ErrorState, NavBar, Skeleton } from './components';
 import { useAppVisibility } from './hooks/useAppVisibility';
 import { useSession } from './hooks/useSession';
 import { COPY } from './lib/copy';
-import { type AppScreen } from './lib/navigation';
+import { isAppScreen, type AppScreen } from './lib/navigation';
 import { isAdmin } from './lib/session';
 import { haptic } from './lib/telegram';
 import { AdminConsole } from './screens/AdminConsole';
@@ -13,10 +13,16 @@ import { IncentivesScreen } from './screens/member/IncentivesScreen';
 import { OvertimeScreen } from './screens/member/OvertimeScreen';
 import { TimeOffScreen } from './screens/member/TimeOffScreen';
 
+function initialScreen(): AppScreen {
+  if (typeof window === 'undefined') return 'home';
+  const requested = new URLSearchParams(window.location.search).get('screen');
+  return requested && isAppScreen(requested) ? requested : 'home';
+}
+
 export function App() {
   const { status, session, error, retry } = useSession();
   const visibility = useAppVisibility(status === 'ready');
-  const [requested, setRequested] = useState<AppScreen>('home');
+  const [requested, setRequested] = useState<AppScreen>(initialScreen);
 
   const navigate = useCallback((screen: AppScreen) => {
     haptic('light');

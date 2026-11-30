@@ -67,12 +67,13 @@ npm run dev:jobs
 - API: `http://localhost:3000` — docs at `/docs`, raw spec at `/openapi.json`
 - Health: `GET /health` (DB-backed)
 - Bot: long-polling when `TELEGRAM_WEBHOOK_URL` is empty; otherwise a secret-validated webhook at `/telegram/webhook`
+- `xlsx` is pinned to the SheetJS CDN release `0.20.3`; the public npm registry still publishes only `0.18.5`. The lockfile carries the CDN tarball so installs remain reproducible.
 
 ### Mini App
 
 - Telegram `initData` is the only auth flow. The app calls `POST /auth/miniapp`; there is no password form.
 - JWT scopes gate the admin tabs. Feedback replies use sealed one-shot routes and never expose sender identity; admins can keep replying to the latest bot confirmation.
-- Platform admins manage app visibility in Admin Console > Apps. Hidden apps disappear from Home, navigation and the bot menu; new apps join the shared registry and default to visible. Time Off starts hidden.
+- Platform admins manage app visibility in Admin Console > Apps. Hidden apps disappear from Home, navigation and the bot menu; new apps join the shared registry and default to visible. Time Off is visible by default and can be hidden by an admin.
 - React/Vite source lives in `src/web`. Tokens are generated from `src/uitokens/tokens.json`; the design kit supplies style only.
 - `npm run dev:web` serves the app at `http://localhost:5173/app/` and proxies API, auth, internal and health requests to port 3000.
 - `npm run build` emits the static app to `dist/web`. The same Express service serves it at `/app`; there is no separate Mini App deployment.

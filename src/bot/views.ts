@@ -1,4 +1,5 @@
 import { Markup } from 'telegraf';
+import { env } from '../config/env';
 
 export interface IncentiveRow {
   month: string;
@@ -74,6 +75,15 @@ export function renderLinkFailure(message: string, suggestions: Array<{ nameId: 
   return `Linking Failed\n\nError: ${message}\n\nPlease:\n• Double-check your Name ID spelling\n• Contact admin if you need help\n• Try /link again`;
 }
 
+export function miniAppUrl(screen = 'home'): string {
+  const base = (env.MINI_APP_URL || `${env.API_BASE_URL.replace(/\/$/, '')}/app`).replace(/\/$/, '');
+  return `${base}?screen=${encodeURIComponent(screen)}`;
+}
+
+export function openAppButton(label: string, screen = 'home') {
+  return Markup.button.webApp(label, miniAppUrl(screen));
+}
+
 export function renderHelp(isAdmin: boolean, firstName: string): string {
   const user = (
     'Welcome to Verma Hub, ' + (firstName || 'there') + '!\n\n' +
@@ -102,9 +112,13 @@ export function renderHelp(isAdmin: boolean, firstName: string): string {
   );
 }
 
+type MenuButton =
+  | ReturnType<typeof Markup.button.callback>
+  | ReturnType<typeof Markup.button.webApp>;
+
 export const mainKeyboard = (hiddenAppIds: readonly string[] = []) => {
   const visible = (id: string) => !hiddenAppIds.includes(id);
-  const rows = [];
+  const rows: MenuButton[][] = [[openAppButton('Open Verma Hub')]];
   const services = [];
   if (visible('incentives')) services.push(Markup.button.callback('Incentives', 'menu:incentives'));
   if (visible('overtime')) services.push(Markup.button.callback('Overtime', 'menu:overtime'));
@@ -121,6 +135,7 @@ export const mainKeyboard = (hiddenAppIds: readonly string[] = []) => {
 
 export const overtimeKeyboard = () =>
   Markup.inlineKeyboard([
+    [openAppButton('Open Overtime', 'overtime')],
     [Markup.button.callback('Sign up', 'ot:signup'), Markup.button.callback('My OT', 'ot:my')],
     [Markup.button.callback('« Main menu', 'menu:main')],
   ]);

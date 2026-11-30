@@ -50,7 +50,7 @@ declare global {
 }
 
 export function telegramWebApp(): TelegramWebApp | undefined {
-  return window.Telegram?.WebApp;
+  return typeof window === 'undefined' ? undefined : window.Telegram?.WebApp;
 }
 
 export function telegramAvatarUrl(): string | undefined {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, DataTable, Field, Input, Select, Textarea, Toast } from '../../components';
+import { Badge, Button, Card, DataTable, Field, Input, Modal, Select, Textarea, Toast } from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api } from '../../lib/api';
 import { COPY } from '../../lib/copy';
@@ -82,7 +82,7 @@ export function IncentiveAdmin() {
   const action = useAdminAction();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
-  const [month, setMonth] = useState('');
+  const [latestMonth, setLatestMonth] = useState('');
   const [loadError, setLoadError] = useState('');
 
   const [fullName, setFullName] = useState('');
@@ -95,10 +95,16 @@ export function IncentiveAdmin() {
   const [mergeTarget, setMergeTarget] = useState('');
   const [mergeSource, setMergeSource] = useState('');
   const [broadcast, setBroadcast] = useState('');
+  const [confirmDanger, setConfirmDanger] = useState<{
+    title: string;
+    body: string;
+    actionLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [showAllRows, setShowAllRows] = useState(false);
   const [importSummary, setImportSummary] = useState<ImportSummary | null>(null);
-  const [report, setReport] = useState('');
+  const [report, setReport] = useState<unknown>(null);
   const [reportTitle, setReportTitle] = useState('Reports');
 
   const load = useCallback(async () => {
@@ -110,7 +116,7 @@ export function IncentiveAdmin() {
       ]);
       setEmployees(employeeRows);
       setDuplicates(duplicatesRowsSafe(duplicateRows.duplicates));
-      setMonth(latest.month);
+      setLatestMonth(latest.month);
       setIncentiveMonth((current) => current || latest.month);
       setLoadError('');
     } catch (error) {
@@ -130,11 +136,7 @@ export function IncentiveAdmin() {
   const loadReport = (key: ReportKey) =>
     action.run(async () => {
       const data = await api<unknown>(reportPaths[key]);
-      const text =
-        data && typeof data === 'object' && 'text' in data && typeof data.text === 'string'
-          ? data.text
-          : JSON.stringify(data, null, 2);
-      setReport(text);
+      setReport(data);
       setReportTitle(`${key[0].toUpperCase()}${key.slice(1)} Report`);
     }, 'Report ready.');
 
@@ -152,6 +154,7 @@ export function IncentiveAdmin() {
   };
 
   const applyResolution = (index: number, value: string) => {
+    if (value === '') return;
     if (value === 'create' || value === 'ignore') {
       updatePreviewRow(index, { resolution: value, employeeId: undefined });
       return;
@@ -178,7 +181,7 @@ export function IncentiveAdmin() {
           <span className="vh-metric__label">Duplicate pairs</span>
         </Card>
         <Card compact className="vh-metric">
-          <span className="vh-metric__value">{month || 'No data'}</span>
+          <span className="vh-metric__value">{latestMonth || 'No data'}</span>
           <span className="vh-metric__label">Latest month</span>
         </Card>
       </div>
@@ -272,6 +275,9 @@ export function IncentiveAdmin() {
                               value={resolutionValue}
                             >
                               <option value="create">Create employee</option>
+                              <option value="" disabled>
+                                Select existing employee
+                              </option>
                               {row.employeeId ? (
                                 <option value={`link:${row.employeeId}`}>
                                   Link to {row.nameId ?? `#${row.employeeId}`}
@@ -509,7 +515,7 @@ export function IncentiveAdmin() {
                   const parsed = await api<unknown>(
                     `/api/incentives/parse-name?fullName=${encodeURIComponent(fullName)}`,
                   );
-                  setReport(JSON.stringify(parsed, null, 2));
+                  setReport(parsed);
                   setReportTitle('Parsed Name');
                 }, 'Name parsed.')
               }
@@ -588,16 +594,24 @@ export function IncentiveAdmin() {
               disabled={!unlinkNameId.trim()}
               loading={action.busy}
               onClick={() =>
-                void action.run(
-                  () =>
-                    refreshAfter(() =>
-                      api('/api/incentives/unlink', {
-                        method: 'POST',
-                        body: JSON.stringify({ nameId: unlinkNameId }),
-                      }),
-                    ),
-                  'Account unlinked.',
-                )
+                setConfirmDanger({
+                  title: 'Unlink account',
+                  body: `Unlink ${unlinkNameId.trim()}? The user will need to link again before seeing incentives.`,
+                  actionLabel: 'Unlink',
+                  onConfirm: async () => {
+                    await action.run(
+                      () =>
+                        refreshAfter(() =>
+                          api('/api/incentives/unlink', {
+                            method: 'POST',
+                            body: JSON.stringify({ nameId: unlinkNameId }),
+                          }),
+                        ),
+                      'Account unlinked.',
+                    );
+                    setUnlinkNameId('');
+                  },
+                })
               }
               variant="danger"
             >
@@ -625,19 +639,28 @@ export function IncentiveAdmin() {
               disabled={!mergeTarget.trim() || !mergeSource.trim()}
               loading={action.busy}
               onClick={() =>
-                void action.run(
-                  () =>
-                    refreshAfter(() =>
-                      api('/api/incentives/merge', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                          targetEmployeeId: Number(mergeTarget),
-                          sourceEmployeeId: Number(mergeSource),
-                        }),
-                      }),
-                    ),
-                  'Employees merged.',
-                )
+                setConfirmDanger({
+                  title: 'Merge employees',
+                  body: `Merge employee ${mergeSource} into ${mergeTarget}? This moves records to the target and cannot be undone from the UI.`,
+                  actionLabel: 'Merge',
+                  onConfirm: async () => {
+                    await action.run(
+                      () =>
+                        refreshAfter(() =>
+                          api('/api/incentives/merge', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                              targetEmployeeId: Number(mergeTarget),
+                              sourceEmployeeId: Number(mergeSource),
+                            }),
+                          }),
+                        ),
+                      'Employees merged.',
+                    );
+                    setMergeTarget('');
+                    setMergeSource('');
+                  },
+                })
               }
               variant="danger"
             >
@@ -691,7 +714,7 @@ export function IncentiveAdmin() {
                     api('/api/incentives/cleanup', {
                       method: 'POST',
                       body: JSON.stringify({ dryRun: true }),
-                    }).then((result) => setReport(JSON.stringify(result, null, 2))),
+                    }).then((result) => setReport(result)),
                   'Dry run ready.',
                 )
               }
@@ -701,16 +724,23 @@ export function IncentiveAdmin() {
             <Button
               loading={action.busy}
               onClick={() =>
-                void action.run(
-                  () =>
-                    refreshAfter(() =>
-                      api('/api/incentives/cleanup', {
-                        method: 'POST',
-                        body: JSON.stringify({ dryRun: false }),
-                      }),
-                    ),
-                  'Cleanup complete.',
-                )
+                setConfirmDanger({
+                  title: 'Run incentive cleanup',
+                  body: 'Run cleanup for old incentives? This is destructive. Use Dry Run first if you are unsure.',
+                  actionLabel: 'Run Cleanup',
+                  onConfirm: async () => {
+                    await action.run(
+                      () =>
+                        refreshAfter(() =>
+                          api('/api/incentives/cleanup', {
+                            method: 'POST',
+                            body: JSON.stringify({ dryRun: false }),
+                          }),
+                        ),
+                      'Cleanup complete.',
+                    );
+                  },
+                })
               }
               variant="danger"
             >
@@ -736,10 +766,68 @@ export function IncentiveAdmin() {
             </Button>
           ))}
         </div>
-        {report ? <pre className="vh-report vh-section">{report}</pre> : null}
+        {report ? <ReportView report={report} /> : null}
       </Card>
+
+      <Modal
+        actions={
+          <>
+            <Button onClick={() => setConfirmDanger(null)} variant="ghost">
+              Cancel
+            </Button>
+            <Button
+              loading={action.busy}
+              onClick={() => {
+                const confirm = confirmDanger;
+                setConfirmDanger(null);
+                if (confirm) void confirm.onConfirm();
+              }}
+              variant="danger"
+            >
+              {confirmDanger?.actionLabel ?? 'Confirm'}
+            </Button>
+          </>
+        }
+        onClose={() => setConfirmDanger(null)}
+        open={confirmDanger !== null}
+        title={confirmDanger?.title ?? 'Confirm action'}
+      >
+        <p>{confirmDanger?.body}</p>
+      </Modal>
     </div>
   );
+}
+
+function ReportView({ report }: { report: unknown }) {
+  if (report && typeof report === "object" && "text" in report && typeof (report as { text?: unknown }).text === "string") {
+    return <pre className="vh-report vh-section">{(report as { text: string }).text}</pre>;
+  }
+  if (Array.isArray(report)) {
+    if (report.length === 0) return <p className="vh-muted vh-section">No report rows.</p>;
+    if (report.every((r) => r && typeof r === "object" && !Array.isArray(r))) {
+      const cols = Array.from(new Set(report.flatMap((r) => Object.keys(r as Record<string, unknown>)))).slice(0, 6);
+      return (
+        <div className="vh-section">
+          <DataTable
+            columns={cols.map((key) => ({
+              key,
+              header: key,
+              render: (row: Record<string, unknown>) => String(row[key] ?? ''),
+            }))}
+            emptyTitle="No report rows"
+            getRowKey={(row: Record<string, unknown>) => String(row.id ?? JSON.stringify(row))}
+            rows={report as Record<string, unknown>[]}
+          />
+        </div>
+      );
+    }
+    return <pre className="vh-report vh-section">{JSON.stringify(report, null, 2)}</pre>;
+  }
+  if (report && typeof report === "object") {
+    const entries = Object.entries(report as Record<string, unknown>);
+    return <div className="vh-section vh-stack">{entries.map(([k,v]) => <div key={k} className="vh-row vh-row--between"><span className="vh-muted">{k}</span><span>{typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)}</span></div>)}</div>;
+  }
+  return <pre className="vh-report vh-section">{String(report)}</pre>;
 }
 
 function duplicatesRowsSafe(rows: Duplicate[] | undefined): Duplicate[] {
