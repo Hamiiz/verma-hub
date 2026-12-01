@@ -18,7 +18,7 @@ model User {
 
   feedbackProfile FeedbackProfile?
   incentiveLink   IncentiveLink?
-  overtimeAgent   OvertimeAgent?
+  otlockAgent     OTLockAgent?
   roles           UserRole[]
 
   @@map("users")
@@ -135,19 +135,19 @@ model Notification {
   @@map("notifications")
 }
 
-// ── Overtime domain (schema ready, behaviour ported in a later phase) ───────
-model OvertimeAgent {
-  telegramId       BigInt            @id
+// ── Overtime (OTLock) domain ────────────────────────────────────────────────
+model OTLockAgent {
+  telegramId       BigInt          @id
   telegramUsername String?
   agentName        String
-  createdAt        DateTime          @default(now())
-  user       User              @relation(fields: [telegramId], references: [telegramId], onDelete: Cascade)
-  signups    OvertimeSignup[]
+  createdAt        DateTime        @default(now())
+  user    User          @relation(fields: [telegramId], references: [telegramId], onDelete: Cascade)
+  signups OTLockSignup[]
 
-  @@map("overtime_agents")
+  @@map("otlock_agents")
 }
 
-model OvertimeEvent {
+model OTLockEvent {
   id                    Int       @id @default(autoincrement())
   title                 String
   createdByTelegramId   BigInt
@@ -162,12 +162,12 @@ model OvertimeEvent {
   groupChatId           BigInt
   announcementMessageId BigInt?
   createdAt             DateTime  @default(now())
-  signups               OvertimeSignup[]
+  signups               OTLockSignup[]
 
-  @@map("overtime_events")
+  @@map("otlock_events")
 }
 
-model OvertimeSignup {
+model OTLockSignup {
   id              Int      @id @default(autoincrement())
   agentTelegramId BigInt
   eventId         Int
@@ -175,11 +175,21 @@ model OvertimeSignup {
   hours           Decimal  @db.Decimal(4, 1)
   classType       String
   confirmedAt     DateTime @default(now())
-  agent           OvertimeAgent @relation(fields: [agentTelegramId], references: [telegramId], onDelete: Cascade)
-  event           OvertimeEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  agent OTLockAgent @relation(fields: [agentTelegramId], references: [telegramId], onDelete: Cascade)
+  event OTLockEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@unique([agentTelegramId, eventId, day])
-  @@map("overtime_signups")
+  @@map("otlock_signups")
+}
+
+model OTLockAdmin {
+  telegramId       BigInt   @id
+  telegramUsername String?
+  telegramName     String?
+  addedBy          BigInt
+  addedAt          DateTime @default(now())
+
+  @@map("otlock_admins")
 }
 
 // ── Platform infrastructure ─────────────────────────────────────────────────

@@ -105,10 +105,19 @@ export function renderHelp(isAdmin: boolean, firstName: string): string {
     '/unlink NAMEID - Unlink user account\n' +
     '/notifications - View notification history\n' +
     '/cleanup - Manage inactive users\n' +
+    '/otcleanup [days] - Delete old closed OT events\n' +
     '/newot - Create an OT event\n' +
-    '/publishot ID - Retry an OT group announcement\n' +
-    '/closesignup ID - Close OT signups\n' +
-    '/approveot ID - Publish final OT list\n' +
+    '/editot - Edit an open OT event\n' +
+    '/closesignup - Close OT signups and review the list\n' +
+    '/status - View an OT signup roster\n' +
+    '/summary - Totals by day and class\n' +
+    '/export - Download an OT CSV\n' +
+    '/remove - Remove an agent signup\n' +
+    '/cancelot - Delete an open OT event\n' +
+    '/addadmin - Add an OT admin\n' +
+    '/removeadmin - Remove a bot-managed OT admin\n' +
+    '/listadmins - List OT admins\n' +
+    '/disableday - Close days for signups\n' +
     '/fbstats - Feedback statistics'
   );
 }
@@ -122,7 +131,7 @@ export const mainKeyboard = (hiddenAppIds: readonly string[] = []) => {
   const rows: MenuButton[][] = [[openAppButton('Open Verma Hub')]];
   const services = [];
   if (visible('incentives')) services.push(Markup.button.callback('Incentives', 'menu:incentives'));
-  if (visible('overtime')) services.push(Markup.button.callback('Overtime', 'menu:overtime'));
+  if (visible('overtime')) services.push(Markup.button.callback('Overtime', 'menu:ot'));
   if (services.length) rows.push(services);
 
   const support = [];
@@ -133,13 +142,6 @@ export const mainKeyboard = (hiddenAppIds: readonly string[] = []) => {
   rows.push([Markup.button.callback('Help', 'menu:help')]);
   return Markup.inlineKeyboard(rows);
 };
-
-export const overtimeKeyboard = () =>
-  Markup.inlineKeyboard([
-    [openAppButton('Open Overtime', 'overtime')],
-    [Markup.button.callback('Sign up', 'ot:signup'), Markup.button.callback('My OT', 'ot:my')],
-    [Markup.button.callback('« Main menu', 'menu:main')],
-  ]);
 
 export const feedbackKeyboard = (isAnonymous = false) =>
   Markup.inlineKeyboard([

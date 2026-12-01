@@ -40,8 +40,8 @@ export interface OutboxPayload {
   mediaFileId?: string;
   /** Target message for editMessage* methods. */
   messageId?: number;
-  /** OT event whose group announcement message id should be persisted. */
-  overtimeEventId?: number;
+  /** OTLock event whose group announcement message id should be persisted. */
+  otlockEventId?: number;
   callbackQueryId?: string;
   showAlert?: boolean;
   disableWebPagePreview?: boolean;

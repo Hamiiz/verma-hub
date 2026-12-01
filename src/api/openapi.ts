@@ -1,6 +1,5 @@
 const bearer = [{ bearerAuth: [] } as Record<string, string[]>];
 const pathId = [{ in: 'path', name: 'id', required: true, schema: { type: 'integer' } }];
-const pathTextId = (name: string) => [{ in: 'path', name, required: true, schema: { type: 'string' } }];
 const ok = (description: string) => ({ 200: { description } });
 const jsonBody = (schema: Record<string, unknown>) => ({
   required: true,
@@ -27,7 +26,7 @@ export const openapiDocument = {
     title: 'Verma Hub API',
     version: '0.1.0',
     description:
-      'Unified REST API for Verma Hub: incentives, feedback (with true per-submission anonymity) and overtime. Bot-issued short-lived JWTs carry telegram_id and domain scopes. Mini App initData exchange is available at POST /auth/miniapp.',
+      'Unified REST API for Verma Hub: incentives, feedback (with true per-submission anonymity), apps and platform administration. Bot-issued short-lived JWTs carry telegram_id and domain scopes. Mini App initData exchange is available at POST /auth/miniapp.',
   },
   servers: [{ url: '/' }],
   components: {
@@ -52,18 +51,6 @@ export const openapiDocument = {
           employeeId: { type: 'integer', nullable: true },
         },
         ['fullName', 'amount', 'resolution'],
-      ),
-      OvertimeEvent: object(
-        {
-          id: { type: 'integer' },
-          title: { type: 'string' },
-          days: { type: 'array', items: { type: 'string' } },
-          timeSlots: { type: 'object' },
-          maxAgents: { type: 'integer', nullable: true },
-          deadline: { type: 'string', format: 'date-time', nullable: true },
-          allowedClasses: { type: 'array', items: { type: 'string' } },
-          disabledDays: { type: 'array', items: { type: 'string' } },
-        },
       ),
     },
   },
@@ -349,62 +336,6 @@ export const openapiDocument = {
         responses: ok('Delivery accepted or route already consumed'),
       },
     },
-    '/api/overtime/events': {
-      get: {
-        tags: ['Overtime'],
-        security: bearer,
-        summary: 'List open OT events',
-        responses: ok('Open events'),
-      },
-      post: {
-        tags: ['Overtime', 'Admin'],
-        security: bearer,
-        summary: 'Create an OT event',
-        requestBody: jsonBody({ $ref: '#/components/schemas/OvertimeEvent' }),
-        responses: { 201: { description: 'Created event' } },
-      },
-    },
-    '/api/overtime/agents/{telegramId}/rename': {
-      post: {
-        tags: ['Overtime', 'Admin'],
-        security: bearer,
-        summary: 'Rename a saved overtime roster agent',
-        parameters: pathTextId('telegramId'),
-        requestBody: jsonBody(object({ agentName: { type: 'string' } }, ['agentName'])),
-        responses: ok('Renamed agent'),
-      },
-    },
-    '/api/overtime/signup': {
-      post: {
-        tags: ['Overtime'],
-        security: bearer,
-        summary: 'Commit an OT signup under a row lock with server-side revalidation',
-        description:
-          'Cross-event conflict is same-day only across open events; capacity counts distinct agents; deadline closure is asynchronous.',
-        requestBody: jsonBody(
-          object(
-            {
-              eventId: { type: 'integer' },
-              agentName: { type: 'string' },
-              day: { type: 'string' },
-              hours: { type: 'number' },
-              classType: { type: 'string' },
-            },
-            ['eventId', 'agentName', 'day', 'hours', 'classType'],
-          ),
-        ),
-        responses: ok('created / exists / gone / closed / full / duplicate_day / day_disabled / class_not_allowed / invalid_day / invalid_hours / deadline_passed'),
-      },
-    },
-    '/api/overtime/events/{id}/approve': {
-      post: {
-        tags: ['Overtime', 'Admin'],
-        security: bearer,
-        summary: 'Review-first closure: post the final list and CSV after admin approval',
-        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'integer' } }],
-        responses: ok('Posted state and CSV filename'),
-      },
-    },
     '/api/incentives/employees': {
       get: operation(['Incentives', 'Admin'], 'List employee records'),
     },
@@ -522,101 +453,6 @@ export const openapiDocument = {
     '/api/feedback/stats': {
       get: operation(['Feedback', 'Admin'], 'Feedback user, ban and category statistics'),
     },
-    '/api/overtime/agents': {
-      get: {
-        tags: ['Overtime', 'Admin'],
-        security: bearer,
-        summary: 'List saved overtime roster agents',
-        responses: ok('Agents'),
-      },
-      post: operation(['Overtime'], 'Create or update the caller’s overtime agent profile', {
-        requestBody: jsonBody(object({ agentName: { type: 'string' }, username: { type: 'string', nullable: true } }, ['agentName'])),
-      }),
-    },
-    '/api/overtime/my': {
-      get: operation(['Overtime'], 'Active and closed signups for the caller'),
-    },
-    '/api/overtime/agent': {
-      get: operation(['Overtime'], 'Current overtime agent profile'),
-    },
-    '/api/overtime/days-blocked': {
-      get: operation(['Overtime'], 'Days already booked by the caller in other open events', {
-        parameters: [{ in: 'query', name: 'eventId', required: true, schema: { type: 'integer' } }],
-      }),
-    },
-    '/api/overtime/events/{id}': {
-      get: operation(['Overtime'], 'Open event details for signup review', {
-        parameters: pathId,
-      }),
-      patch: operation(['Overtime', 'Admin'], 'Update an OT event', {
-        parameters: pathId,
-        requestBody: jsonBody({ $ref: '#/components/schemas/OvertimeEvent' }),
-      }),
-    },
-    '/api/overtime/events/{id}/publish': {
-      post: operation(['Overtime', 'Admin'], 'Post an OT announcement and signup keyboard to the group', {
-        parameters: pathId,
-        requestBody: jsonBody(object({ botUsername: { type: 'string', default: '' } })),
-      }),
-    },
-    '/api/overtime/events/{id}/close': {
-      post: operation(['Overtime', 'Admin'], 'Begin review-first closure (deadline, capacity or manual)', {
-        parameters: pathId,
-        requestBody: jsonBody(
-          object({ reason: { type: 'string', enum: ['deadline', 'capacity', 'manual'], default: 'manual' } }),
-        ),
-      }),
-    },
-    '/api/overtime/events/{id}/cancel': {
-      post: operation(['Overtime', 'Admin'], 'Cancel and delete an OT event', { parameters: pathId }),
-    },
-    '/api/overtime/events/{id}/disabled-days': {
-      post: operation(['Overtime', 'Admin'], 'Close or reopen individual event days', {
-        parameters: pathId,
-        requestBody: jsonBody(
-          object({ days: { type: 'array', items: { type: 'string' } }, botUsername: { type: 'string', default: '' } }, ['days']),
-        ),
-      }),
-    },
-    '/api/overtime/events/{id}/signups': {
-      get: operation(['Overtime', 'Admin'], 'List signups for an event in legacy day order', {
-        parameters: pathId,
-      }),
-    },
-    '/api/overtime/signups/{id}/remove': {
-      post: operation(['Overtime', 'Admin'], 'Remove one signup', { parameters: pathId }),
-    },
-    '/api/overtime/events/{id}/status': {
-      get: operation(['Overtime', 'Admin'], 'Current closure/approval status text', { parameters: pathId }),
-    },
-    '/api/overtime/events/{id}/summary': {
-      get: operation(['Overtime', 'Admin'], 'Unique agents, slots and total hours', { parameters: pathId }),
-    },
-    '/api/overtime/events/{id}/export': {
-      get: operation(['Overtime', 'Admin'], 'Download the legacy-order CSV export', {
-        parameters: pathId,
-        responses: { 200: { description: 'text/csv export' } },
-      }),
-    },
-    '/api/overtime/cleanup': {
-      post: operation(['Overtime', 'Admin'], 'Prune old closed events', {
-        requestBody: jsonBody(object({ days: { type: 'integer', default: 30 } })),
-      }),
-    },
-    '/api/overtime/admins': {
-      get: operation(['Overtime', 'Admin'], 'List runtime overtime admins'),
-      post: operation(['Overtime', 'Admin'], 'Add a runtime overtime admin', {
-        requestBody: jsonBody(object({ telegramId: { type: 'string' }, name: { type: 'string' } }, ['telegramId'])),
-      }),
-    },
-    '/api/overtime/admins/{telegramId}': {
-      delete: operation(['Overtime', 'Admin'], 'Remove a runtime overtime admin', {
-        parameters: [{ in: 'path', name: 'telegramId', required: true, schema: { type: 'string' } }],
-      }),
-    },
-    '/api/overtime/is-admin': {
-      get: operation(['Overtime', 'Admin'], 'Whether the caller is an overtime admin'),
-    },
     '/api/apps': {
       get: operation(['Platform'], 'List apps available to the caller'),
     },
@@ -666,7 +502,6 @@ export const openapiDocument = {
     { name: 'Auth' },
     { name: 'Incentives' },
     { name: 'Feedback' },
-    { name: 'Overtime' },
     { name: 'Admin' },
   ],
 };

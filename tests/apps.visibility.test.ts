@@ -27,22 +27,22 @@ describe('app visibility', () => {
   });
 
   it('uses stored visibility when a row exists', async () => {
-    findMany.mockImplementation(async () => [{ appId: 'overtime', isHidden: true }]);
+    findMany.mockImplementation(async () => [{ appId: 'timeoff', isHidden: true }]);
     const apps = await listAppsWithVisibility();
-    expect(apps.find((app) => app.id === 'overtime')?.isHidden).toBe(true);
+    expect(apps.find((app) => app.id === 'timeoff')?.isHidden).toBe(true);
   });
 
   it('persists a hide change with the acting Telegram ID', async () => {
-    const app = await setAppHidden('overtime', true, 42n);
-    expect(app).toMatchObject({ id: 'overtime', isHidden: true });
+    const app = await setAppHidden('timeoff', true, 42n);
+    expect(app).toMatchObject({ id: 'timeoff', isHidden: true });
     const args = upsert.mock.calls[0][0] as {
       where: { appId: string };
       update: { isHidden: boolean; updatedBy: bigint | null };
       create: { appId: string; isHidden: boolean; updatedBy: bigint | null };
     };
-    expect(args.where.appId).toBe('overtime');
+    expect(args.where.appId).toBe('timeoff');
     expect(args.update).toEqual({ isHidden: true, updatedBy: 42n });
-    expect(args.create).toEqual({ appId: 'overtime', isHidden: true, updatedBy: 42n });
+    expect(args.create).toEqual({ appId: 'timeoff', isHidden: true, updatedBy: 42n });
   });
 
   it('rejects app ids outside the registry', async () => {

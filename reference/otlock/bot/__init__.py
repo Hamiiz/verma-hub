@@ -1,1 +1,0 @@
-# App config declared in tgbot/settings.py INSTALLED_APPS

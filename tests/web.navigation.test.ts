@@ -10,7 +10,6 @@ const app = read('src/web/App.tsx');
 const home = read('src/web/screens/HomeScreen.tsx');
 const incentives = read('src/web/screens/member/IncentivesScreen.tsx');
 const feedback = read('src/web/screens/member/FeedbackScreen.tsx');
-const overtime = read('src/web/screens/member/OvertimeScreen.tsx');
 const timeoff = read('src/web/screens/member/TimeOffScreen.tsx');
 const apiClient = read('src/web/lib/api.ts');
 const appVisibility = read('src/web/hooks/useAppVisibility.ts');
@@ -18,7 +17,6 @@ const authRoute = read('src/api/routes/auth.ts');
 const adminConsole = read('src/web/screens/AdminConsole.tsx');
 const adminSources = [
   'src/web/screens/admin/FeedbackAdmin.tsx',
-  'src/web/screens/admin/OvertimeAdmin.tsx',
   'src/web/screens/admin/IncentiveAdmin.tsx',
   'src/web/screens/admin/AppsAdmin.tsx',
   'src/web/screens/admin/RolesAdmin.tsx',
@@ -29,7 +27,7 @@ const adminSources = [
 describe('Mini App member navigation', () => {
   it('routes every module from the app shell', () => {
     expect(app).toContain('NavBar');
-    for (const screen of ['feedback', 'overtime', 'incentives', 'timeoff', 'admin']) {
+    for (const screen of ['feedback', 'incentives', 'timeoff', 'admin']) {
       expect(app).toContain(`active === '${screen}'`);
     }
     expect(app).toContain("active === 'admin' && canAdmin");
@@ -39,14 +37,12 @@ describe('Mini App member navigation', () => {
     expect(navItems(false).map((item) => item.id)).toEqual([
       'home',
       'feedback',
-      'overtime',
       'incentives',
       'timeoff',
     ]);
     expect(navItems(true).map((item) => item.id)).toEqual([
       'home',
       'feedback',
-      'overtime',
       'incentives',
       'timeoff',
       'admin',
@@ -100,16 +96,6 @@ describe('Mini App member API wiring', () => {
     expect(feedback).toContain('/api/feedback/anonymous-default');
   });
 
-  it('calls the member overtime endpoints', () => {
-    expect(overtime).toContain('/api/overtime/events');
-    expect(overtime).toContain('/api/overtime/events/${selectedId}');
-    expect(overtime).toContain('/api/overtime/days-blocked?eventId=');
-    expect(overtime).toContain('/api/overtime/signup');
-    expect(overtime).toContain('/api/overtime/my');
-    expect(overtime).toContain('/api/overtime/agent');
-    expect(overtime).toContain('/api/overtime/agents');
-  });
-
   it('reads the server error envelope and carries mini app identity into tokens', () => {
     expect(apiClient).toContain('body.error ?? body.code');
     expect(authRoute).toContain('username: user.username');
@@ -120,7 +106,7 @@ describe('Mini App member API wiring', () => {
 
 describe('Admin console completeness', () => {
   it('mounts every scoped admin section', () => {
-    for (const screen of ['FeedbackAdmin', 'OvertimeAdmin', 'IncentiveAdmin', 'AppsAdmin', 'RolesAdmin']) {
+    for (const screen of ['FeedbackAdmin', 'IncentiveAdmin', 'AppsAdmin', 'RolesAdmin']) {
       expect(adminConsole).toContain(`<${screen}`);
     }
     expect(adminConsole).toContain('canManage(session, item.scope)');
@@ -159,19 +145,6 @@ describe('Admin console completeness', () => {
       '/api/incentives/reports/recent',
       '/api/incentives/reports/linking',
       '/api/incentives/reports/notifications',
-      '/api/overtime/admins',
-      '/api/overtime/is-admin',
-      '/api/overtime/events/${selectedId}/status',
-      '/api/overtime/events/${selectedId}/summary',
-      '/api/overtime/events/${selectedId}/signups',
-      '/api/overtime/events/${selectedId}/publish',
-      '/api/overtime/events/${selectedId}/close',
-      '/api/overtime/events/${selectedId}/approve',
-      '/api/overtime/events/${selectedId}/disabled-days',
-      '/api/overtime/events/${selectedId}/cancel',
-      '/api/overtime/events/${selectedId}/export',
-      '/api/overtime/signups/${row.id}/remove',
-      '/api/overtime/cleanup',
     ];
     const missing = endpoints.filter((endpoint) => !adminSources.includes(endpoint));
     expect(missing).toEqual([]);

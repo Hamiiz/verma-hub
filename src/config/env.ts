@@ -25,10 +25,7 @@ const schema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().default(5),
   RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().default(60),
 
-  // Optional read-only source databases used by migration/audit scripts.
-  LEGACY_INCENTIVE_DATABASE_URL: z.string().default(''),
-  LEGACY_FEEDBACK_DATABASE_URL: z.string().default(''),
-  LEGACY_OTLOCK_DATABASE_URL: z.string().default(''),
+  OT_ADMIN_IDS: z.string().default(''),
 });
 
 export const env = schema.parse(process.env);

@@ -10,7 +10,6 @@ import { AdminConsole } from './screens/AdminConsole';
 import { FeedbackScreen } from './screens/member/FeedbackScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { IncentivesScreen } from './screens/member/IncentivesScreen';
-import { OvertimeScreen } from './screens/member/OvertimeScreen';
 import { TimeOffScreen } from './screens/member/TimeOffScreen';
 
 function initialScreen(): AppScreen {
@@ -86,9 +85,6 @@ export function App() {
   const screen = (() => {
     if (active === 'feedback') {
       return <FeedbackScreen onHome={goHome} session={session} />;
-    }
-    if (active === 'overtime') {
-      return <OvertimeScreen onHome={goHome} session={session} />;
     }
     if (active === 'incentives') {
       return <IncentivesScreen onHome={goHome} session={session} />;

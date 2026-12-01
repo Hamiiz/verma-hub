@@ -12,7 +12,20 @@ export async function once(key: string, ttlMs: number, value?: string): Promise<
     return true;
   } catch {
     const existing = await prisma.idempotencyKey.findUnique({ where: { key } });
-    return !!existing && existing.expiresAt > now;
+    if (existing && existing.expiresAt > now) return false;
+    // The row is gone or its lease expired; take the key again. deleteMany is
+    // conditional so two workers racing for the same expired key cannot both
+    // win.
+    const cleared = await prisma.idempotencyKey.deleteMany({
+      where: { key, expiresAt: { lte: now } },
+    });
+    if (cleared.count === 0) return false;
+    try {
+      await prisma.idempotencyKey.create({ data: { key, value: value ?? null, expiresAt } });
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 

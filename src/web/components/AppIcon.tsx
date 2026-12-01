@@ -6,12 +6,6 @@ type IconId = AppId | 'home' | 'admin';
 const paths: Record<IconId, ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V20h-6v-5h-4v5H4z" />,
   feedback: <path d="M5 5h14v11H9l-4 3z" />,
-  overtime: (
-    <>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 8v4l3 2" />
-    </>
-  ),
   incentives: (
     <>
       <path d="M5 19V11M12 19V5M19 19v-6" />

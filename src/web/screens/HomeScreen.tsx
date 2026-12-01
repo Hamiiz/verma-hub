@@ -64,7 +64,7 @@ export function HomeScreen({ session, visibleAppIds, onNavigate }: HomeScreenPro
                 <span className="vh-module-row__title">Admin Console</span>
                 <span className="vh-module-row__label">Administration</span>
                 <span className="vh-module-row__description">
-                  Manage feedback, overtime, incentives, app visibility and roles.
+                  Manage feedback, incentives, app visibility and roles.
                 </span>
               </span>
               <span className="vh-module-row__tail" aria-hidden="true">

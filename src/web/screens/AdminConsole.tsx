@@ -6,10 +6,9 @@ import { canManage, scopeLabel, SCOPES } from '../lib/session';
 import { AppsAdmin } from './admin/AppsAdmin';
 import { FeedbackAdmin } from './admin/FeedbackAdmin';
 import { IncentiveAdmin } from './admin/IncentiveAdmin';
-import { OvertimeAdmin } from './admin/OvertimeAdmin';
 import { RolesAdmin } from './admin/RolesAdmin';
 
-type AdminTab = 'feedback' | 'overtime' | 'incentives' | 'apps' | 'roles';
+type AdminTab = 'feedback' | 'incentives' | 'apps' | 'roles';
 
 interface AdminConsoleProps {
   session: Session;
@@ -19,7 +18,6 @@ interface AdminConsoleProps {
 
 const tabs = [
   { id: 'feedback', label: 'Feedback', scope: SCOPES.FEEDBACK_ADMIN },
-  { id: 'overtime', label: 'Overtime', scope: SCOPES.OVERTIME_ADMIN },
   { id: 'incentives', label: 'Incentives', scope: SCOPES.INCENTIVE_ADMIN },
   { id: 'apps', label: 'Apps', scope: SCOPES.PLATFORM_ADMIN },
   { id: 'roles', label: 'Roles', scope: SCOPES.PLATFORM_ADMIN },
@@ -47,7 +45,6 @@ export function AdminConsole({ session, onHome, onAppsChanged }: AdminConsolePro
       />
       <section className="vh-section">
         {active === 'feedback' ? <FeedbackAdmin /> : null}
-        {active === 'overtime' ? <OvertimeAdmin /> : null}
         {active === 'incentives' ? <IncentiveAdmin /> : null}
         {active === 'apps' ? <AppsAdmin onChanged={onAppsChanged} /> : null}
         {active === 'roles' ? <RolesAdmin /> : null}

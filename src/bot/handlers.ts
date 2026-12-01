@@ -11,7 +11,6 @@ import {
   incentiveKeyboard,
   mainKeyboard,
   openAppButton,
-  overtimeKeyboard,
   renderCurrent,
   renderHelp,
   renderHistory,
@@ -27,8 +26,7 @@ import {
   handleFeedbackText,
   registerFeedbackCommands,
 } from './feedbackHandlers';
-import { handleOvertimeText, registerOvertimeCommands, startOvertimeSignup } from './overtimeHandlers';
-
+import { cancelOtSession, handleOtText, registerOtCommands, startOtSignup } from '../otlock/register';
 interface BotContext extends ApiContext {
   telegramId: string;
   chatId: string;
@@ -172,8 +170,13 @@ async function startLink(ctx: Context): Promise<void> {
 
 async function handleText(ctx: Context): Promise<void> {
   const message = ctx.message;
-  const isOvertimeSkip = !!message && 'text' in message && message.text?.trim() === '/skip';
-  if (!message || !('text' in message) || !message.text || (message.text.startsWith('/') && !isOvertimeSkip)) {
+  if (!message || !('text' in message) || !message.text) {
+    return;
+  }
+  const raw = message.text.trim();
+  // Commands are routed by Telegraf command handlers. `/skip` is the one
+  // legacy command that belongs to the OT admin wizard's text steps.
+  if (raw.startsWith('/') && raw.toLowerCase() !== '/skip') {
     return;
   }
   const c = info(ctx);
@@ -190,9 +193,7 @@ async function handleText(ctx: Context): Promise<void> {
     }
     if (await handleFeedbackText(ctx, payload.anonymous, payload.categoryId)) return;
   }
-  if (active?.kind === 'ot_signup' || active?.kind === 'ot_admin') {
-    if (await handleOvertimeText(ctx)) return;
-  }
+  if (await handleOtText(ctx)) return;
 
   const wizard = await takeWizard(c.telegramId);
   const linkWizard = wizard?.kind === 'link' ? wizard : undefined;
@@ -299,10 +300,15 @@ export function registerHandlers(bot: Telegraf): void {
   bot.command('start', async (ctx) => {
     const c = info(ctx);
     const admin = await isAdmin(ctx);
-    const payload = ctx.match ? ctx.match.toString().trim() : undefined;
+    const payload = ((ctx as unknown as { payload?: string }).payload ?? '').trim() || undefined;
     if (payload?.startsWith('signup_')) {
       const eventId = Number(payload.slice('signup_'.length));
-      await startOvertimeSignup(ctx, Number.isFinite(eventId) && eventId > 0 ? eventId : undefined);
+      await startOtSignup(ctx, Number.isFinite(eventId) && eventId > 0 ? eventId : undefined);
+      return;
+    }
+    if (payload?.startsWith('ot_')) {
+      const eventId = Number(payload.slice('ot_'.length));
+      await startOtSignup(ctx, Number.isFinite(eventId) && eventId > 0 ? eventId : undefined);
       return;
     }
     if (payload?.startsWith('inc_link_')) {
@@ -573,7 +579,24 @@ export function registerHandlers(bot: Telegraf): void {
   });
 
   registerFeedbackCommands(bot);
-  registerOvertimeCommands(bot);
+  registerOtCommands(bot);
+
+  bot.command('cancel', async (ctx) => {
+    const c = info(ctx);
+    const cancelled = await cancelOtSession(c.telegramId);
+    if (cancelled === 'user') {
+      await ctx.reply('Signup cancelled. Use /start to begin again.', {
+        reply_markup: { remove_keyboard: true },
+      });
+      return;
+    }
+    if (cancelled === 'admin') {
+      await ctx.reply('OT creation/edit cancelled.');
+      return;
+    }
+    await takeWizard(c.telegramId);
+    await ctx.reply('Cancelled.');
+  });
 
   bot.action('link_guide', async (ctx) => {
     await ctx.answerCbQuery();

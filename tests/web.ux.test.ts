@@ -14,7 +14,6 @@ const adminConsole = read('src/web/screens/AdminConsole.tsx');
 const appsAdmin = read('src/web/screens/admin/AppsAdmin.tsx');
 const incentives = read('src/web/screens/member/IncentivesScreen.tsx');
 const feedback = read('src/web/screens/member/FeedbackScreen.tsx');
-const overtime = read('src/web/screens/member/OvertimeScreen.tsx');
 
 describe('Mini App mobile UX', () => {
   it('uses pressed controls instead of incomplete tab semantics', () => {
@@ -41,7 +40,7 @@ describe('Mini App mobile UX', () => {
   });
 
   it('gives every member screen loading and retry states', () => {
-    for (const source of [incentives, feedback, overtime]) {
+    for (const source of [incentives, feedback]) {
       expect(source).toContain('<LoadingState />');
       expect(source).toContain('<ErrorState');
       expect(source).toContain('onRetry={() => void load()}');
@@ -49,7 +48,7 @@ describe('Mini App mobile UX', () => {
   });
 
   it('keeps headers clear of duplicate home actions', () => {
-    for (const source of [incentives, feedback, overtime, adminConsole, appsAdmin]) {
+    for (const source of [incentives, feedback, adminConsole, appsAdmin]) {
       expect(source).not.toContain('actions={<Button');
     }
   });
@@ -66,11 +65,6 @@ describe('Mini App mobile UX', () => {
     expect(feedback).toContain('aria-label="Visibility"');
     expect(feedback).toContain('aria-pressed={anonymous}');
     expect(feedback).toContain('disabled={!content.trim() || restricted}');
-  });
-
-  it('shows skeletons while switching overtime events', () => {
-    expect(overtime).toContain('setDetailLoading(true)');
-    expect(overtime).toContain('<Skeleton />');
   });
 
   it('uses compact mobile service rows on Home', () => {

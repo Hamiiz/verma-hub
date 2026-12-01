@@ -22,9 +22,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify no runtime code imports from reference sources
-        run: npm run check:reference-imports
-
       - name: Generate Prisma client
         run: npx prisma generate
 

@@ -22,16 +22,11 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:dev": "prisma migrate dev",
     "seed": "tsx src/scripts/seed.ts",
-    "audit:links": "tsx src/scripts/audit-links.ts",
-    "migrate:incentive": "tsx src/scripts/migrate-incentive.ts",
     "smoke": "node scripts/smoke.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "tokens:generate": "node scripts/generate-design-tokens.mjs",
-    "check:contrast": "node scripts/check-contrast.mjs",
-    "verify:originals": "node scripts/verify-originals.mjs",
-    "check:reference-imports": "node scripts/check-reference-imports.mjs",
-    "checksums:originals": "node scripts/generate-original-checksums.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.5.0",

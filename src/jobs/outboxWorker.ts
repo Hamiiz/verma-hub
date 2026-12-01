@@ -56,6 +56,9 @@ export function buildTelegramRequest(payload: OutboxPayload): { method: string; 
     if (payload.message && method !== 'sendSticker' && method !== 'sendVideoNote') {
       body.caption = payload.message;
     }
+  } else if (method === 'sendDocument') {
+    // Generated CSV uploads arrive through `fileContent`; the message is the caption.
+    if (payload.message) body.caption = payload.message;
   } else if (method === 'sendMessage' || method === 'editMessageText') {
     if (payload.message === undefined) throw new Error('message is required');
     body.text = payload.message;
@@ -133,9 +136,9 @@ export async function sendTelegramMessage(payload: OutboxPayload): Promise<void>
   if (upload) delete body.document;
   const messageId = await callTelegram(method, body, upload);
 
-  if (payload.overtimeEventId && messageId) {
-    await prisma.overtimeEvent.updateMany({
-      where: { id: payload.overtimeEventId, announcementMessageId: null },
+  if (payload.otlockEventId && messageId) {
+    await prisma.oTLockEvent.updateMany({
+      where: { id: payload.otlockEventId, announcementMessageId: null },
       data: { announcementMessageId: BigInt(messageId) },
     });
   }

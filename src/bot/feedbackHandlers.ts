@@ -249,11 +249,8 @@ export function registerFeedbackCommands(bot: Telegraf): void {
     );
   });
 
-  bot.command('cancel', async (ctx) => {
-    const c = identity(ctx);
-    await takeWizard(c.telegramId);
-    await ctx.reply('Cancelled.');
-  });
+  // `/cancel` is owned by the central command router in handlers.ts so it can
+  // detect an active OT wizard before clearing any other conversational state.
 }
 
 function cOr(ctx: Context): string {

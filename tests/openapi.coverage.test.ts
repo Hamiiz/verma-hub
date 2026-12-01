@@ -8,7 +8,6 @@ import { feedbackRouter } from '../src/api/routes/feedback';
 import { healthRouter } from '../src/api/routes/health';
 import { incentiveRouter } from '../src/api/routes/incentive';
 import { internalRouter } from '../src/api/routes/internal';
-import { overtimeRouter } from '../src/api/routes/overtime';
 
 interface RouterLayer {
   route?: { path: string; methods: Record<string, boolean> };
@@ -43,7 +42,6 @@ describe('OpenAPI coverage', () => {
       ['/internal', internalRouter],
       ['/api/incentives', incentiveRouter],
       ['/api/feedback', feedbackRouter],
-      ['/api/overtime', overtimeRouter],
       ['/api/admin', adminRouter],
     ] as Array<[string, Router]>) {
       collectRoutes(router, prefix, routes);

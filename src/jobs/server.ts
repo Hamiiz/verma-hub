@@ -5,7 +5,7 @@ import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
 import { pruneExpired } from './maintenance';
 import { processOutbox } from './outboxWorker';
-import { scanOverdueDeadlines } from '../domain/overtime/service';
+import { scanOverdueDeadlines } from '../otlock/domain';
 
 export function startWorkers() {
   let running = false;

@@ -11,8 +11,8 @@ import { isAppScreen, navItems } from '../src/web/lib/navigation';
 describe('app registry', () => {
   it('keeps one canonical id for every app', () => {
     expect(new Set(APP_IDS).size).toBe(APP_IDS.length);
-    expect(APP_IDS).toEqual(['feedback', 'overtime', 'incentives', 'timeoff']);
-    expect(ROUTABLE_APP_IDS).toEqual(['feedback', 'overtime', 'incentives', 'timeoff']);
+    expect(APP_IDS).toEqual(['feedback', 'incentives', 'timeoff']);
+    expect(ROUTABLE_APP_IDS).toEqual(['feedback', 'incentives', 'timeoff']);
   });
 
   it('marks timeoff as visible and routable', () => {
@@ -31,7 +31,6 @@ describe('app registry', () => {
     expect(navItems(false).map((item) => item.id)).toEqual([
       'home',
       'feedback',
-      'overtime',
       'incentives',
       'timeoff',
     ]);

@@ -1,4 +1,4 @@
-export type AppId = 'feedback' | 'overtime' | 'incentives' | 'timeoff';
+export type AppId = 'feedback' | 'incentives' | 'timeoff';
 export type RoutableAppId = AppId;
 
 export interface AppDefinition {
@@ -22,15 +22,6 @@ export const APP_CATALOG: readonly AppDefinition[] = [
     title: 'Feedback',
     label: 'Anonymous reports',
     body: 'Submit a report, choose an alias and follow replies without exposing your identity.',
-    available: true,
-    defaultHidden: false,
-  },
-  {
-    id: 'overtime',
-    navLabel: 'Overtime',
-    title: 'Overtime',
-    label: 'Event signups',
-    body: 'Browse open events, review your signups and check your agent status.',
     available: true,
     defaultHidden: false,
   },
