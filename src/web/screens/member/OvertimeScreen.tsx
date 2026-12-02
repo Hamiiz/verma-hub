@@ -88,7 +88,7 @@ export function OvertimeScreen({ onHome, session }: OvertimeScreenProps) {
     try {
       const saved = await api<{ agentName: string }>('/api/overtime/profile', { method: 'POST', body: JSON.stringify({ agentName: nameInput.trim() }) });
       setAgentName(saved.agentName);
-    } catch (error) { action.run(async () => { throw error; }); }
+    } catch (error) { await action.run(async () => { throw error; }, 'Name saved.'); }
     finally { setBusy(false); }
   };
 
@@ -103,7 +103,7 @@ export function OvertimeScreen({ onHome, session }: OvertimeScreenProps) {
       if (failures.length) throw new Error(`Some days could not be saved: ${failures.map((row) => `${row.day} (${row.status.replaceAll('_', ' ')})`).join(', ')}`);
       setSelectedEvent(null); setDays([]); setHours({}); setClassType(''); setReviewSignup(false);
       await load();
-    } catch (error) { action.run(async () => { throw error; }); }
+    } catch (error) { await action.run(async () => { throw error; }, 'Signup submitted.'); }
     finally { setBusy(false); }
   };
 

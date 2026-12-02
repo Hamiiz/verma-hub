@@ -18,6 +18,12 @@ const paths: Record<IconId, ReactNode> = {
       <path d="M8 3v4M16 3v4M4 10h16" />
     </>
   ),
+  overtime: (
+    <>
+      <path d="M12 3v18M4.5 7.5 19.5 16.5M4.5 16.5 19.5 7.5" />
+      <circle cx="12" cy="12" r="8" />
+    </>
+  ),
   admin: (
     <>
       <circle cx="12" cy="12" r="3" />
