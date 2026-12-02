@@ -1295,7 +1295,7 @@ async function cmdMyOt(ctx: Context): Promise<void> {
     lines.push(`📦 *${esc(rows[0].eventTitle ?? 'OT')}*`);
     for (const signup of sortSignupRows(rows)) {
       lines.push(
-        `  ${signup.day}: *${hoursLabel(signup.hours)}* - ${classLabel(signup.classType)}`,
+        `  • ${signup.day}: *${hoursLabel(signup.hours)}* — ${classLabel(signup.classType)}`,
       );
     }
     lines.push('');
@@ -1314,7 +1314,7 @@ async function cmdMyOt(ctx: Context): Promise<void> {
       lines.push(`  ${esc(rows[0].eventTitle ?? 'OT')}:`);
       for (const signup of sortSignupRows(rows)) {
         lines.push(
-          `    ${signup.day}: ${hoursLabel(signup.hours)} - ${classLabel(signup.classType)}`,
+          `    • ${signup.day}: ${hoursLabel(signup.hours)} — ${classLabel(signup.classType)}`,
         );
       }
     }
@@ -1734,9 +1734,16 @@ async function handleDayToggle(ctx: Context): Promise<void> {
   const match = matchOf(ctx);
   const token = match[1] ?? '';
   const day = match[2] ?? '';
-  await userSessionTokenOk(ctx, id, token);
+  if (!(await userSessionTokenOk(ctx, id, token))) return;
   const session = await loadUserSession(id);
-  if (!session?.eventDays) return;
+  if (!session?.eventDays) {
+    await clearUserSession(id);
+    await editOrReply(
+      ctx,
+      'This signup session is no longer valid (it may have expired). Please send /start again.',
+    );
+    return;
+  }
   const selected = session.selectedDays ?? (session.selectedDays = []);
   if (selected.includes(day)) selected.splice(selected.indexOf(day), 1);
   else selected.push(day);
