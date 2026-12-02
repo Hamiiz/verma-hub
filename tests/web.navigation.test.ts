@@ -27,7 +27,7 @@ const adminSources = [
 describe('Mini App member navigation', () => {
   it('routes every module from the app shell', () => {
     expect(app).toContain('NavBar');
-    for (const screen of ['feedback', 'incentives', 'timeoff', 'admin']) {
+    for (const screen of ['feedback', 'incentives', 'timeoff', 'overtime', 'admin']) {
       expect(app).toContain(`active === '${screen}'`);
     }
     expect(app).toContain("active === 'admin' && canAdmin");
@@ -39,17 +39,20 @@ describe('Mini App member navigation', () => {
       'feedback',
       'incentives',
       'timeoff',
+      'overtime',
     ]);
     expect(navItems(true).map((item) => item.id)).toEqual([
       'home',
       'feedback',
       'incentives',
       'timeoff',
+      'overtime',
       'admin',
     ]);
     expect(navItems(false, ['feedback']).map((item) => item.id)).toEqual(['home', 'feedback']);
     expect(isAppScreen('incentives')).toBe(true);
     expect(isAppScreen('timeoff')).toBe(true);
+    expect(isAppScreen('overtime')).toBe(true);
     expect(isAppScreen('unknown')).toBe(false);
   });
 

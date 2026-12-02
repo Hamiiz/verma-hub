@@ -73,9 +73,9 @@ describe('Mini App component behavior', () => {
     expect(html).toContain('Content');
   });
 
-  it('keeps five primary nav items and keeps everything on the bar', () => {
+  it('keeps five primary nav items and puts the sixth item in More', () => {
     expect(primaryNavItems(true)).toHaveLength(5);
-    expect(overflowNavItems(true)).toEqual([]);
+    expect(overflowNavItems(true)).toEqual([{ id: 'admin', label: 'Admin' }]);
     expect(overflowNavItems(false)).toEqual([]);
 
     const html = renderToStaticMarkup(
@@ -83,11 +83,11 @@ describe('Mini App component behavior', () => {
         active: 'admin',
         canAdmin: true,
         onNavigate: () => undefined,
-        visibleAppIds: ['feedback', 'incentives', 'timeoff'],
+        visibleAppIds: ['feedback', 'incentives', 'timeoff', 'overtime'],
       }),
     );
 
-    expect(html).not.toContain('More');
+    expect(html).toContain('More');
     expect(html).toContain('aria-current="page"');
   });
 });
