@@ -76,6 +76,7 @@ import {
   sortDays,
   splitTextForTelegram,
 } from './format';
+import { normalizeReplyMarkup } from './markup';
 import {
   adminClassKeyboard,
   announcementKeyboard,
@@ -187,7 +188,7 @@ async function editOrReply(ctx: Context, text: string, extra?: Extra): Promise<v
 async function editMarkup(ctx: Context, markup: unknown): Promise<void> {
   if (!ctx.callbackQuery) return;
   try {
-    await ctx.editMessageReplyMarkup(markup as never);
+    await ctx.editMessageReplyMarkup(normalizeReplyMarkup(markup) as never);
   } catch (error) {
     if (!isNotModified(error)) throw error;
   }
@@ -243,7 +244,7 @@ function sortSignupRows(rows: OtSignup[]): OtSignup[] {
 }
 
 function sessionReplyMarkup(markup: unknown): Extra {
-  return { reply_markup: markup };
+  return { reply_markup: normalizeReplyMarkup(markup) };
 }
 
 // ── User signup wizard ───────────────────────────────────────────────────────
