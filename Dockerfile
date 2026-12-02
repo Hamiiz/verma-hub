@@ -16,11 +16,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json* ./
 RUN npm ci --omit=dev --fetch-retries=10 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=60000 --no-audit --no-fund && npm cache clean --force
-# The runtime only executes node, so drop the base image's bundled npm toolchain.
-# It ships its own dependency tree (e.g. cross-spawn) that is irrelevant here and
-# otherwise shows up as a vulnerability in image scans.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-    /usr/local/lib/node_modules/corepack /usr/local/bin/corepack /root/.npm
+# The base image's npm bundles cross-spawn, which current Trivy databases flag as
+# critical. Keep npm (deploy commands use `npm run` / `npx`) but install a current
+# npm, which uses @npmcli/promise-spawn instead.
+RUN npm install -g npm@11.20.0 --no-audit --no-fund \
+    && rm -rf /usr/local/lib/node_modules/npm/node_modules/cross-spawn \
+    && npm cache clean --force
 COPY --from=deps /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
