@@ -1,4 +1,4 @@
-export type AppId = 'feedback' | 'incentives' | 'timeoff';
+export type AppId = 'feedback' | 'incentives' | 'timeoff' | 'overtime';
 export type RoutableAppId = AppId;
 
 export interface AppDefinition {
@@ -40,6 +40,15 @@ export const APP_CATALOG: readonly AppDefinition[] = [
     title: 'Time Off',
     label: 'Availability requests',
     body: 'Open the Time Off workspace and review the current request status.',
+    available: true,
+    defaultHidden: false,
+  },
+  {
+    id: 'overtime',
+    navLabel: 'Overtime',
+    title: 'Overtime',
+    label: 'Extra shift signups',
+    body: 'Review open overtime shifts, manage signups and follow your commitments.',
     available: true,
     defaultHidden: false,
   },

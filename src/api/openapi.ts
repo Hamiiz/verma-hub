@@ -104,6 +104,36 @@ export const openapiDocument = {
         responses: { ...ok('Profile'), 403: { description: 'NOT_LINKED' } },
       },
     },
+    '/api/overtime/me': {
+      get: {
+        tags: ['Overtime'], security: bearer, summary: 'Saved agent name, active signups and closed history',
+        responses: ok('The name is immutable after first signup'),
+      },
+    },
+    '/api/overtime/events': {
+      get: {
+        tags: ['Overtime'], security: bearer, summary: 'Open OT events with this agent’s day eligibility',
+        responses: ok('Open events, available slots, capacity and signup conflicts'),
+      },
+    },
+    '/api/overtime/profile': {
+      post: {
+        tags: ['Overtime'], security: bearer, summary: 'Set the roster name once for this Telegram account',
+        requestBody: jsonBody(object({ agentName: { type: 'string', minLength: 2, maxLength: 100 } }, ['agentName'])),
+        responses: ok('Saved immutable agent name; existing names are returned unchanged'),
+      },
+    },
+    '/api/overtime/signup': {
+      post: {
+        tags: ['Overtime'], security: bearer, summary: 'Submit selected days and validate them atomically against OT rules',
+        requestBody: jsonBody(object({ eventId: { type: 'integer' }, selections: { type: 'array', items: { type: 'object' } }, classType: { type: 'string' } }, ['eventId', 'selections', 'classType'])),
+        responses: ok('Per-day signup outcomes and current active signups'),
+      },
+    },
+    '/api/overtime/admin/events': {
+      get: { tags: ['Overtime'], security: bearer, summary: 'List OT events and signup details (overtime admin)', responses: ok('Events and signups') },
+      post: { tags: ['Overtime'], security: bearer, summary: 'Create and announce an OT event (overtime admin)', responses: ok('Created event') },
+    },
     '/api/incentives/current': {
       get: {
         tags: ['Incentives'],

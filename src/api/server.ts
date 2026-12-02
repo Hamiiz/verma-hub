@@ -12,6 +12,7 @@ import { authRouter } from './routes/auth';
 import { feedbackRouter } from './routes/feedback';
 import { healthRouter } from './routes/health';
 import { incentiveRouter } from './routes/incentive';
+import { overtimeRouter } from './routes/overtime';
 import { internalRouter } from './routes/internal';
 
 export function createApp(mount?: (app: Express) => void) {
@@ -33,6 +34,7 @@ export function createApp(mount?: (app: Express) => void) {
   app.use('/internal', internalRouter);
   app.use('/api/apps', appsRouter);
   app.use('/api/incentives', incentiveRouter);
+  app.use('/api/overtime', overtimeRouter);
   app.use('/api/feedback', feedbackRouter);
   app.use('/api/admin', adminRouter);
 

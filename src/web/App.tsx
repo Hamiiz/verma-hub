@@ -11,6 +11,7 @@ import { FeedbackScreen } from './screens/member/FeedbackScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { IncentivesScreen } from './screens/member/IncentivesScreen';
 import { TimeOffScreen } from './screens/member/TimeOffScreen';
+import { OvertimeScreen } from './screens/member/OvertimeScreen';
 
 function initialScreen(): AppScreen {
   if (typeof window === 'undefined') return 'home';
@@ -91,6 +92,9 @@ export function App() {
     }
     if (active === 'timeoff') {
       return <TimeOffScreen onHome={goHome} />;
+    }
+    if (active === 'overtime') {
+      return <OvertimeScreen onHome={goHome} session={session} />;
     }
     if (active === 'admin' && canAdmin) {
       return (

@@ -98,7 +98,9 @@ export async function upsertAgent(input: {
   });
   const row = await prisma.oTLockAgent.upsert({
     where: { telegramId: input.telegramId },
-    update: { telegramUsername: input.telegramUsername, agentName: input.agentName },
+    // The roster name is a one-time identity. Later bot/app signups may refresh
+    // the Telegram username, but must never overwrite the saved agent name.
+    update: { telegramUsername: input.telegramUsername },
     create: {
       telegramId: input.telegramId,
       telegramUsername: input.telegramUsername,

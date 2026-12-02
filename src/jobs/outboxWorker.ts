@@ -49,7 +49,7 @@ export function buildTelegramRequest(payload: OutboxPayload): { method: string; 
     body.chat_id = chatId;
   }
 
-  if (MEDIA_METHODS.has(method)) {
+  if (MEDIA_METHODS.has(method) && !(method === 'sendDocument' && payload.fileContent !== undefined)) {
     if (!payload.mediaFileId) throw new Error('mediaFileId is required for media messages');
     body[MEDIA_FIELDS[method]!] = payload.mediaFileId;
     // Telegram stickers and video notes cannot carry captions.

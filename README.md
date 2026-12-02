@@ -78,6 +78,7 @@ npm run dev:jobs
 - `npm run dev:web` serves the app at `http://localhost:5173/app/` and proxies API, auth, internal and health requests to port 3000.
 - `npm run build` emits the static app to `dist/web`. The same Express service serves it at `/app`; there is no separate Mini App deployment.
 - `npm run tokens:generate` regenerates CSS variables. `npm run check:contrast` verifies both Telegram themes.
+- Overtime is available as its own Mini App module and uses the OTLock tables and validation rules. First-time agents save their roster name once; subsequent Mini App and bot signups keep that name fixed. Admins can publish/edit events, review signups, export CSVs, close signup for review and approve final lists.
 
 With Docker instead:
 
