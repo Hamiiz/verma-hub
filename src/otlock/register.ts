@@ -572,6 +572,7 @@ async function pickDaysText(
   }
   if (selected.includes(day)) selected.splice(selected.indexOf(day), 1);
   else selected.push(day);
+  await saveUserSession(id, session);
 
   const ordered = sortDays(selected);
   await reply(
