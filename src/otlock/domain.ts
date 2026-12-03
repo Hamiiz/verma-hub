@@ -3,6 +3,9 @@ import { logger } from '../infra/logger';
 import { enqueue } from '../infra/outbox';
 import { once, release } from '../infra/idempotency';
 import { getScopes } from '../bot/apiClient';
+import { envSuperAdminIds } from '../domain/appAccess';
+import { SCOPES } from '../domain/scopes';
+import { getActiveUsersWithScope } from '../domain/users';
 import {
   getDynamicAdmins,
   isDynamicAdmin,
@@ -31,7 +34,9 @@ export function parseIdList(raw: string): string[] {
 }
 
 export function staticAdminIds(): Set<string> {
-  return new Set([...parseIdList(env.ADMIN_IDS), ...parseIdList(env.OT_ADMIN_IDS)]);
+  // Environment super admins (INITIAL_ADMIN_IDS ∪ ADMIN_IDS) plus the legacy
+  // OT-only list. Dynamic OT admins are added separately.
+  return new Set([...envSuperAdminIds(), ...parseIdList(env.OT_ADMIN_IDS)]);
 }
 
 export function isStaticAdmin(telegramId: string): boolean {
@@ -63,8 +68,8 @@ export interface AdminIdentity {
 }
 
 /**
- * OT admins are: environment IDs, the dedicated OT admin list, dynamic rows in
- * otlock_admins, or a platform role carrying overtime.admin / platform_admin.
+ * OT admins are: environment super admins, the dedicated OT admin list, dynamic
+ * rows in otlock_admins, or an active role carrying overtime.admin.
  */
 export async function isOtAdmin(identity: AdminIdentity): Promise<boolean> {
   const id = identity.telegramId;
@@ -82,7 +87,7 @@ export async function isOtAdmin(identity: AdminIdentity): Promise<boolean> {
       lastName: identity.lastName ?? undefined,
       chatId: identity.chatId,
     });
-    return scopes.includes('overtime.admin') || scopes.includes('platform_admin');
+    return scopes.includes(SCOPES.OVERTIME_ADMIN);
   } catch {
     return false;
   }
@@ -92,6 +97,8 @@ export async function adminRecipients(): Promise<string[]> {
   const ids = staticAdminIds();
   const dynamic = await getDynamicAdmins().catch(() => []);
   for (const row of dynamic) ids.add(row.telegramId.toString());
+  const scoped = await getActiveUsersWithScope(SCOPES.OVERTIME_ADMIN).catch(() => []);
+  for (const telegramId of scoped) ids.add(telegramId);
   return [...ids].sort((a, b) => Number(a) - Number(b));
 }
 

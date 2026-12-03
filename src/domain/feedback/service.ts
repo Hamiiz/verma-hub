@@ -2,6 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { env } from '../../config/env';
 import { enqueue } from '../../infra/outbox';
 import { prisma } from '../../infra/prisma';
+import { envSuperAdminIds } from '../appAccess';
+import { SCOPES } from '../scopes';
+import { getActiveUsersWithScope } from '../users';
 
 export type MediaType =
   | 'PHOTO'
@@ -231,7 +234,6 @@ export async function getStats() {
  * No feedback content or sender id is stored on any readable table.
  */
 export async function submitFeedback(input: FeedbackSubmissionInput) {
-  if (!env.ADMIN_CHAT_ID) throw new FeedbackError('ADMIN_CHAT_ID is not configured', 'NO_ADMIN_CHAT');
   if (!input.content && !input.mediaFileId) {
     throw new FeedbackError('Please send text or media.', 'EMPTY_FEEDBACK');
   }
@@ -254,17 +256,30 @@ export async function submitFeedback(input: FeedbackSubmissionInput) {
     content: input.content,
     mediaType: input.mediaType,
   });
-  const token = randomBytes(24).toString('hex');
-  const method = input.mediaType ? MEDIA_METHOD[input.mediaType] ?? 'sendMessage' : 'sendMessage';
+  // Fan out to every active feedback admin DM, while keeping the configured
+  // admin group as an additional sink when one is set.
+  const recipients = new Set<string>(
+    await getActiveUsersWithScope(SCOPES.FEEDBACK_ADMIN).catch(() => []),
+  );
+  for (const adminId of envSuperAdminIds()) recipients.add(adminId);
+  if (env.ADMIN_CHAT_ID) recipients.add(env.ADMIN_CHAT_ID);
+  if (recipients.size === 0) {
+    throw new FeedbackError('No feedback admins are configured', 'NO_ADMIN_CHAT');
+  }
 
-  await enqueue('feedback', 'FEEDBACK_NOTIFICATION', {
-    chatId: env.ADMIN_CHAT_ID,
-    method,
-    ...(input.mediaFileId ? { mediaFileId: input.mediaFileId } : {}),
-    message,
-    parseMode: 'HTML',
-    route: { token, telegramId: input.telegramId, senderLabel: label },
-  });
+  const method = input.mediaType ? MEDIA_METHOD[input.mediaType] ?? 'sendMessage' : 'sendMessage';
+  for (const chatId of recipients) {
+    // One sealed route per delivered message so replies map back correctly.
+    const token = randomBytes(24).toString('hex');
+    await enqueue('feedback', 'FEEDBACK_NOTIFICATION', {
+      chatId,
+      method,
+      ...(input.mediaFileId ? { mediaFileId: input.mediaFileId } : {}),
+      message,
+      parseMode: 'HTML',
+      route: { token, telegramId: input.telegramId, senderLabel: label },
+    });
+  }
 
   return { alias, anonymous: input.anonymous, categoryName: categoryName ?? 'General' };
 }

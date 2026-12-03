@@ -27,5 +27,7 @@ export function verifyToken(token: string): AccessClaims {
 }
 
 export function hasScope(claims: AccessClaims, scope: string): boolean {
-  return claims.scopes.includes(scope) || claims.scopes.includes('platform_admin');
+  // Scopes are explicit. Environment super admins receive every scope when the
+  // token is issued, so platform_admin never implies app access on its own.
+  return claims.scopes.includes(scope);
 }

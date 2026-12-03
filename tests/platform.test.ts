@@ -33,6 +33,13 @@ describe('platform primitives', () => {
     expect(hasScope(claims, 'overtime.admin')).toBe(false);
   });
 
+  it('does not let platform_admin imply an app scope', () => {
+    const claims = { telegramId: '12345', scopes: ['platform_admin'] };
+    expect(hasScope(claims, 'platform_admin')).toBe(true);
+    expect(hasScope(claims, 'feedback.admin')).toBe(false);
+    expect(hasScope(claims, 'overtime.admin')).toBe(false);
+  });
+
   it('rejects tampered tokens', () => {
     const token = issueToken({ telegramId: '12345', scopes: ['user'] });
     expect(() => verifyToken(`${token}tampered`)).toThrow();

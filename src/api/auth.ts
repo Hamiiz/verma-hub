@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { envSuperAdminScopes } from '../domain/appAccess';
 import { SCOPES } from '../domain/scopes';
 import { getActiveScopes } from '../domain/users';
 import { env } from '../config/env';
@@ -61,7 +62,10 @@ export async function issueBotToken(
   extras: Partial<Pick<AccessClaims, 'isAdminGroupMember' | 'chatId' | 'username' | 'firstName' | 'lastName'>> = {},
 ) {
   const dbScopes = await getActiveScopes(telegramId);
-  const granted = Array.from(new Set([SCOPES.USER, ...dbScopes]));
+  // Environment super admins hold every scope even before the role seed runs.
+  const granted = Array.from(
+    new Set([SCOPES.USER, ...dbScopes, ...envSuperAdminScopes(telegramId)]),
+  );
   const scopes = requestedScopes
     ? granted.filter((s) => requestedScopes.includes(s))
     : granted;

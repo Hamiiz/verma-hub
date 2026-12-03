@@ -1,7 +1,7 @@
 import type { Context, Telegraf } from 'telegraf';
 import { env } from '../config/env';
 import { hiddenAppIds } from '../domain/appVisibility';
-import { SCOPES } from '../domain/scopes';
+import { ADMIN_SCOPES, SCOPES } from '../domain/scopes';
 import { checkRateLimit } from '../infra/rateLimit';
 import { logger } from '../infra/logger';
 import { ApiError, api, getScopes, type ApiContext } from './apiClient';
@@ -58,7 +58,7 @@ async function isAdmin(ctx: Context): Promise<boolean> {
   try {
     const c = info(ctx);
     const scopes = await getScopes(c.telegramId, c);
-    return scopes.includes(SCOPES.INCENTIVE_ADMIN) || scopes.includes(SCOPES.PLATFORM_ADMIN);
+    return scopes.includes(SCOPES.INCENTIVE_ADMIN);
   } catch {
     return false;
   }
@@ -529,16 +529,16 @@ export function registerHandlers(bot: Telegraf): void {
     const sub = (args[0] ?? 'help').toLowerCase();
     try {
       if (sub === 'list') {
-        const rows = await api<Array<{ telegramId: string; scope: string; isActive: boolean }>>(
-          c.telegramId,
-          '/api/admin/roles',
-          {},
-          c,
-        );
+        const rows = await api<
+          Array<{ telegramId: string; scope: string; isActive: boolean; isEnvSuperAdmin?: boolean }>
+        >(c.telegramId, '/api/admin/roles', {}, c);
         const active = rows.filter((r) => r.isActive);
         await ctx.reply(
           active.length
-            ? `Active roles:\n${active.slice(0, 40).map((r) => `${r.telegramId} — ${r.scope}`).join('\n')}`.slice(0, 4000)
+            ? `Active roles:\n${active
+                .slice(0, 40)
+                .map((r) => `${r.telegramId} — ${r.scope}${r.isEnvSuperAdmin ? ' (env)' : ''}`)
+                .join('\n')}`.slice(0, 4000)
             : 'No active roles found.',
         );
         return;
@@ -547,6 +547,9 @@ export function registerHandlers(bot: Telegraf): void {
         const telegramId = args[1]?.replace(/^@/, '');
         const scope = args[2] ?? SCOPES.PLATFORM_ADMIN;
         if (!telegramId || !/^\d+$/.test(telegramId)) return void ctx.reply('Usage: /admin add <telegram_id> [scope]');
+        if (!(ADMIN_SCOPES as string[]).includes(scope)) {
+          return void ctx.reply(`Unknown scope. Use one of: ${ADMIN_SCOPES.join(', ')}`);
+        }
         await api(c.telegramId, '/api/admin/roles', { method: 'POST', body: { telegramId, scope } }, c);
         await ctx.reply(`Role added: ${telegramId} ${scope}`);
         return;
@@ -555,12 +558,21 @@ export function registerHandlers(bot: Telegraf): void {
         const telegramId = args[1]?.replace(/^@/, '');
         const scope = args[2] ?? SCOPES.PLATFORM_ADMIN;
         if (!telegramId || !/^\d+$/.test(telegramId)) return void ctx.reply('Usage: /admin remove <telegram_id> [scope]');
+        if (!(ADMIN_SCOPES as string[]).includes(scope)) {
+          return void ctx.reply(`Unknown scope. Use one of: ${ADMIN_SCOPES.join(', ')}`);
+        }
         await api(c.telegramId, `/api/admin/roles/${telegramId}/${encodeURIComponent(scope)}`, { method: 'DELETE' }, c);
         await ctx.reply(`Role removed: ${telegramId} ${scope}`);
         return;
       }
       await ctx.reply(
-        'Admin commands:\n/admin list\n/admin add <telegram_id> [scope]\n/admin remove <telegram_id> [scope]\n/admin help',
+        'Admin commands:\n' +
+          '/admin list\n' +
+          '/admin add <telegram_id> [scope]\n' +
+          '/admin remove <telegram_id> [scope]\n' +
+          '/admin help\n\n' +
+          `Scopes: ${ADMIN_SCOPES.join(', ')}\n` +
+          'Environment super admins hold every scope and cannot be revoked.',
       );
     } catch (error) {
       await fail(ctx, error, 'Admin command failed.');

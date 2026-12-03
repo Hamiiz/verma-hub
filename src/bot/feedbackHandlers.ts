@@ -1,5 +1,6 @@
 import type { Context, Telegraf } from 'telegraf';
 import { env } from '../config/env';
+import { SCOPES } from '../domain/scopes';
 import { api, ApiError, getScopes, type ApiContext } from './apiClient';
 import { setWizard, takeWizard, peekWizard } from './wizards';
 import { logger } from '../infra/logger';
@@ -26,10 +27,17 @@ async function isFeedbackAdmin(ctx: Context): Promise<boolean> {
   const c = identity(ctx);
   try {
     const scopes = await getScopes(c.telegramId, c);
-    return scopes.includes('feedback.admin') || scopes.includes('platform_admin');
+    return scopes.includes(SCOPES.FEEDBACK_ADMIN);
   } catch {
     return false;
   }
+}
+
+/** Replies are accepted in the configured admin group or a feedback admin DM. */
+async function canReplyToFeedback(ctx: Context): Promise<boolean> {
+  if (env.ADMIN_CHAT_ID && String(ctx.chat?.id) === env.ADMIN_CHAT_ID) return true;
+  if (ctx.chat?.type !== 'private') return false;
+  return isFeedbackAdmin(ctx);
 }
 
 /** `/feedback` — uses the saved anonymous mode and follows the legacy category-first flow. */
@@ -345,9 +353,9 @@ export async function handleAdminReply(ctx: Context): Promise<boolean> {
   const message = ctx.message;
   if (!message || !('text' in message) || !message.text || message.text.startsWith('/')) return false;
   if (!('reply_to_message' in message) || !message.reply_to_message) return false;
-  if (env.ADMIN_CHAT_ID && String(ctx.chat?.id) !== env.ADMIN_CHAT_ID) return false;
   const replyTo = message.reply_to_message;
   if (replyTo.from?.is_bot !== true) return false;
+  if (!(await canReplyToFeedback(ctx))) return false;
 
   const c = identity(ctx);
   let confirmationId: number | undefined;
