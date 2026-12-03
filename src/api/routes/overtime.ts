@@ -23,7 +23,7 @@ const safeJson = (value: unknown) => JSON.parse(JSON.stringify(value, (_key, ite
 const admin = asyncRoute(async (req, _res, next) => {
   const claims = claimsOf(req);
   const { isOtAdmin } = await import('../../otlock/domain');
-  if (!claims.scopes.includes(SCOPES.OVERTIME_ADMIN) && !claims.scopes.includes(SCOPES.PLATFORM_ADMIN) && !(await isOtAdmin(claims))) {
+  if (!claims.scopes.includes(SCOPES.OVERTIME_ADMIN) && !(await isOtAdmin(claims))) {
     throw new HttpError(403, 'Overtime admin access required.', 'FORBIDDEN');
   }
   next();

@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { AppShell, Tabs } from '../components';
+import { AppShell, EmptyState, Tabs } from '../components';
 import type { Session } from '../lib/api';
 import { COPY } from '../lib/copy';
 import { canManage, scopeLabel, SCOPES } from '../lib/session';
+import { AppAdminPlaceholder } from './admin/AppAdminPlaceholder';
 import { AppsAdmin } from './admin/AppsAdmin';
 import { FeedbackAdmin } from './admin/FeedbackAdmin';
 import { IncentiveAdmin } from './admin/IncentiveAdmin';
 import { RolesAdmin } from './admin/RolesAdmin';
 
-type AdminTab = 'feedback' | 'incentives' | 'apps' | 'roles';
+type AdminTab = 'feedback' | 'incentives' | 'overtime' | 'timeoff' | 'apps' | 'roles';
 
 interface AdminConsoleProps {
   session: Session;
@@ -19,6 +20,8 @@ interface AdminConsoleProps {
 const tabs = [
   { id: 'feedback', label: 'Feedback', scope: SCOPES.FEEDBACK_ADMIN },
   { id: 'incentives', label: 'Incentives', scope: SCOPES.INCENTIVE_ADMIN },
+  { id: 'overtime', label: 'Overtime', scope: SCOPES.OVERTIME_ADMIN },
+  { id: 'timeoff', label: 'Time Off', scope: SCOPES.TIMEOFF_ADMIN },
   { id: 'apps', label: 'Apps', scope: SCOPES.PLATFORM_ADMIN },
   { id: 'roles', label: 'Roles', scope: SCOPES.PLATFORM_ADMIN },
 ] as const;
@@ -26,7 +29,9 @@ const tabs = [
 export function AdminConsole({ session, onHome, onAppsChanged }: AdminConsoleProps) {
   const [tab, setTab] = useState<AdminTab>('feedback');
   const available = tabs.filter((item) => canManage(session, item.scope));
-  const active = available.some((item) => item.id === tab) ? tab : available[0]?.id ?? 'feedback';
+  const active: AdminTab | undefined = available.some((item) => item.id === tab)
+    ? tab
+    : available[0]?.id;
 
   return (
     <AppShell
@@ -41,11 +46,19 @@ export function AdminConsole({ session, onHome, onAppsChanged }: AdminConsolePro
         items={available.map((item) => ({ id: item.id, label: item.label }))}
         label="Admin sections"
         onChange={(value) => setTab(value as AdminTab)}
-        value={active}
+        value={active ?? ''}
       />
       <section className="vh-section">
+        {!active ? (
+          <EmptyState
+            body="Ask a platform admin to grant the matching app admin scope."
+            title="No admin sections"
+          />
+        ) : null}
         {active === 'feedback' ? <FeedbackAdmin /> : null}
         {active === 'incentives' ? <IncentiveAdmin /> : null}
+        {active === 'overtime' ? <AppAdminPlaceholder appName="Overtime" /> : null}
+        {active === 'timeoff' ? <AppAdminPlaceholder appName="Time Off" /> : null}
         {active === 'apps' ? <AppsAdmin onChanged={onAppsChanged} /> : null}
         {active === 'roles' ? <RolesAdmin /> : null}
       </section>

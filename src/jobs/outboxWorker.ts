@@ -97,6 +97,8 @@ async function callTelegram(
   });
   if (!response.ok) {
     const text = (await response.text()).slice(0, 300);
+    // Editing a message to the same content is a no-op, not a delivery failure.
+    if (/message is not modified/i.test(text)) return undefined;
     throw new Error(`Telegram ${method} responded ${response.status}: ${text}`);
   }
   const data = (await response.json().catch(() => ({}))) as {
@@ -104,7 +106,10 @@ async function callTelegram(
     description?: string;
     result?: { message_id?: number };
   };
-  if (data.ok === false) throw new Error(`Telegram ${method} failed: ${data.description ?? 'ok=false'}`);
+  if (data.ok === false) {
+    if (/message is not modified/i.test(data.description ?? '')) return undefined;
+    throw new Error(`Telegram ${method} failed: ${data.description ?? 'ok=false'}`);
+  }
   return data.result?.message_id;
 }
 

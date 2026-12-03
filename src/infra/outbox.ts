@@ -4,6 +4,7 @@ import { logger } from './logger';
 
 export type OutboxKind =
   | 'INCENTIVE_UPDATE'
+  | 'ADMIN_SUMMARY'
   | 'BROADCAST'
   | 'MERGE_NOTICE'
   | 'FAREWELL'

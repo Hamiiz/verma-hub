@@ -32,3 +32,12 @@ export async function getActiveScopes(telegramId: string | bigint): Promise<stri
   });
   return roles.map((r) => r.scope);
 }
+
+/** Telegram IDs holding an active role for a scope, newest grants included. */
+export async function getActiveUsersWithScope(scope: string): Promise<string[]> {
+  const roles = await prisma.userRole.findMany({
+    where: { scope, isActive: true },
+    select: { telegramId: true },
+  });
+  return roles.map((r) => r.telegramId.toString());
+}

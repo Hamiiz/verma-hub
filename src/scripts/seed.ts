@@ -1,20 +1,12 @@
-import { env } from '../config/env';
+import { envSuperAdminIds } from '../domain/appAccess';
 import { APP_CATALOG } from '../domain/apps';
-import { SCOPES } from '../domain/scopes';
+import { ADMIN_SCOPES } from '../domain/scopes';
 import { ensureUser } from '../domain/users';
 import { prisma, disconnect } from '../infra/prisma';
 import { logger } from '../infra/logger';
 
-export function adminIds(): string[] {
-  return Array.from(
-    new Set(
-      [env.INITIAL_ADMIN_IDS, env.ADMIN_IDS]
-        .flatMap((value) => value.split(','))
-        .map((value) => value.trim())
-        .filter((value) => /^\d+$/.test(value)),
-    ),
-  );
-}
+/** Kept for callers that only need the env super admin ID list. */
+export const adminIds = envSuperAdminIds;
 
 export async function seed(): Promise<void> {
   for (const app of APP_CATALOG) {
@@ -33,12 +25,7 @@ export async function seed(): Promise<void> {
 
   for (const telegramId of ids) {
     await ensureUser(telegramId);
-    for (const scope of [
-      SCOPES.PLATFORM_ADMIN,
-      SCOPES.INCENTIVE_ADMIN,
-      SCOPES.FEEDBACK_ADMIN,
-      SCOPES.OVERTIME_ADMIN,
-    ]) {
+    for (const scope of ADMIN_SCOPES) {
       await prisma.userRole.upsert({
         where: { telegramId_scope: { telegramId: BigInt(telegramId), scope } },
         update: { isActive: true },

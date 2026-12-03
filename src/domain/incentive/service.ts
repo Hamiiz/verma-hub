@@ -1,6 +1,9 @@
 import { prisma } from '../../infra/prisma';
 import { enqueue } from '../../infra/outbox';
 import { logger } from '../../infra/logger';
+import { envSuperAdminIds } from '../appAccess';
+import { SCOPES } from '../scopes';
+import { getActiveUsersWithScope } from '../users';
 import { esc, money } from './format';
 import {
   calculateSimilarity,
@@ -485,6 +488,14 @@ export class IncentiveService {
       }
     }
 
+    await this.sendImportSummary({
+      month,
+      processed: results.processed,
+      errors: results.errors,
+      newUsersCreated: results.newUsersCreated,
+      notificationResults,
+    }).catch((error) => logger.warn({ err: error }, 'Incentive import summary failed'));
+
     return {
       processed: results.processed,
       errors: results.errors,
@@ -493,6 +504,39 @@ export class IncentiveService {
       newUsersCreated: results.newUsersCreated,
       notificationResults,
     };
+  }
+
+  /** DM every active incentive admin a short summary of an import run. */
+  async sendImportSummary(input: {
+    month: string;
+    processed: number;
+    errors: string[];
+    newUsersCreated: number;
+    notificationResults: { notified: number; failed: number } | null;
+  }) {
+    const recipients = new Set<string>(
+      await getActiveUsersWithScope(SCOPES.INCENTIVE_ADMIN).catch(() => []),
+    );
+    for (const adminId of envSuperAdminIds()) recipients.add(adminId);
+    if (recipients.size === 0) return;
+
+    const message = [
+      `📊 Incentive import — ${input.month}`,
+      `Processed: ${input.processed}`,
+      `New users: ${input.newUsersCreated}`,
+      `Errors: ${input.errors.length}`,
+      input.notificationResults
+        ? `Notifications: ${input.notificationResults.notified} sent, ${input.notificationResults.failed} failed`
+        : 'Notifications: none sent',
+    ].join('\n');
+
+    for (const telegramId of recipients) {
+      try {
+        await enqueue('incentive', 'ADMIN_SUMMARY', { telegramId, message });
+      } catch (error) {
+        logger.error({ err: error, telegramId }, 'Failed to queue incentive import summary');
+      }
+    }
   }
 
   // ── Notifications ─────────────────────────────────────────────────────────

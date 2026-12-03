@@ -325,10 +325,13 @@ export function formatAdminReview(input: ReviewInput): string {
 }
 
 function csvField(value: string): string {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.split('"').join('""')}"`;
+  // Spreadsheet formula injection: agent names are free text, so neutralise
+  // cells that Excel/Sheets would otherwise evaluate as a formula.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.split('"').join('""')}"`;
   }
-  return value;
+  return safe;
 }
 
 function csvRow(values: string[]): string {

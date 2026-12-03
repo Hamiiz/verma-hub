@@ -45,7 +45,7 @@ export function OvertimeScreen({ onHome, session }: OvertimeScreenProps) {
   const [newAdminId, setNewAdminId] = useState('');
   const [adminClasses, setAdminClasses] = useState<string[]>(CLASSES);
   const action = useAdminAction();
-  const isAdmin = dynamicAdmin || canManage(session, SCOPES.OVERTIME_ADMIN) || canManage(session, SCOPES.PLATFORM_ADMIN);
+  const isAdmin = dynamicAdmin || canManage(session, SCOPES.OVERTIME_ADMIN);
 
   const load = useCallback(async () => {
     try {

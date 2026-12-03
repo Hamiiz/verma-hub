@@ -115,6 +115,13 @@ describe('Admin console completeness', () => {
     expect(adminConsole).toContain('canManage(session, item.scope)');
   });
 
+  it('gives overtime and time off admins their own sections', () => {
+    expect(adminConsole).toContain("active === 'overtime'");
+    expect(adminConsole).toContain("active === 'timeoff'");
+    expect(adminConsole).toContain('AppAdminPlaceholder');
+    expect(adminConsole).toContain('No admin sections');
+  });
+
   it('covers the registered admin endpoints', () => {
     const endpoints = [
       '/api/admin/roles',

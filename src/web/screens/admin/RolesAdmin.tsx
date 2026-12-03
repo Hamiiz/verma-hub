@@ -11,6 +11,20 @@ interface Role {
   isActive: boolean;
   addedBy: string | null;
   createdAt: string;
+  isEnvSuperAdmin?: boolean;
+}
+
+const SCOPE_LABELS: Record<string, string> = {
+  feedback: 'Feedback admin',
+  incentive: 'Incentive admin',
+  overtime: 'Overtime admin',
+  timeoff: 'Time Off admin',
+  platform_admin: 'Platform admin',
+};
+
+function scopeLabel(scope: string): string {
+  const [prefix] = scope.split('.');
+  return SCOPE_LABELS[prefix] ?? SCOPE_LABELS[scope] ?? scope;
 }
 
 export function RolesAdmin() {
@@ -25,11 +39,12 @@ export function RolesAdmin() {
     try {
       const [roleRows, scopeRows] = await Promise.all([
         api<Role[]>('/api/admin/roles'),
-        api<{ scopes: string[] }>('/api/admin/scopes'),
+        api<{ scopes: string[]; adminScopes?: string[] }>('/api/admin/scopes'),
       ]);
+      const adminScopes = scopeRows.adminScopes ?? scopeRows.scopes;
       setRoles(roleRows);
-      setScopes(scopeRows.scopes);
-      setScope((current) => current || scopeRows.scopes[0] || '');
+      setScopes(adminScopes);
+      setScope((current) => current || adminScopes[0] || '');
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
@@ -61,7 +76,7 @@ export function RolesAdmin() {
             <Select id="role-scope" onChange={(event) => setScope(event.target.value)} value={scope}>
               {scopes.map((item) => (
                 <option key={item} value={item}>
-                  {item}
+                  {scopeLabel(item)}
                 </option>
               ))}
             </Select>
@@ -96,18 +111,26 @@ export function RolesAdmin() {
         <DataTable
           columns={[
             { key: 'telegramId', header: 'Telegram ID', render: (row) => row.telegramId },
-            { key: 'scope', header: 'Scope', render: (row) => row.scope },
+            { key: 'scope', header: 'Scope', render: (row) => scopeLabel(row.scope) },
             {
               key: 'state',
               header: 'State',
               render: (row) =>
-                row.isActive ? <Badge accent>Active</Badge> : <Badge>Revoked</Badge>,
+                row.isEnvSuperAdmin ? (
+                  <Badge accent>Environment</Badge>
+                ) : row.isActive ? (
+                  <Badge accent>Active</Badge>
+                ) : (
+                  <Badge>Revoked</Badge>
+                ),
             },
             {
               key: 'revoke',
               header: 'Action',
               render: (row) =>
-                row.isActive ? (
+                row.isEnvSuperAdmin ? (
+                  <span className="vh-muted">Immutable</span>
+                ) : row.isActive ? (
                   <Button
                     loading={action.busy}
                     onClick={() =>

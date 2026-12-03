@@ -3,6 +3,9 @@ import { logger } from '../infra/logger';
 import { enqueue } from '../infra/outbox';
 import { once, release } from '../infra/idempotency';
 import { getScopes } from '../bot/apiClient';
+import { envSuperAdminIds } from '../domain/appAccess';
+import { SCOPES } from '../domain/scopes';
+import { getActiveUsersWithScope } from '../domain/users';
 import {
   getDynamicAdmins,
   isDynamicAdmin,
@@ -31,7 +34,9 @@ export function parseIdList(raw: string): string[] {
 }
 
 export function staticAdminIds(): Set<string> {
-  return new Set([...parseIdList(env.ADMIN_IDS), ...parseIdList(env.OT_ADMIN_IDS)]);
+  // Environment super admins (INITIAL_ADMIN_IDS ∪ ADMIN_IDS) plus the legacy
+  // OT-only list. Dynamic OT admins are added separately.
+  return new Set([...envSuperAdminIds(), ...parseIdList(env.OT_ADMIN_IDS)]);
 }
 
 export function isStaticAdmin(telegramId: string): boolean {
@@ -63,8 +68,8 @@ export interface AdminIdentity {
 }
 
 /**
- * OT admins are: environment IDs, the dedicated OT admin list, dynamic rows in
- * otlock_admins, or a platform role carrying overtime.admin / platform_admin.
+ * OT admins are: environment super admins, the dedicated OT admin list, dynamic
+ * rows in otlock_admins, or an active role carrying overtime.admin.
  */
 export async function isOtAdmin(identity: AdminIdentity): Promise<boolean> {
   const id = identity.telegramId;
@@ -82,7 +87,7 @@ export async function isOtAdmin(identity: AdminIdentity): Promise<boolean> {
       lastName: identity.lastName ?? undefined,
       chatId: identity.chatId,
     });
-    return scopes.includes('overtime.admin') || scopes.includes('platform_admin');
+    return scopes.includes(SCOPES.OVERTIME_ADMIN);
   } catch {
     return false;
   }
@@ -92,6 +97,8 @@ export async function adminRecipients(): Promise<string[]> {
   const ids = staticAdminIds();
   const dynamic = await getDynamicAdmins().catch(() => []);
   for (const row of dynamic) ids.add(row.telegramId.toString());
+  const scoped = await getActiveUsersWithScope(SCOPES.OVERTIME_ADMIN).catch(() => []);
+  for (const telegramId of scoped) ids.add(telegramId);
   return [...ids].sort((a, b) => Number(a) - Number(b));
 }
 
@@ -139,6 +146,30 @@ async function enqueueAnnouncementEdit(
   }
 }
 
+async function enqueueAnnouncementPost(
+  event: OtEvent,
+  text: string,
+  replyMarkup?: unknown,
+): Promise<boolean> {
+  const group = event.groupChatId || groupChatIdValue();
+  if (!group) return false;
+  try {
+    await enqueue('otlock', 'OT_CLOSURE_NOTICE', {
+      chatId: group.toString(),
+      message: text,
+      parseMode: 'Markdown',
+      replyMarkup: replyMarkup as Record<string, unknown> | undefined,
+      // The worker records the returned message id on the event so later
+      // edits (day changes, closure) can target this announcement.
+      otlockEventId: event.id,
+    });
+    return true;
+  } catch (error) {
+    logger.warn({ err: error, eventId: event.id }, 'Could not queue OT announcement');
+    return false;
+  }
+}
+
 /** Disable the announcement's signup button and show that signups closed. */
 export async function markAnnouncementClosed(event: OtEvent): Promise<void> {
   if (!event.announcementMessageId || !event.groupChatId) return;
@@ -153,8 +184,8 @@ export async function markAnnouncementClosed(event: OtEvent): Promise<void> {
 export async function refreshAnnouncement(
   event: OtEvent,
   username: string,
-): Promise<void> {
-  if (!event.isOpen) return;
+): Promise<boolean> {
+  if (!event.isOpen) return false;
   const keyboard = username
     ? {
         inline_keyboard: [
@@ -167,7 +198,13 @@ export async function refreshAnnouncement(
         ],
       }
     : undefined;
-  await enqueueAnnouncementEdit(event, formatAnnouncement(event), keyboard);
+  if (event.announcementMessageId) {
+    await enqueueAnnouncementEdit(event, formatAnnouncement(event), keyboard);
+    return true;
+  }
+  // A creation announcement can fail (or the group can be configured later);
+  // editing alone can never recover, so post a fresh one and record its id.
+  return enqueueAnnouncementPost(event, formatAnnouncement(event), keyboard);
 }
 
 /** Close for a deadline or capacity trigger, then DM every admin a review. */
@@ -204,9 +241,10 @@ export async function beginClosure(
  */
 export async function closeForReview(eventId: number): Promise<boolean> {
   const closed = await closeEventIfOpen(eventId);
+  if (!closed) return false;
   const event = await getEvent(eventId, false);
   if (!event) return false;
-  if (closed) await markAnnouncementClosed(event);
+  await markAnnouncementClosed(event);
   const signups = await getSignups(eventId);
   await notifyAdmins(
     formatClosureReview(event, signups, false),

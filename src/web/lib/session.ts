@@ -13,7 +13,8 @@ export function isAdmin(session: Session): boolean {
 }
 
 export function canManage(session: Session, scope: string): boolean {
-  return hasScope(session, SCOPES.PLATFORM_ADMIN) || hasScope(session, scope);
+  // App access is explicit; platform_admin only unlocks platform tools.
+  return hasScope(session, scope);
 }
 
 export function scopeLabel(session: Session): string {
@@ -23,5 +24,6 @@ export function scopeLabel(session: Session): string {
   if (adminScopes[0] === SCOPES.FEEDBACK_ADMIN) return 'Feedback admin';
   if (adminScopes[0] === SCOPES.OVERTIME_ADMIN) return 'Overtime admin';
   if (adminScopes[0] === SCOPES.INCENTIVE_ADMIN) return 'Incentive admin';
+  if (adminScopes[0] === SCOPES.TIMEOFF_ADMIN) return 'Time Off admin';
   return 'Member';
 }
