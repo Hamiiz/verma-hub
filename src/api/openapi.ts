@@ -489,6 +489,18 @@ export const openapiDocument = {
     '/api/admin/apps': {
       get: operation(['Platform', 'Admin'], 'List every app with its visibility state'),
     },
+    '/api/admin/sentry/issues': {
+      get: operation(['Platform', 'Admin'], 'List read-only Sentry issue summaries', {
+        parameters: [
+          {
+            in: 'query',
+            name: 'status',
+            required: false,
+            schema: { type: 'string', enum: ['unresolved', 'all'], default: 'unresolved' },
+          },
+        ],
+      }),
+    },
     '/api/admin/apps/{appId}': {
       patch: operation(['Platform', 'Admin'], 'Hide or show an app', {
         parameters: [{ in: 'path', name: 'appId', required: true, schema: { type: 'string' } }],

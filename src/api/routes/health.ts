@@ -19,7 +19,11 @@ healthRouter.get(
       service: 'verma-hub-api',
       db,
       uptimeSeconds: Math.round(process.uptime()),
-      version: process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0',
+      version:
+        process.env.RENDER_GIT_COMMIT ??
+        process.env.APP_VERSION ??
+        process.env.npm_package_version ??
+        '0.1.0',
       time: new Date().toISOString(),
     });
   }),

@@ -62,6 +62,16 @@ jobs:
 
       - uses: superfly/flyctl-actions/setup-flyctl@master
 
+      - name: Configure Sentry issue access on the API app
+        run: |
+          if [[ -n "$SENTRY_AUTH_TOKEN" && -n "$SENTRY_ORG" && -n "$SENTRY_PROJECT" ]]; then
+            flyctl secrets set SENTRY_AUTH_TOKEN="$SENTRY_AUTH_TOKEN" SENTRY_ORG="$SENTRY_ORG" SENTRY_PROJECT="$SENTRY_PROJECT" -a verma-hub-api
+          else
+            echo "Sentry issue view is not configured; skipping API secrets."
+          fi
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
       # Expand migrations run as the API release command (see fly.toml), before
       # the new image receives traffic. Contract migrations are a later step.
       - name: Deploy API (expand migration + rolling deploy)

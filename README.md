@@ -153,6 +153,7 @@ Required deployment configuration:
 | Staging workflow | `RENDER_DEPLOY_HOOK`, `STAGING_API_URL`, `WEBHOOK_SECRET` |
 | Production workflow | `FLY_API_TOKEN`, `PROD_API_URL` |
 | Sentry server events | `SENTRY_DSN` set as a secret on the Render staging service and each Fly app |
+| Sentry Admin Console | Render API service: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`; Fly API receives them from the production GitHub environment |
 | Miniapp Sentry + source maps | `VITE_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_WEB_PROJECT` as GitHub environment variables; `SENTRY_AUTH_TOKEN` as a GitHub environment secret |
 
 Additional overtime admins are runtime-managed through `/api/overtime/admins`; feedback admins need the `feedback.admin` scope.
@@ -162,6 +163,8 @@ Additional overtime admins are runtime-managed through `/api/overtime/admins`; f
 `BOT_TOKEN` and `BOT_USERNAME` drive the unified bot and OT deep links. `ADMIN_CHAT_ID` receives feedback notifications; `GROUP_CHAT_ID` receives OT announcements and final lists. `ADMIN_IDS` and `INITIAL_ADMIN_IDS` seed super-admin scopes; additional overtime admins are managed at runtime through `/api/overtime/admins`. Feedback admins need the `feedback.admin` scope.
 
 Sentry is optional until `SENTRY_DSN` is configured. The Node SDK reports unexpected API, bot and jobs exceptions; the Miniapp DSN is built into the browser bundle separately. Pino remains the local structured logger. Set the same Node DSN on the API, bot and jobs services, and use the matching Sentry project variables and auth token in the GitHub staging and production environments to upload Miniapp source maps. Source maps are removed from the built app after upload. Error events omit request details, user identity, cookies, headers, bodies and UI-click breadcrumbs; tracing and replay are disabled.
+
+The platform admin console includes a read-only Sentry issues tab. Configure `SENTRY_ORG` and `SENTRY_PROJECT` with the Sentry organization and project slugs, plus `SENTRY_AUTH_TOKEN` with `event:read`. The GitHub environment token also needs `project:releases` to upload source maps. On Fly, the production workflow stores these values as secrets on the API app; on Render, add them to the API service environment. The Sentry API URL defaults to `https://sentry.io`; set `SENTRY_API_URL` if your Sentry organization uses a regional API host.
 
 ## Frozen behaviors
 

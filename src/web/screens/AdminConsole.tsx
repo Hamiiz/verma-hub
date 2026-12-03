@@ -8,8 +8,9 @@ import { AppsAdmin } from './admin/AppsAdmin';
 import { FeedbackAdmin } from './admin/FeedbackAdmin';
 import { IncentiveAdmin } from './admin/IncentiveAdmin';
 import { RolesAdmin } from './admin/RolesAdmin';
+import { SentryAdmin } from './admin/SentryAdmin';
 
-type AdminTab = 'feedback' | 'incentives' | 'overtime' | 'timeoff' | 'apps' | 'roles';
+type AdminTab = 'feedback' | 'incentives' | 'overtime' | 'timeoff' | 'apps' | 'roles' | 'sentry';
 
 interface AdminConsoleProps {
   session: Session;
@@ -24,6 +25,7 @@ const tabs = [
   { id: 'timeoff', label: 'Time Off', scope: SCOPES.TIMEOFF_ADMIN },
   { id: 'apps', label: 'Apps', scope: SCOPES.PLATFORM_ADMIN },
   { id: 'roles', label: 'Roles', scope: SCOPES.PLATFORM_ADMIN },
+  { id: 'sentry', label: 'Sentry', scope: SCOPES.PLATFORM_ADMIN },
 ] as const;
 
 export function AdminConsole({ session, onHome, onAppsChanged }: AdminConsoleProps) {
@@ -61,6 +63,7 @@ export function AdminConsole({ session, onHome, onAppsChanged }: AdminConsolePro
         {active === 'timeoff' ? <AppAdminPlaceholder appName="Time Off" /> : null}
         {active === 'apps' ? <AppsAdmin onChanged={onAppsChanged} /> : null}
         {active === 'roles' ? <RolesAdmin /> : null}
+        {active === 'sentry' ? <SentryAdmin /> : null}
       </section>
     </AppShell>
   );

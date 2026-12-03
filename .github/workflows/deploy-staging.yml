@@ -58,9 +58,10 @@ jobs:
             sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Trigger Render staging deploy hook
-        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK"
+        run: curl --fail --silent --show-error -X POST "${RENDER_DEPLOY_HOOK}&ref=${VERSION}"
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          VERSION: ${{ github.sha }}
 
       - name: Wait for new staging image to take traffic
         run: |

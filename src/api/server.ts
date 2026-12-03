@@ -15,6 +15,7 @@ import { healthRouter } from './routes/health';
 import { incentiveRouter } from './routes/incentive';
 import { overtimeRouter } from './routes/overtime';
 import { internalRouter } from './routes/internal';
+import { sentryRouter } from './routes/sentry';
 
 export function createApp(mount?: (app: Express) => void) {
   const app = express();
@@ -37,6 +38,7 @@ export function createApp(mount?: (app: Express) => void) {
   app.use('/api/incentives', incentiveRouter);
   app.use('/api/overtime', overtimeRouter);
   app.use('/api/feedback', feedbackRouter);
+  app.use('/api/admin/sentry', sentryRouter);
   app.use('/api/admin', adminRouter);
 
   const webDistDir = process.env.WEB_DIST_DIR

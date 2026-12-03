@@ -17,7 +17,11 @@ import {
 } from '../infra/startup';
 import { startWorkers } from '../jobs/server';
 
-const serviceVersion = process.env.APP_VERSION ?? process.env.npm_package_version ?? '0.1.0';
+const serviceVersion =
+  process.env.RENDER_GIT_COMMIT ??
+  process.env.APP_VERSION ??
+  process.env.npm_package_version ??
+  '0.1.0';
 
 export function createCombinedApp() {
   const bot = createBot();

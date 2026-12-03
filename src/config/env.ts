@@ -19,6 +19,10 @@ const schema = z.object({
 
   SENTRY_DSN: z.string().default(''),
   SENTRY_ENVIRONMENT: z.string().default(''),
+  SENTRY_AUTH_TOKEN: z.string().default(''),
+  SENTRY_ORG: z.string().default(''),
+  SENTRY_PROJECT: z.string().default(''),
+  SENTRY_API_URL: z.string().url().default('https://sentry.io'),
 
   INITIAL_ADMIN_IDS: z.string().default(''),
   ADMIN_IDS: z.string().default(''),
