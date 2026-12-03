@@ -30,6 +30,7 @@ export function toOtEvent(row: PrismaEvent): OtEvent {
     closedAt: row.closedAt,
     groupChatId: row.groupChatId,
     announcementMessageId: row.announcementMessageId,
+    finalListPostedAt: row.finalListPostedAt,
     createdAt: row.createdAt,
   };
 }

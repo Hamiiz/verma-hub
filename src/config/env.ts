@@ -17,6 +17,9 @@ const schema = z.object({
   BOT_SERVICE_SECRET: z.string().default(''),
   TOKEN_TTL_SECONDS: z.coerce.number().default(900),
 
+  SENTRY_DSN: z.string().default(''),
+  SENTRY_ENVIRONMENT: z.string().default(''),
+
   INITIAL_ADMIN_IDS: z.string().default(''),
   ADMIN_IDS: z.string().default(''),
   API_BASE_URL: z.string().default('http://localhost:3000'),

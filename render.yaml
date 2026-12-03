@@ -32,6 +32,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: SENTRY_ENVIRONMENT
+        value: staging
+      - key: SENTRY_DSN
+        sync: false
       - key: SERVICE
         value: api
       - key: DATABASE_URL
@@ -60,6 +64,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: SENTRY_ENVIRONMENT
+        value: staging
+      - key: SENTRY_DSN
+        sync: false
       - key: SERVICE
         value: bot
       - key: DATABASE_URL
@@ -93,6 +101,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: SENTRY_ENVIRONMENT
+        value: staging
+      - key: SENTRY_DSN
+        sync: false
       - key: SERVICE
         value: jobs
       - key: DATABASE_URL

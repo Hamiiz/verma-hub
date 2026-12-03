@@ -50,6 +50,12 @@ jobs:
             ghcr.io/hamiiz/verma-hub:staging
           build-args: |
             APP_VERSION=${{ github.sha }}
+            SENTRY_ENVIRONMENT=staging
+            SENTRY_ORG=${{ vars.SENTRY_ORG }}
+            SENTRY_PROJECT=${{ vars.SENTRY_WEB_PROJECT }}
+            VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+          secrets: |
+            sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Trigger Render staging deploy hook
         run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK"

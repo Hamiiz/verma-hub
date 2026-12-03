@@ -1,3 +1,4 @@
+import { captureException, closeSentry, setSentryService } from '../infra/sentry';
 import cron from 'node-cron';
 import express from 'express';
 import { env } from '../config/env';
@@ -17,6 +18,7 @@ export function startWorkers() {
       await processOutbox();
     } catch (error) {
       logger.error({ err: error }, 'Outbox worker tick failed');
+      captureException(error, { service: 'jobs', job: 'outbox' });
     } finally {
       running = false;
     }
@@ -26,11 +28,13 @@ export function startWorkers() {
   const deadlines = cron.schedule('*/5 * * * *', () => {
     void scanOverdueDeadlines().catch((error) => {
       logger.error({ err: error }, 'Overdue deadline sweep failed');
+      captureException(error, { service: 'jobs', job: 'overtime-deadlines' });
     });
   });
   const cleanup = cron.schedule('0 * * * *', () => {
     void pruneExpired().catch((error) => {
       logger.error({ err: error }, 'Session/key cleanup failed');
+      captureException(error, { service: 'jobs', job: 'cleanup' });
     });
   });
   return { task, deadlines, cleanup, tick };
@@ -38,6 +42,7 @@ export function startWorkers() {
 
 const isMain = require.main === module;
 if (isMain) {
+  setSentryService('jobs');
   const app = express();
   app.disable('x-powered-by');
   app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'verma-hub-jobs' }));
@@ -52,6 +57,7 @@ if (isMain) {
     task.stop();
     server.close(async () => {
       await disconnect();
+      await closeSentry();
       process.exit(0);
     });
   };

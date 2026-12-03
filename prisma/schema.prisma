@@ -161,6 +161,7 @@ model OTLockEvent {
   closedAt              DateTime?
   groupChatId           BigInt
   announcementMessageId BigInt?
+  finalListPostedAt     DateTime?
   createdAt             DateTime  @default(now())
   signups               OTLockSignup[]
 

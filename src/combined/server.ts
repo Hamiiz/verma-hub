@@ -7,6 +7,7 @@ import { isBotReady, setBotReady } from '../bot/state';
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
+import { captureException, closeSentry, setSentryService } from '../infra/sentry';
 import { seed } from '../scripts/seed';
 import {
   isJobsReady,
@@ -97,6 +98,7 @@ export async function runMigrationsWithRetry(
 
 const isMain = require.main === module;
 if (isMain) {
+  setSentryService('combined');
   const { app, bot } = createCombinedApp();
   let workers: ReturnType<typeof startWorkers> | undefined;
 
@@ -125,6 +127,7 @@ if (isMain) {
 
     void start.catch((error) => {
       logger.error({ err: error }, 'Bot start loop stopped unexpectedly');
+      captureException(error, { service: 'bot', component: 'bot-startup' });
     });
   };
 
@@ -143,6 +146,7 @@ if (isMain) {
       })
       .catch((error) => {
         logger.error({ err: error }, 'Startup bootstrap failed after migration retries');
+        captureException(error, { service: 'combined', component: 'startup' });
       });
   });
 
@@ -158,6 +162,7 @@ if (isMain) {
         // The bot may still be retrying its initial launch.
       }
       await disconnect();
+      await closeSentry();
       process.exit(0);
     });
   };

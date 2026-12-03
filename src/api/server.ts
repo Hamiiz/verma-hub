@@ -1,3 +1,4 @@
+import { closeSentry, setSentryService } from '../infra/sentry';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import swaggerUi from 'swagger-ui-express';
@@ -58,6 +59,7 @@ export function createApp(mount?: (app: Express) => void) {
 
 const isMain = require.main === module;
 if (isMain) {
+  setSentryService('api');
   const app = createApp();
   const server = app.listen(env.PORT, '0.0.0.0', () => {
     logger.info({ port: env.PORT }, 'Verma Hub API listening');
@@ -66,6 +68,7 @@ if (isMain) {
   const shutdown = async () => {
     server.close(async () => {
       await disconnect();
+      await closeSentry();
       process.exit(0);
     });
   };

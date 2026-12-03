@@ -2,6 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { ZodError } from 'zod';
 import { NotLinkedError } from '../domain/incentive/service';
 import { logger } from '../infra/logger';
+import { captureException } from '../infra/sentry';
 
 export class HttpError extends Error {
   constructor(
@@ -55,5 +56,6 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
   }
 
   logger.error({ err: error }, 'Unhandled API error');
+  captureException(error, { service: 'api', component: 'http' });
   res.status(500).json({ error: 'INTERNAL', message: 'Internal server error' });
 }

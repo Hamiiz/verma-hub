@@ -8,6 +8,7 @@ primary_region = "ams"
 [env]
   SERVICE = "jobs"
   NODE_ENV = "production"
+  SENTRY_ENVIRONMENT = "production"
   PORT = "8080"
 
 [[vm]]

@@ -14,6 +14,7 @@ export interface OtEvent {
   closedAt: Date | null;
   groupChatId: bigint;
   announcementMessageId: bigint | null;
+  finalListPostedAt: Date | null;
   createdAt: Date;
 }
 

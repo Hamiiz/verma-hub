@@ -1,3 +1,4 @@
+import { captureException, closeSentry, setSentryService } from '../infra/sentry';
 import express from 'express';
 import { Telegraf } from 'telegraf';
 import { env } from '../config/env';
@@ -12,6 +13,7 @@ export function createBot(token = env.BOT_TOKEN): Telegraf {
   registerHandlers(bot);
   bot.catch((err, ctx) => {
     logger.error({ err, updateId: ctx.update.update_id }, 'Unhandled bot error');
+    captureException(err, { service: 'bot', component: 'telegram-update' });
   });
   return bot;
 }
@@ -31,6 +33,7 @@ export function createWebhookRouter(bot: Telegraf) {
       res.sendStatus(200);
     } catch (error) {
       logger.error({ err: error }, 'Webhook handling failed');
+      captureException(error, { service: 'bot', component: 'telegram-webhook' });
       res.status(500).json({ error: 'HANDLING_FAILED' });
     }
   });
@@ -59,6 +62,7 @@ export function createWebhookApp(bot: Telegraf) {
 
 const isMain = require.main === module;
 if (isMain) {
+  setSentryService('bot');
   const bot = createBot();
   const app = createWebhookApp(bot);
   const server = app.listen(env.PORT, '0.0.0.0', () => {
@@ -88,6 +92,7 @@ if (isMain) {
 
     void start.catch((error) => {
       logger.error({ err: error }, 'Bot start loop stopped unexpectedly');
+      captureException(error, { service: 'bot', component: 'bot-startup' });
     });
   });
 
@@ -100,6 +105,7 @@ if (isMain) {
         // The bot may still be retrying its initial launch.
       }
       await disconnect();
+      await closeSentry();
       process.exit(0);
     });
   };

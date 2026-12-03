@@ -11,6 +11,7 @@ primary_region = "ams"
 [env]
   SERVICE = "api"
   NODE_ENV = "production"
+  SENTRY_ENVIRONMENT = "production"
   PORT = "8080"
 
 [http_service]

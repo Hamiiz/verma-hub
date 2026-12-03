@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
@@ -6,10 +7,20 @@ COPY prisma ./prisma
 RUN npx prisma generate
 
 FROM deps AS build
+ARG APP_VERSION=dev
+ARG VITE_SENTRY_DSN=
+ARG SENTRY_ENVIRONMENT=production
+ARG SENTRY_ORG=
+ARG SENTRY_PROJECT=
+ENV APP_VERSION=${APP_VERSION}
+ENV VITE_SENTRY_DSN=${VITE_SENTRY_DSN}
+ENV SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT}
+ENV SENTRY_ORG=${SENTRY_ORG}
+ENV SENTRY_PROJECT=${SENTRY_PROJECT}
 COPY tsconfig.json tsconfig.web.json vite.config.ts index.html ./
 COPY scripts ./scripts
 COPY src ./src
-RUN npm run build
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN,required=false npm run build
 
 FROM node:22-alpine AS runtime-base
 WORKDIR /app

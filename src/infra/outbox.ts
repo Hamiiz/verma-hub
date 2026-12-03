@@ -43,6 +43,14 @@ export interface OutboxPayload {
   messageId?: number;
   /** OTLock event whose group announcement message id should be persisted. */
   otlockEventId?: number;
+  /** A part of the reviewed final list being delivered to the group. */
+  otlockFinalList?: {
+    eventId: number;
+    batch: string;
+    index: number;
+    total: number;
+    requestedBy?: string;
+  };
   callbackQueryId?: string;
   showAlert?: boolean;
   disableWebPagePreview?: boolean;
