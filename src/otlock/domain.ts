@@ -139,6 +139,30 @@ async function enqueueAnnouncementEdit(
   }
 }
 
+async function enqueueAnnouncementPost(
+  event: OtEvent,
+  text: string,
+  replyMarkup?: unknown,
+): Promise<boolean> {
+  const group = event.groupChatId || groupChatIdValue();
+  if (!group) return false;
+  try {
+    await enqueue('otlock', 'OT_CLOSURE_NOTICE', {
+      chatId: group.toString(),
+      message: text,
+      parseMode: 'Markdown',
+      replyMarkup: replyMarkup as Record<string, unknown> | undefined,
+      // The worker records the returned message id on the event so later
+      // edits (day changes, closure) can target this announcement.
+      otlockEventId: event.id,
+    });
+    return true;
+  } catch (error) {
+    logger.warn({ err: error, eventId: event.id }, 'Could not queue OT announcement');
+    return false;
+  }
+}
+
 /** Disable the announcement's signup button and show that signups closed. */
 export async function markAnnouncementClosed(event: OtEvent): Promise<void> {
   if (!event.announcementMessageId || !event.groupChatId) return;
@@ -153,8 +177,8 @@ export async function markAnnouncementClosed(event: OtEvent): Promise<void> {
 export async function refreshAnnouncement(
   event: OtEvent,
   username: string,
-): Promise<void> {
-  if (!event.isOpen) return;
+): Promise<boolean> {
+  if (!event.isOpen) return false;
   const keyboard = username
     ? {
         inline_keyboard: [
@@ -167,7 +191,13 @@ export async function refreshAnnouncement(
         ],
       }
     : undefined;
-  await enqueueAnnouncementEdit(event, formatAnnouncement(event), keyboard);
+  if (event.announcementMessageId) {
+    await enqueueAnnouncementEdit(event, formatAnnouncement(event), keyboard);
+    return true;
+  }
+  // A creation announcement can fail (or the group can be configured later);
+  // editing alone can never recover, so post a fresh one and record its id.
+  return enqueueAnnouncementPost(event, formatAnnouncement(event), keyboard);
 }
 
 /** Close for a deadline or capacity trigger, then DM every admin a review. */
@@ -204,9 +234,10 @@ export async function beginClosure(
  */
 export async function closeForReview(eventId: number): Promise<boolean> {
   const closed = await closeEventIfOpen(eventId);
+  if (!closed) return false;
   const event = await getEvent(eventId, false);
   if (!event) return false;
-  if (closed) await markAnnouncementClosed(event);
+  await markAnnouncementClosed(event);
   const signups = await getSignups(eventId);
   await notifyAdmins(
     formatClosureReview(event, signups, false),

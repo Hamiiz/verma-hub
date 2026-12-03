@@ -64,6 +64,11 @@ async function isAdmin(ctx: Context): Promise<boolean> {
   }
 }
 
+/** Hub wizards that consume the next plain-text message. */
+export function hubWizardConsumesText(kind: string | undefined): boolean {
+  return kind === 'link' || kind === 'unlink' || kind === 'broadcast';
+}
+
 const rateLimitReply = (seconds: number) =>
   `You're sending commands too fast.\n\nPlease wait ${seconds}s before trying again.`;
 
@@ -193,7 +198,10 @@ async function handleText(ctx: Context): Promise<void> {
     }
     if (await handleFeedbackText(ctx, payload.anonymous, payload.categoryId)) return;
   }
-  if (await handleOtText(ctx)) return;
+  // A hub wizard that consumes the next text (link/unlink/broadcast) must win
+  // over an abandoned OT session, otherwise the NameID/message is swallowed.
+  const hubTextWizard = hubWizardConsumesText(active?.kind);
+  if (!hubTextWizard && (await handleOtText(ctx))) return;
 
   const wizard = await takeWizard(c.telegramId);
   const linkWizard = wizard?.kind === 'link' ? wizard : undefined;

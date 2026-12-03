@@ -101,6 +101,20 @@ describe('OTLock formatting and parsing', () => {
     expect(csv).not.toContain('Ignored');
   });
 
+  it('neutralises spreadsheet formulas in agent names', () => {
+    const csv = generateCsv(event(), [
+      signup({ classType: 'DIALER', agentName: '=HYPERLINK("http://evil")' }),
+      signup({ classType: 'DIALER', agentName: '+1 (555) 000' }),
+      signup({ classType: 'DIALER', agentName: '@SUM(A1:A9)' }),
+      signup({ classType: 'DIALER', agentName: '-2+3' }),
+    ]);
+
+    expect(csv).toContain(`"'=HYPERLINK(""http://evil"")"`);
+    expect(csv).toContain("'+1 (555) 000");
+    expect(csv).toContain("'@SUM(A1:A9)");
+    expect(csv).toContain("'-2+3");
+  });
+
   it('prefers newline boundaries and slices overlong lines', () => {
     const text = ['a'.repeat(10), 'b'.repeat(10), 'c'.repeat(10)].join('\n');
     expect(splitTextForTelegram(text, 25)).toEqual([

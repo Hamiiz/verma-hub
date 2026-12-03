@@ -173,6 +173,30 @@ async function reply(ctx: Context, text: string, extra?: Extra): Promise<void> {
   });
 }
 
+/** OT commands and wizards are private-chat only, matching the legacy bot. */
+function isPrivateChat(ctx: Context): boolean {
+  return ctx.chat?.type === 'private';
+}
+
+async function requirePrivate(
+  ctx: Context,
+  text = 'Please use this command in a private chat with the bot.',
+): Promise<boolean> {
+  if (isPrivateChat(ctx)) return true;
+  await reply(ctx, text);
+  return false;
+}
+
+async function requirePrivateCallback(ctx: Context): Promise<boolean> {
+  if (isPrivateChat(ctx)) return true;
+  const text = 'Please open the bot in a private chat to use OT.';
+  await answer(ctx, text, true);
+  await ctx.telegram.sendMessage(idOf(ctx), text).catch((error) => {
+    logger.warn({ err: error }, 'Could not send OT private-chat notice');
+  });
+  return false;
+}
+
 async function editOrReply(ctx: Context, text: string, extra?: Extra): Promise<void> {
   if (ctx.callbackQuery) {
     try {
@@ -250,6 +274,7 @@ function sessionReplyMarkup(markup: unknown): Extra {
 // ── User signup wizard ───────────────────────────────────────────────────────
 
 export async function startOtSignup(ctx: Context, eventId?: number): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   const id = idOf(ctx);
   await clearUserSession(id);
   const session = newSession(id, 'user', 'pick_event');
@@ -1160,12 +1185,15 @@ async function publishReviewedEvent(ctx: Context, session: OtSession): Promise<v
       deadline,
       allowedClasses: allowed,
     });
-    await refreshAnnouncement(event, usernameFor(ctx));
+    const announced = await refreshAnnouncement(event, usernameFor(ctx));
     confirmation =
       `✅ OT Event *${esc(title)}* updated.\n` +
       `Days: ${days.join(', ')}\n` +
       `Classes: ${classSummary(allowed)}\n` +
-      `Closes: ${deadlineLabel(deadline)}`;
+      `Closes: ${deadlineLabel(deadline)}` +
+      (announced
+        ? ''
+        : '\n\n⚠️ Group announcements are not configured; nothing was posted to the group.');
   } else {
     event = await createEvent({
       title,
@@ -1232,6 +1260,7 @@ async function initEditFlow(ctx: Context, session: OtSession, event: OtEvent): P
 // ── Admin commands ───────────────────────────────────────────────────────────
 
 async function cmdNewOt(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const id = identity(ctx)!.telegramId;
   await clearAdminSession(id);
@@ -1247,6 +1276,7 @@ async function cmdNewOt(ctx: Context): Promise<void> {
 }
 
 async function cmdEditOt(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const id = identity(ctx)!.telegramId;
   await clearAdminSession(id);
@@ -1270,10 +1300,7 @@ async function cmdEditOt(ctx: Context): Promise<void> {
 }
 
 async function cmdMyOt(ctx: Context): Promise<void> {
-  if (ctx.chat?.type !== 'private') {
-    await reply(ctx, 'Please use /myot in a private chat with the bot.');
-    return;
-  }
+  if (!(await requirePrivate(ctx, 'Please use /myot in a private chat with the bot.'))) return;
   const id = idOf(ctx);
   const agent = await getAgent(id);
   if (!agent) {
@@ -1328,6 +1355,7 @@ async function cmdMyOt(ctx: Context): Promise<void> {
 }
 
 async function cmdCloseSignup(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const events = await getOpenEvents();
   if (events.length === 0) {
@@ -1373,16 +1401,19 @@ async function cmdCloseConfirm(ctx: Context, eventId: number): Promise<void> {
 }
 
 async function cmdStatus(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   await pickAndRun(ctx, 'stat_event', 'Select the OT to check:', (event) => sendStatus(ctx, event));
 }
 
 async function cmdSummary(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   await pickAndRun(ctx, 'sum_event', 'Select the OT to summarise:', (event) => sendSummary(ctx, event));
 }
 
 async function cmdExport(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   await pickAndRun(ctx, 'export_event', 'Select the OT to export:', (event) => sendExport(ctx, event));
 }
@@ -1462,6 +1493,7 @@ async function sendExport(ctx: Context, event: OtEvent): Promise<void> {
 }
 
 async function cmdRemove(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const events = await getOpenEvents();
   if (events.length === 0) {
@@ -1517,6 +1549,7 @@ async function showRemoveDayList(
 }
 
 async function cmdCancelOt(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const events = await getOpenEvents();
   if (events.length === 0) {
@@ -1536,6 +1569,7 @@ async function cmdCancelOt(ctx: Context): Promise<void> {
 }
 
 async function cmdCleanup(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const id = identity(ctx)!.telegramId;
   const raw = commandPayload(ctx);
@@ -1600,6 +1634,7 @@ async function cmdCleanup(ctx: Context): Promise<void> {
 }
 
 async function cmdAddAdmin(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const replyTo =
     ctx.message && 'reply_to_message' in ctx.message ? ctx.message.reply_to_message : undefined;
@@ -1641,6 +1676,7 @@ async function cmdAddAdmin(ctx: Context): Promise<void> {
 }
 
 async function cmdRemoveAdmin(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const dynamic = await getDynamicAdmins();
   if (!dynamic.length) {
@@ -1661,6 +1697,7 @@ async function cmdRemoveAdmin(ctx: Context): Promise<void> {
 }
 
 async function cmdListAdmins(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const lines = ['*Current Admins:*\n', '*Super Admins (env):*'];
   for (const adminId of [...staticAdminIds()].sort((a, b) => Number(a) - Number(b))) {
@@ -1682,6 +1719,7 @@ async function cmdListAdmins(ctx: Context): Promise<void> {
 }
 
 async function cmdDisableDay(ctx: Context): Promise<void> {
+  if (!(await requirePrivate(ctx))) return;
   if (!(await requireAdmin(ctx, true))) return;
   const id = identity(ctx)!.telegramId;
   const events = await getOpenEvents();
@@ -2551,14 +2589,17 @@ export function registerOtCommands(bot: Telegraf): void {
   bot.command('disableday', (ctx) => cmdDisableDay(ctx));
 
   bot.action('menu:ot', async (ctx) => {
+    if (!(await requirePrivateCallback(ctx))) return;
     await ctx.answerCbQuery().catch(() => undefined);
     await ctx.reply('Overtime\n\nSign up for an open OT or review your current signups.', otMenuKeyboard());
   });
   bot.action('ot:signup', async (ctx) => {
+    if (!(await requirePrivateCallback(ctx))) return;
     await ctx.answerCbQuery().catch(() => undefined);
     await startOtSignup(ctx);
   });
   bot.action('ot:my', async (ctx) => {
+    if (!(await requirePrivateCallback(ctx))) return;
     await ctx.answerCbQuery().catch(() => undefined);
     await cmdMyOt(ctx);
   });
