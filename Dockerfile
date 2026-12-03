@@ -20,7 +20,7 @@ ENV SENTRY_PROJECT=${SENTRY_PROJECT}
 COPY tsconfig.json tsconfig.web.json vite.config.ts index.html ./
 COPY scripts ./scripts
 COPY src ./src
-RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN,required=false npm run build
+RUN --mount=type=secret,id=sentry_auth_token,required=false npm run build
 
 FROM node:22-alpine AS runtime-base
 WORKDIR /app

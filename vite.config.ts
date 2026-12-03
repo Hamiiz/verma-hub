@@ -2,10 +2,22 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import process from 'node:process';
+import { readFileSync } from 'node:fs';
+
+function getSentryAuthToken(): string | undefined {
+  if (process.env.SENTRY_AUTH_TOKEN) return process.env.SENTRY_AUTH_TOKEN;
+  try {
+    return readFileSync('/run/secrets/sentry_auth_token', 'utf8').trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const sentryAuthToken = getSentryAuthToken();
 
 const appVersion = process.env.APP_VERSION || 'dev';
 const sentryUploadReady = Boolean(
-  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
+  sentryAuthToken && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
 );
 
 export default defineConfig({
@@ -17,7 +29,7 @@ export default defineConfig({
     ...(sentryUploadReady
       ? [
           sentryVitePlugin({
-            authToken: process.env.SENTRY_AUTH_TOKEN,
+            authToken: sentryAuthToken,
             org: process.env.SENTRY_ORG,
             project: process.env.SENTRY_PROJECT,
             release: { name: appVersion },
