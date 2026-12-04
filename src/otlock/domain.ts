@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { enqueue } from '../infra/outbox';
@@ -21,10 +22,13 @@ import {
   formatSignupList,
   splitTextForTelegram,
 } from './format';
+import { groupPostGuardKey } from './guards';
 import { closureApprovalKeyboard } from './keyboards';
 import type { OtEvent } from './types';
 
 const CLOSURE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Short in-flight lock; delivery itself is recorded by finalListPostedAt. */
+const GROUP_POST_TTL_MS = 15 * 60 * 1000;
 
 export function parseIdList(raw: string): string[] {
   return raw
@@ -177,7 +181,19 @@ export async function markAnnouncementClosed(event: OtEvent): Promise<void> {
   const text =
     formatSignupList(event, signups) +
     '\n\n_Signups are now CLOSED. Final list is with the admins for review._';
-  await enqueueAnnouncementEdit(event, text, { inline_keyboard: [] });
+  const parts = splitTextForTelegram(text);
+  await enqueueAnnouncementEdit(event, parts[0], { inline_keyboard: [] });
+  for (let i = 1; i < parts.length; i += 1) {
+    try {
+      await enqueue('otlock', 'OT_CLOSURE_NOTICE', {
+        chatId: event.groupChatId.toString(),
+        message: parts[i],
+        parseMode: 'Markdown',
+      });
+    } catch (error) {
+      logger.warn({ err: error, eventId: event.id, part: i }, 'Could not queue closed list continuation');
+    }
+  }
 }
 
 /** Refresh an open event's group announcement after a schedule/day change. */
@@ -271,27 +287,47 @@ export async function scanOverdueDeadlines(): Promise<number> {
   return closed;
 }
 
-/** Post the reviewed final list to the group exactly once. */
-export async function postFinalListToGroup(event: OtEvent): Promise<boolean> {
+/**
+ * Queue the reviewed final list. Long lists are split so every part stays
+ * within Telegram's message limit; the worker records finalListPostedAt only
+ * after the last part is delivered.
+ */
+export async function postFinalListToGroup(
+  event: OtEvent,
+  requestedBy?: string,
+): Promise<boolean> {
+  if (event.finalListPostedAt) return false;
   const group = event.groupChatId || groupChatIdValue();
   if (!group) return false;
   const signups = await getSignups(event.id);
   const text =
     '📢 *OT CLOSED — Final Signup List*\n\n' + formatSignupList(event, signups);
-  await enqueue('otlock', 'OT_CLOSURE_NOTICE', {
-    chatId: group.toString(),
-    message: text,
-    parseMode: 'Markdown',
-  });
+  const parts = splitTextForTelegram(text);
+  const batch = randomUUID();
+  for (let index = 0; index < parts.length; index += 1) {
+    await enqueue('otlock', 'OT_CLOSURE_NOTICE', {
+      chatId: group.toString(),
+      message: parts[index],
+      parseMode: 'Markdown',
+      otlockFinalList: {
+        eventId: event.id,
+        batch,
+        index,
+        total: parts.length,
+        requestedBy,
+        title: event.title,
+      },
+    });
+  }
   return true;
 }
 
 export async function guardGroupPost(eventId: number): Promise<boolean> {
-  return once(`otlock:group-posted:${eventId}`, CLOSURE_TTL_MS);
+  return once(groupPostGuardKey(eventId), GROUP_POST_TTL_MS);
 }
 
 export async function releaseGroupPost(eventId: number): Promise<void> {
-  await release(`otlock:group-posted:${eventId}`);
+  await release(groupPostGuardKey(eventId));
 }
 
 export async function recordAnnouncementMessage(

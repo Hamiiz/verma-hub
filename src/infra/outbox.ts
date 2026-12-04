@@ -50,6 +50,7 @@ export interface OutboxPayload {
     index: number;
     total: number;
     requestedBy?: string;
+    title?: string;
   };
   callbackQueryId?: string;
   showAlert?: boolean;
@@ -122,7 +123,10 @@ export async function markDone(id: string): Promise<void> {
   await prisma.outboxMessage.update({ where: { id }, data: { status: 'DONE' } });
 }
 
-export async function markFailed(id: string, error: string): Promise<void> {
+export async function markFailed(
+  id: string,
+  error: string,
+): Promise<{ attempts: number; terminal: boolean }> {
   const row = await prisma.outboxMessage.findUnique({ where: { id } });
   const attempts = (row?.attempts ?? 0) + 1;
   const terminal = attempts >= MAX_OUTBOX_ATTEMPTS;
@@ -137,4 +141,5 @@ export async function markFailed(id: string, error: string): Promise<void> {
     },
   });
   logger.warn({ outboxId: id, attempts, terminal, error }, 'Outbox delivery failed');
+  return { attempts, terminal };
 }

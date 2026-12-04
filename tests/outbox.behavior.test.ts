@@ -79,10 +79,13 @@ describe('outbox lease and retry behavior', () => {
     expect((update.data.nextAttemptAt as Date).getTime()).toBeGreaterThan(Date.now());
   });
 
-  it('dead-letters a message after the attempt limit', async () => {
+  it('dead-letters a message after the attempt limit and reports it as terminal', async () => {
     mocks.findUnique.mockResolvedValueOnce({ attempts: 7 });
 
-    await markFailed('outbox-2', 'permanent failure');
+    await expect(markFailed('outbox-2', 'permanent failure')).resolves.toEqual({
+      attempts: 8,
+      terminal: true,
+    });
 
     expect(mocks.update.mock.calls[0][0].data).toMatchObject({
       status: 'DEAD',

@@ -5,6 +5,7 @@ import { enqueue } from '../infra/outbox';
 import {
   ALL_DAYS,
   CLASS_TYPES,
+  CLOSURE_PAGE_SIZE,
   OT_CALLBACKS,
   WEEKEND_DAYS,
 } from './constants';
@@ -2169,20 +2170,39 @@ async function handleCloseConfirm(ctx: Context): Promise<void> {
   await cmdCloseConfirm(ctx, Number(match[1]));
 }
 
-async function showClosureReview(ctx: Context, eventId: number, editing: boolean): Promise<void> {
+async function showClosureReview(
+  ctx: Context,
+  eventId: number,
+  editing: boolean,
+  page = 0,
+): Promise<void> {
   const event = await getEvent(eventId, false);
   if (!event) {
     await editOrReply(ctx, 'This OT event no longer exists.');
     return;
   }
   const signups = await getSignups(eventId);
+  const totalPages = Math.max(1, Math.ceil(signups.length / CLOSURE_PAGE_SIZE));
+  const safePage = Math.min(Math.max(0, page), totalPages - 1);
   const markup = editing
-    ? closureEditKeyboard(eventId, signups)
-    : closureApprovalKeyboard(eventId);
+    ? closureEditKeyboard(eventId, signups, safePage)
+    : closureApprovalKeyboard(eventId, safePage, totalPages);
   await editOrReply(
     ctx,
-    formatClosureReview(event, signups, editing),
+    formatClosureReview(event, signups, editing, safePage, CLOSURE_PAGE_SIZE),
     markdown(sessionReplyMarkup(markup)),
+  );
+}
+
+async function handleClosurePage(ctx: Context): Promise<void> {
+  await answer(ctx);
+  if (!(await requireAdmin(ctx))) return;
+  const match = matchOf(ctx);
+  await showClosureReview(
+    ctx,
+    Number(match[1]),
+    match[3] === '1',
+    Number(match[2]),
   );
 }
 
@@ -2199,9 +2219,10 @@ async function handleClosureRemove(ctx: Context): Promise<void> {
   const match = matchOf(ctx);
   const eventId = Number(match[1]);
   const signupId = Number(match[2]);
+  const page = Number(match[3] ?? 0);
   const details = await getSignupDetails(eventId, signupId);
   if (!details || !(await deleteScopedSignup(eventId, signupId))) {
-    await showClosureReview(ctx, eventId, true);
+    await showClosureReview(ctx, eventId, true, page);
     return;
   }
   try {
@@ -2215,7 +2236,7 @@ async function handleClosureRemove(ctx: Context): Promise<void> {
   } catch (error) {
     logger.warn({ err: error, telegramId: details.telegramId.toString() }, 'Closure removal notice failed');
   }
-  await showClosureReview(ctx, eventId, true);
+  await showClosureReview(ctx, eventId, true, page);
 }
 
 async function handleClosureDone(ctx: Context): Promise<void> {
@@ -2243,20 +2264,29 @@ async function handleApproveClosure(ctx: Context): Promise<void> {
     return;
   }
 
-  if (!(await guardGroupPost(eventId))) {
+  if (event.finalListPostedAt) {
     await editOrReply(ctx, 'The final list has already been posted to the group.');
+    return;
+  }
+
+  if (!(await guardGroupPost(eventId))) {
+    await editOrReply(ctx, 'The final list is already queued for the group.');
     return;
   }
 
   try {
     const signups = await getSignups(eventId);
     const csv = generateCsv(event, signups);
-    const posted = await postFinalListToGroup(event);
+    const posted = await postFinalListToGroup(event, idOf(ctx));
     if (!posted) {
       await releaseGroupPost(eventId);
+      const latest = await getEvent(eventId, false);
       await editOrReply(
         ctx,
-        'The announcement group is not configured, so the final list was not posted.',
+        latest?.finalListPostedAt
+          ? 'The final list has already been posted to the group.'
+          : 'The announcement group is not configured, so the final list was not posted.',
+        markdown(sessionReplyMarkup(closureApprovalKeyboard(eventId))),
       );
       return;
     }
@@ -2276,14 +2306,18 @@ async function handleApproveClosure(ctx: Context): Promise<void> {
     }
     await editOrReply(
       ctx,
-      `✅ Final list for *${esc(event.title)}* posted to the group. ` +
-        'The CSV has been sent to all admins.',
+      `✅ Final list for *${esc(event.title)}* is queued for the group. ` +
+        'The CSV is queued for all admins. You will be notified if delivery fails.',
       markdown(),
     );
   } catch (error) {
     await releaseGroupPost(eventId);
     logger.error({ err: error, eventId }, 'Closure approval failed');
-    await editOrReply(ctx, 'Could not generate the CSV. Please try again.');
+    await editOrReply(
+      ctx,
+      'Could not queue the final list. Please try again.',
+      markdown(sessionReplyMarkup(closureApprovalKeyboard(eventId))),
+    );
   }
 }
 
@@ -2627,7 +2661,8 @@ export function registerOtCommands(bot: Telegraf): void {
   bot.action(/^close_confirm:(\d+)$/, (ctx) => handleCloseConfirm(ctx));
 
   bot.action(/^closure_edit:(\d+)$/, (ctx) => handleClosureEdit(ctx));
-  bot.action(/^closure_remove:(\d+):(\d+)$/, (ctx) => handleClosureRemove(ctx));
+  bot.action(/^closure_page:(\d+):(\d+):([01])$/, (ctx) => handleClosurePage(ctx));
+  bot.action(/^closure_remove:(\d+):(\d+)(?::(\d+))?$/, (ctx) => handleClosureRemove(ctx));
   bot.action(/^closure_done:(\d+)$/, (ctx) => handleClosureDone(ctx));
   bot.action(/^skip_closure:(\d+)$/, (ctx) => handleSkipClosure(ctx));
   bot.action(/^approve_closure:(\d+)$/, (ctx) => handleApproveClosure(ctx));

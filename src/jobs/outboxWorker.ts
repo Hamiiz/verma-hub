@@ -1,14 +1,18 @@
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { prisma } from '../infra/prisma';
+import { once, release } from '../infra/idempotency';
 import {
   claimBatch,
+  enqueue,
   markDone,
   markFailed,
   reapStaleOutbox,
   type OutboxPayload,
   type TelegramMethod,
 } from '../infra/outbox';
+import { groupPostGuardKey } from '../otlock/guards';
+import { closureApprovalKeyboard } from '../otlock/keyboards';
 
 const MEDIA_METHODS = new Set<TelegramMethod>([
   'sendPhoto',
@@ -132,7 +136,64 @@ async function storeRoute(messageId: number | undefined, route: NonNullable<Outb
   logger.info({ adminMessageId: messageId }, 'Sealed feedback reply route stored');
 }
 
-export async function sendTelegramMessage(payload: OutboxPayload): Promise<void> {
+async function recordFinalListPartDelivered(
+  info: NonNullable<OutboxPayload['otlockFinalList']>,
+  outboxId: string | undefined,
+): Promise<void> {
+  if (!outboxId) return;
+  // Parts can be delivered out of order when one retries, so check the whole
+  // batch after every successful send rather than trusting the last index.
+  const remaining = await prisma.outboxMessage.count({
+    where: {
+      id: { not: outboxId },
+      status: { not: 'DONE' },
+      payload: { path: ['otlockFinalList', 'batch'], equals: info.batch },
+    },
+  });
+  if (remaining > 0) return;
+  await prisma.oTLockEvent.updateMany({
+    where: { id: info.eventId, finalListPostedAt: null },
+    data: { finalListPostedAt: new Date() },
+  });
+}
+
+/** Release the in-flight guard and give the requester a retry path. */
+export async function handleTerminalOutboxFailure(payload: OutboxPayload): Promise<void> {
+  const info = payload.otlockFinalList;
+  if (!info) return;
+  // Several parts can hit the terminal limit; notify the requester once.
+  let firstFailure = true;
+  try {
+    firstFailure = await once(`otlock:final-list-failed:${info.batch}`, 10 * 60_000);
+  } catch (error) {
+    logger.warn({ err: error, eventId: info.eventId }, 'Could not record OT final-list failure');
+  }
+  if (!firstFailure) return;
+  await release(groupPostGuardKey(info.eventId)).catch((error) => {
+    logger.warn({ err: error, eventId: info.eventId }, 'Could not release OT group-post guard');
+  });
+  if (!info.requestedBy) return;
+  try {
+    await enqueue('otlock', 'OT_CLOSURE_NOTICE', {
+      chatId: info.requestedBy,
+      message:
+        `⚠️ Could not post the final list for *${info.title ?? `OT ${info.eventId}`}* ` +
+        'to the group.\n\nTap *Post final list* to retry.',
+      parseMode: 'Markdown',
+      replyMarkup: closureApprovalKeyboard(info.eventId).reply_markup as unknown as Record<
+        string,
+        unknown
+      >,
+    });
+  } catch (error) {
+    logger.warn({ err: error, eventId: info.eventId }, 'Could not queue OT final-list failure notice');
+  }
+}
+
+export async function sendTelegramMessage(
+  payload: OutboxPayload,
+  outboxId?: string,
+): Promise<void> {
   const { method, body } = buildTelegramRequest(payload);
   const upload =
     method === 'sendDocument' && payload.fileContent && payload.fileName
@@ -146,6 +207,10 @@ export async function sendTelegramMessage(payload: OutboxPayload): Promise<void>
       where: { id: payload.otlockEventId, announcementMessageId: null },
       data: { announcementMessageId: BigInt(messageId) },
     });
+  }
+
+  if (payload.otlockFinalList && messageId !== undefined) {
+    await recordFinalListPartDelivered(payload.otlockFinalList, outboxId);
   }
 
   // Stickers and video notes cannot carry captions, so the notification text
@@ -173,12 +238,14 @@ export async function processOutbox(limit = 25): Promise<{ processed: number; fa
   let failed = 0;
 
   for (const row of rows) {
+    const payload = row.payload as unknown as OutboxPayload;
     try {
-      await sendTelegramMessage(row.payload as unknown as OutboxPayload);
+      await sendTelegramMessage(payload, row.id);
       await markDone(row.id);
       processed++;
     } catch (error) {
-      await markFailed(row.id, (error as Error).message);
+      const { terminal } = await markFailed(row.id, (error as Error).message);
+      if (terminal) await handleTerminalOutboxFailure(payload);
       failed++;
     }
   }
