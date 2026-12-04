@@ -2,6 +2,7 @@ import { Markup } from 'telegraf';
 import {
   ALL_DAYS,
   CLASS_TYPES,
+  CLOSURE_PAGE_SIZE,
   OT_CALLBACKS,
   WEEKEND_DAYS,
 } from './constants';
@@ -218,23 +219,62 @@ export function announcementKeyboard(botUsername: string, eventId: number) {
   ]);
 }
 
-export function closureApprovalKeyboard(eventId: number) {
-  return Markup.inlineKeyboard([
+function closurePageRow(eventId: number, page: number, totalPages: number, editing: boolean) {
+  const mode = editing ? '1' : '0';
+  const row = [];
+  if (page > 0) {
+    row.push(
+      Markup.button.callback(
+        '◀ Prev',
+        `closure_page:${eventId}:${page - 1}:${mode}`,
+      ),
+    );
+  }
+  if (page < totalPages - 1) {
+    row.push(
+      Markup.button.callback(
+        'Next ▶',
+        `closure_page:${eventId}:${page + 1}:${mode}`,
+      ),
+    );
+  }
+  return row;
+}
+
+export function closureApprovalKeyboard(eventId: number, page = 0, totalPages = 1) {
+  const rows = [
     [
       Markup.button.callback('✏️ Edit list', `closure_edit:${eventId}`),
       Markup.button.callback('📢 Post final list', `approve_closure:${eventId}`),
     ],
-    [Markup.button.callback('⏸ Keep for later', `skip_closure:${eventId}`)],
-  ]);
+  ];
+  const nav = closurePageRow(eventId, page, totalPages, false);
+  if (nav.length) rows.push(nav);
+  rows.push([Markup.button.callback('⏸ Keep for later', `skip_closure:${eventId}`)]);
+  return Markup.inlineKeyboard(rows);
 }
 
-export function closureEditKeyboard(eventId: number, signups: OtSignup[]) {
-  const rows = signups.map((signup) => {
+export function closureEditKeyboard(
+  eventId: number,
+  signups: OtSignup[],
+  page = 0,
+  pageSize = CLOSURE_PAGE_SIZE,
+) {
+  const totalPages = Math.max(1, Math.ceil(signups.length / pageSize));
+  const safePage = Math.min(Math.max(0, page), totalPages - 1);
+  const start = safePage * pageSize;
+  const pageSuffix = safePage > 0 ? `:${safePage}` : '';
+  const rows = signups.slice(start, start + pageSize).map((signup) => {
     const label = `🗑 ${signup.day} — ${signup.agentName} (${hoursLabel(signup.hours)})`;
     return [
-      Markup.button.callback(label.slice(0, 60), `closure_remove:${eventId}:${signup.id}`),
+      Markup.button.callback(
+        label.slice(0, 60),
+        `closure_remove:${eventId}:${signup.id}${pageSuffix}`,
+      ),
     ];
   });
+  const nav = closurePageRow(eventId, safePage, totalPages, true);
+  if (nav.length) rows.push(nav);
   rows.push([
     Markup.button.callback('✅ Done editing', `closure_done:${eventId}`),
     Markup.button.callback('📢 Post final list', `approve_closure:${eventId}`),

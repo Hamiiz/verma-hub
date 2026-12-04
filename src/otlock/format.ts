@@ -1,6 +1,7 @@
 import {
   ALL_DAYS,
   CLASS_TYPES,
+  CLOSURE_PAGE_SIZE,
   CSV_CLASS_ORDER,
   DEFAULT_CLASS_CODES,
   TELEGRAM_MAX_MESSAGE_LENGTH,
@@ -164,7 +165,7 @@ export function formatAnnouncement(event: OtEvent): string {
   );
 }
 
-export function formatSignupList(event: OtEvent, signups: OtSignup[]): string {
+function signupListBody(event: OtEvent, signups: OtSignup[]): string {
   if (!signups.length) {
     return `*${esc(event.title)}* - No agents signed up.`;
   }
@@ -188,9 +189,38 @@ export function formatSignupList(event: OtEvent, signups: OtSignup[]): string {
     });
   }
 
-  const uniqueAgents = new Set(signups.map((signup) => signup.agentTelegramId.toString())).size;
-  lines.push(`\nTotal: ${uniqueAgents} agent(s), ${signups.length} slot(s)`);
   return lines.join('\n');
+}
+
+export function formatSignupList(event: OtEvent, signups: OtSignup[]): string {
+  if (!signups.length) {
+    return `*${esc(event.title)}* - No agents signed up.`;
+  }
+  const uniqueAgents = new Set(signups.map((signup) => signup.agentTelegramId.toString())).size;
+  return `${signupListBody(event, signups)}\n\nTotal: ${uniqueAgents} agent(s), ${signups.length} slot(s)`;
+}
+
+/** A bounded slice of the list for the interactive closure review. */
+export function formatSignupPage(
+  event: OtEvent,
+  signups: OtSignup[],
+  page: number,
+  pageSize = CLOSURE_PAGE_SIZE,
+): string {
+  if (!signups.length) {
+    return `*${esc(event.title)}* - No agents signed up.`;
+  }
+  const totalPages = Math.max(1, Math.ceil(signups.length / pageSize));
+  const safePage = Math.min(Math.max(0, page), totalPages - 1);
+  const start = safePage * pageSize;
+  const end = Math.min(start + pageSize, signups.length);
+  const slice = signups.slice(start, end);
+  const uniqueAgents = new Set(signups.map((signup) => signup.agentTelegramId.toString())).size;
+  return (
+    `${signupListBody(event, slice)}\n\n` +
+    `_Page ${safePage + 1}/${totalPages} — showing ${start + 1}–${end} of ` +
+    `${signups.length} slot(s). Total: ${uniqueAgents} agent(s), ${signups.length} slot(s)._`
+  );
 }
 
 export function splitTextForTelegram(
@@ -263,15 +293,21 @@ export function formatClosureReview(
   event: OtEvent,
   signups: OtSignup[],
   editing: boolean,
+  page?: number,
+  pageSize = CLOSURE_PAGE_SIZE,
 ): string {
   const header = editing ? '✏️ *Edit Final Signup List*' : '🔒 *Final Signup List — Review*';
   const footer = editing
     ? 'Tap a signup to remove it, then press Done editing or Post final list.\nThe CSV is generated only after you confirm.'
     : 'Edit the list if needed, then publish it to the group. The CSV is generated after confirmation.';
+  const list =
+    page === undefined
+      ? formatSignupList(event, signups)
+      : formatSignupPage(event, signups, page, pageSize);
   return (
     `${header}\n\n` +
     `*${esc(event.title)}*\n\n` +
-    `${formatSignupList(event, signups)}\n\n` +
+    `${list}\n\n` +
     `_${footer}_`
   );
 }

@@ -32,6 +32,9 @@ export const CSV_CLASS_ORDER: ClassCode[] = ['TOPLIST', 'IB', 'DIALER', 'SUPERVI
 
 export const TELEGRAM_MAX_MESSAGE_LENGTH = 4096;
 
+/** Signups shown per page in the interactive closure review. */
+export const CLOSURE_PAGE_SIZE = 10;
+
 export const OT_SESSION_TTL_MS = 60 * 60 * 1000;
 
 export const OT_CALLBACKS = {
