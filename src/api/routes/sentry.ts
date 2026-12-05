@@ -29,6 +29,76 @@ function safeHttpUrl(value: string | null | undefined): string {
   }
 }
 
+/**
+ * Environment UIs often paste values with quotes or a full "Bearer ..." header.
+ * Normalize them so a correct token is not rejected because of formatting.
+ */
+function normalizeSecret(value: string): string {
+  return value
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+}
+
+function upstreamDetail(body: string): string {
+  try {
+    const parsed = JSON.parse(body) as { detail?: unknown; error?: unknown; message?: unknown };
+    const detail = parsed.detail ?? parsed.error ?? parsed.message;
+    return typeof detail === 'string' ? detail.slice(0, 160) : '';
+  } catch {
+    return '';
+  }
+}
+
+const SENTRY_REGIONS = ['https://us.sentry.io', 'https://de.sentry.io'];
+let preferredRegion: string | null = null;
+
+export function resetSentryRegionCache(): void {
+  preferredRegion = null;
+}
+
+/**
+ * Sentry auth tokens are region-scoped. If the app is still pointed at the
+ * generic host, retry the two SaaS regions once so a valid regional token is
+ * not reported as a bad token.
+ */
+export async function requestIssues(
+  base: string,
+  path: string,
+  params: URLSearchParams,
+  token: string,
+): Promise<Response> {
+  const attempt = (origin: string) => {
+    const url = new URL(path, origin);
+    url.search = params.toString();
+    return fetch(url, {
+      headers: {
+        accept: 'application/json',
+        authorization: `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+  };
+
+  const primary = preferredRegion ?? base;
+  const response = await attempt(primary);
+  const canRetry =
+    (response.status === 401 || response.status === 403) &&
+    new URL(primary).host === 'sentry.io';
+  if (!canRetry) return response;
+
+  for (const region of SENTRY_REGIONS) {
+    const retry = await attempt(region);
+    if (retry.ok) {
+      preferredRegion = region;
+      logger.info({ region }, 'Using Sentry regional API');
+      return retry;
+    }
+  }
+  return response;
+}
+
 export const sentryRouter = Router();
 sentryRouter.use(authenticate, requireScope(SCOPES.PLATFORM_ADMIN));
 
@@ -36,9 +106,9 @@ sentryRouter.get(
   '/issues',
   asyncRoute(async (req, res) => {
     const status = z.enum(['unresolved', 'all']).default('unresolved').parse(req.query.status);
-    const token = env.SENTRY_AUTH_TOKEN.trim();
-    const org = env.SENTRY_ORG.trim();
-    const project = env.SENTRY_PROJECT.trim();
+    const token = normalizeSecret(env.SENTRY_AUTH_TOKEN);
+    const org = normalizeSecret(env.SENTRY_ORG);
+    const project = normalizeSecret(env.SENTRY_PROJECT);
     const missing = Object.entries({
       SENTRY_AUTH_TOKEN: token,
       SENTRY_ORG: org,
@@ -53,45 +123,47 @@ sentryRouter.get(
         'SENTRY_NOT_CONFIGURED',
       );
     }
+    if (/^https?:\/\//i.test(token)) {
+      throw new HttpError(
+        503,
+        'SENTRY_AUTH_TOKEN is a DSN, not an auth token. Create an auth token with event:read in Sentry settings.',
+        'SENTRY_NOT_CONFIGURED',
+      );
+    }
 
-    const url = new URL(
-      `/api/0/organizations/${encodeURIComponent(org)}/issues/`,
-      env.SENTRY_API_URL,
-    );
-    url.searchParams.set('project', project);
-    url.searchParams.set('limit', '50');
-    url.searchParams.set('statsPeriod', '24h');
-    url.searchParams.set('sort', 'date');
-    url.searchParams.set('query', status === 'unresolved' ? 'is:unresolved' : '');
+    const path = `/api/0/organizations/${encodeURIComponent(org)}/issues/`;
+    const params = new URLSearchParams({
+      project,
+      limit: '50',
+      statsPeriod: '24h',
+      sort: 'date',
+      query: status === 'unresolved' ? 'is:unresolved' : '',
+    });
 
     let response: Response;
     try {
-      response = await fetch(url, {
-        headers: {
-          accept: 'application/json',
-          authorization: `Bearer ${token}`,
-        },
-        signal: AbortSignal.timeout(10_000),
-      });
+      response = await requestIssues(env.SENTRY_API_URL, path, params, token);
     } catch (error) {
       logger.warn({ err: error, org, project }, 'Could not reach the Sentry API');
       throw new HttpError(502, 'Could not reach Sentry. Try again shortly.', 'SENTRY_UNAVAILABLE');
     }
 
     if (!response.ok) {
+      const detail = upstreamDetail(await response.text().catch(() => ''));
+      const host = new URL(preferredRegion ?? env.SENTRY_API_URL).host;
       logger.warn(
-        { status: response.status, org, project },
+        { status: response.status, detail, org, project, host },
         'Sentry rejected the issues request',
       );
       const hint =
         response.status === 401 || response.status === 403
-          ? 'Check that SENTRY_AUTH_TOKEN has the event:read scope, and set SENTRY_API_URL if your organization uses a regional Sentry host.'
+          ? 'Create an auth token in the same Sentry region with the event:read scope, then set SENTRY_AUTH_TOKEN. Set SENTRY_API_URL to that region (https://us.sentry.io or https://de.sentry.io) if it is not the default.'
           : response.status === 404
             ? 'Check the SENTRY_ORG and SENTRY_PROJECT slugs.'
             : 'Try again shortly.';
       throw new HttpError(
         502,
-        `Sentry returned HTTP ${response.status}. ${hint}`,
+        `Sentry returned HTTP ${response.status}${detail ? ` (${detail})` : ''} for organization "${org}" via ${host}. ${hint}`,
         'SENTRY_UPSTREAM_ERROR',
       );
     }
