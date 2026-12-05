@@ -5,7 +5,7 @@ import swaggerUi from 'swagger-ui-express';
 import { env } from '../config/env';
 import { logger } from '../infra/logger';
 import { disconnect } from '../infra/prisma';
-import { errorHandler } from './http';
+import { errorHandler, jsonReplacer } from './http';
 import { openapiDocument } from './openapi';
 import { adminRouter } from './routes/admin';
 import { appsRouter } from './routes/apps';
@@ -20,6 +20,7 @@ import { sentryRouter } from './routes/sentry';
 export function createApp(mount?: (app: Express) => void) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('json replacer', jsonReplacer);
   // Install the larger route-specific parsers first so the default limit does
   // not reject incentive workbook payloads before they reach their handlers.
   app.use('/api/incentives/upload/preview', express.json({ limit: '16mb' }));

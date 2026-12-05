@@ -24,6 +24,15 @@ export function asyncRoute(
   };
 }
 
+/**
+ * Prisma returns BigInt for 64-bit Telegram IDs. JSON.stringify cannot
+ * serialize them, and casting to Number would lose precision, so every API
+ * response exposes them as decimal strings.
+ */
+export function jsonReplacer(_key: string, value: unknown): unknown {
+  return typeof value === 'bigint' ? value.toString() : value;
+}
+
 export function errorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction): void {
   if (res.headersSent) return;
 
