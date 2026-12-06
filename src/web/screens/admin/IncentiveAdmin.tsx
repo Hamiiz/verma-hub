@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, DataTable, Field, Input, Modal, Select, Textarea, Toast } from '../../components';
+import { Badge, Button, Card, DataTable, ErrorState, Field, Input, LoadingState, Modal, Select, Textarea, Toast } from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api } from '../../lib/api';
 import { COPY } from '../../lib/copy';
@@ -84,6 +84,7 @@ export function IncentiveAdmin() {
   const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
   const [latestMonth, setLatestMonth] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [incentiveNameId, setIncentiveNameId] = useState('');
@@ -121,6 +122,8 @@ export function IncentiveAdmin() {
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -165,9 +168,13 @@ export function IncentiveAdmin() {
     }
   };
 
+  if (!loaded) return <LoadingState />;
+
   return (
     <div className="vh-stack">
-      <Toast message={loadError} tone="error" />
+      {loadError ? (
+        <ErrorState body={loadError} onRetry={() => void load()} title={COPY.loadFailed} />
+      ) : null}
       <Toast message={action.error} tone="error" />
       <Toast message={action.message} />
 

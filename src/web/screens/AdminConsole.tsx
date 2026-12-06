@@ -7,6 +7,7 @@ import { AppAdminPlaceholder } from './admin/AppAdminPlaceholder';
 import { AppsAdmin } from './admin/AppsAdmin';
 import { FeedbackAdmin } from './admin/FeedbackAdmin';
 import { IncentiveAdmin } from './admin/IncentiveAdmin';
+import { OvertimeAdmin } from './admin/OvertimeAdmin';
 import { RolesAdmin } from './admin/RolesAdmin';
 import { SentryAdmin } from './admin/SentryAdmin';
 
@@ -59,7 +60,7 @@ export function AdminConsole({ session, onHome, onAppsChanged }: AdminConsolePro
         ) : null}
         {active === 'feedback' ? <FeedbackAdmin /> : null}
         {active === 'incentives' ? <IncentiveAdmin /> : null}
-        {active === 'overtime' ? <AppAdminPlaceholder appName="Overtime" /> : null}
+        {active === 'overtime' ? <OvertimeAdmin /> : null}
         {active === 'timeoff' ? <AppAdminPlaceholder appName="Time Off" /> : null}
         {active === 'apps' ? <AppsAdmin onChanged={onAppsChanged} /> : null}
         {active === 'roles' ? <RolesAdmin /> : null}
