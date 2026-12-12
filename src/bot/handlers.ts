@@ -932,29 +932,33 @@ export function registerHandlers(bot: Telegraf): void {
           await ctx.reply('File is too large (maximum 10 MB).');
           return;
         }
-        const preview = await api<{
-          month: string;
-          sheetName: string;
-          sheetSelection: { needsChoice: boolean; warning?: string };
-          rows: Array<{
-            rowNumber: number;
-            fullName: string;
-            amount: number;
-            matchType: 'AUTO_MATCH' | 'ARCHIVED_MATCH' | 'FUZZY_MATCH' | 'NEW_USER';
-            resolution: 'create' | 'link' | 'ignore';
-            user?: { id: number } | null;
-            suggestions?: Array<{ fullName: string; similarity: number }>;
-          }>;
-          errors: string[];
-          ignoredStats: Array<{ name: string }>;
-          duplicates: { inFile: Array<unknown>; inDatabase: Array<unknown> };
-          summary: { ignoredStatistics: number };
+        const created = await api<{
+          data: {
+            reconciliationId?: string;
+            month: string;
+            sheetName: string;
+            sheetSelection: { needsChoice: boolean; warning?: string };
+            rows: Array<{
+              rowNumber: number;
+              fullName: string;
+              amount: number;
+              matchType: 'AUTO_MATCH' | 'ARCHIVED_MATCH' | 'FUZZY_MATCH' | 'NEW_USER';
+              resolution: 'create' | 'link' | 'ignore';
+              user?: { id: number } | null;
+              suggestions?: Array<{ fullName: string; similarity: number }>;
+            }>;
+            errors: string[];
+            ignoredStats: Array<{ name: string }>;
+            duplicates: { inFile: Array<unknown>; inDatabase: Array<unknown> };
+            summary: { ignoredStatistics: number };
+          };
         }>(
           c.telegramId,
-          '/api/incentives/upload/preview',
+          '/api/incentives/upload',
           { method: 'POST', body: { fileName: name, contentBase64: buffer.toString('base64') } },
           c,
         );
+        const preview = created.data;
 
         const flagged = preview.rows.filter(
           (row) => row.matchType === 'FUZZY_MATCH' || row.matchType === 'ARCHIVED_MATCH',
@@ -989,7 +993,9 @@ export function registerHandlers(bot: Telegraf): void {
           if (preview.duplicates.inDatabase.length) {
             text += `\n👥 ${preview.duplicates.inDatabase.length} database duplicate pair(s) affect this upload.\n`;
           }
-          text += '\nOpen Verma Hub → Admin Console → Incentives → Upload to reconcile it.';
+          text +=
+            '\n💾 Saved as a pending reconciliation (valid 24h).' +
+            '\nOpen Verma Hub → Admin Console → Incentives → Upload to reconcile it.';
           await ctx.telegram.editMessageText(c.chatId, status.message_id, undefined, text);
           return;
         }
@@ -1040,6 +1046,14 @@ export function registerHandlers(bot: Telegraf): void {
           if (result.errors.length > 5) text += `\n... and ${result.errors.length - 5} more errors`;
         }
         await ctx.telegram.editMessageText(c.chatId, status.message_id, undefined, text);
+        if (preview.reconciliationId) {
+          await api(
+            c.telegramId,
+            `/api/incentives/reconciliations/${preview.reconciliationId}`,
+            { method: 'DELETE' },
+            c,
+          ).catch(() => undefined);
+        }
         await takeWizard(c.telegramId);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';

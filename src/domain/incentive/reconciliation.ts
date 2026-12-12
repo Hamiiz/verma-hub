@@ -435,6 +435,21 @@ export class ReconciliationService {
     return this.toPreview(draft);
   }
 
+  /** Newest unexpired draft for the caller, so bot uploads can be opened on the web. */
+  async latestPending(createdBy?: string): Promise<Preview | null> {
+    await this.cleanupExpired();
+    const draft = await prisma.uploadReconciliation.findFirst({
+      where: {
+        status: 'PENDING',
+        expiresAt: { gt: new Date() },
+        ...(createdBy ? { createdBy } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!draft) return null;
+    return this.toPreview(draft);
+  }
+
   async saveDecisions(id: string, decisions: Decisions): Promise<Preview> {
     const draft = await this.pending(id);
     const rows = draft.rowsJson as unknown as StoredRow[];
@@ -502,7 +517,21 @@ export class ReconciliationService {
   ): Promise<Preview> {
     const draft = await this.pending(id);
     const source = await prisma.employee.findUnique({ where: { id: sourceUserId } });
-    if (!source) throw new ReconciliationError(404, 'Source employee not found.');
+    if (!source) {
+      // The pair may already have been merged elsewhere (e.g. /duplicates in the bot),
+      // leaving only the stored duplicate list stale. If the draft no longer refers to
+      // the source employee, recompute and return the refreshed preview instead of 404.
+      const rows = draft.rowsJson as unknown as StoredRow[];
+      const stillReferenced = rows.some(
+        (row) =>
+          row.user?.id === sourceUserId ||
+          row.employeeId === sourceUserId ||
+          (row.suggestions ?? []).some((suggestion) => suggestion.id === sourceUserId),
+      );
+      if (stillReferenced) throw new ReconciliationError(404, 'Source employee not found.');
+      await this.refreshDuplicates(id, draft, rows);
+      return this.getDraft(id);
+    }
 
     const result = await incentiveService.mergeUsers(targetUserId, sourceUserId);
     const rows = (draft.rowsJson as unknown as StoredRow[]).map((row) => {
@@ -559,6 +588,32 @@ export class ReconciliationService {
       .catch((error) => logger.warn({ err: error }, 'Merge notification failed'));
 
     return this.getDraft(id);
+  }
+
+  /** Recompute stored in-file/in-database duplicates from the draft's current rows. */
+  private async refreshDuplicates(
+    id: string,
+    draft: { summaryJson: Prisma.JsonValue },
+    rows: StoredRow[],
+  ): Promise<void> {
+    const summaryJson = draft.summaryJson as unknown as StoredSummary;
+    const index = await getAgentMatchIndex();
+    const resolved = effectiveRows(rows, {});
+    const inFile = buildInFileDuplicates(resolved, {});
+    const inDatabase = findDatabaseDuplicates(resolved, index);
+    const nextSummary: StoredSummary = {
+      ...summaryJson,
+      summary: {
+        ...summaryJson.summary,
+        inFileDuplicateGroups: inFile.length,
+        databaseDuplicateGroups: inDatabase.length,
+      },
+      duplicates: { inFile, inDatabase },
+    };
+    await prisma.uploadReconciliation.update({
+      where: { id },
+      data: { summaryJson: nextSummary as unknown as Prisma.InputJsonValue },
+    });
   }
 
   async approve(id: string, decisions: Decisions, processedBy: string) {

@@ -390,6 +390,12 @@ export const openapiDocument = {
         ),
       }),
     },
+    '/api/incentives/reconciliations/pending': {
+      get: operation(
+        ['Incentives', 'Admin'],
+        'Newest pending reconciliation draft for the caller (e.g. from a bot upload)',
+      ),
+    },
     '/api/incentives/reconciliations/{id}': {
       get: operation(['Incentives', 'Admin'], 'Load a pending reconciliation draft', {
         parameters: [

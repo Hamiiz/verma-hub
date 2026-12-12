@@ -291,6 +291,20 @@ incentiveRouter.post(
 );
 
 incentiveRouter.get(
+  '/reconciliations/pending',
+  asyncRoute(async (req, res) => {
+    try {
+      res.json({
+        success: true,
+        data: await reconciliationService.latestPending(claimsOf(req).telegramId),
+      });
+    } catch (error) {
+      reconciliationError(error);
+    }
+  }),
+);
+
+incentiveRouter.get(
   '/reconciliations/:id',
   asyncRoute(async (req, res) => {
     try {

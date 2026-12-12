@@ -325,17 +325,30 @@ export function IncentiveAdmin() {
     void refreshAll().finally(() => setLoaded(true));
   }, [refreshAll]);
 
-  // Restore a pending draft after a refresh, mirroring the legacy dashboard.
+  // Restore a pending draft after a refresh. Drafts created by the bot have no
+  // localStorage entry, so fall back to the newest pending draft on the server.
   useEffect(() => {
-    const id = localStorage.getItem(PENDING_KEY);
-    if (!id) return;
-    void api<{ data: Preview }>(`/api/incentives/reconciliations/${id}`)
-      .then((result) => {
-        setPreview(result.data);
-        setDecisions(initialDecisions(result.data));
+    let cancelled = false;
+    const restore = async () => {
+      const stored = localStorage.getItem(PENDING_KEY);
+      try {
+        const result = stored
+          ? await api<{ data: Preview }>(`/api/incentives/reconciliations/${stored}`)
+          : await api<{ data: Preview | null }>('/api/incentives/reconciliations/pending');
+        const draft = result.data;
+        if (cancelled || !draft?.reconciliationId) return;
+        if (!stored) localStorage.setItem(PENDING_KEY, draft.reconciliationId);
+        setPreview(draft);
+        setDecisions(initialDecisions(draft));
         setTab('upload');
-      })
-      .catch(() => localStorage.removeItem(PENDING_KEY));
+      } catch {
+        if (!cancelled) localStorage.removeItem(PENDING_KEY);
+      }
+    };
+    void restore();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const resetUpload = () => {
