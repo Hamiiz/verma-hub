@@ -129,10 +129,31 @@ model Notification {
   message     String?
   processedBy String
   successCount Int     @default(0)
-  failCount   Int      @default(0)
+  failCount   Int     @default(0)
   sentAt      DateTime @default(now())
 
   @@map("notifications")
+}
+
+// Persisted Excel upload draft. Approval re-reads rowsJson server-side; the
+// client may only send row/duplicate decisions.
+model UploadReconciliation {
+  id             String   @id @default(uuid())
+  month          String
+  sheetName      String?
+  fileName       String?
+  sourceFilePath String?
+  status         String   @default("PENDING")
+  createdBy      String?
+  rowsJson       Json
+  errorsJson     Json
+  summaryJson    Json
+  decisionsJson  Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  expiresAt      DateTime
+
+  @@map("upload_reconciliations")
 }
 
 // ── Overtime (OTLock) domain ────────────────────────────────────────────────

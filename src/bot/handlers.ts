@@ -1,23 +1,31 @@
 import type { Context, Telegraf } from 'telegraf';
 import { env } from '../config/env';
 import { hiddenAppIds } from '../domain/appVisibility';
-import { ADMIN_SCOPES, SCOPES } from '../domain/scopes';
+import { SCOPES } from '../domain/scopes';
 import { checkRateLimit } from '../infra/rateLimit';
 import { logger } from '../infra/logger';
 import { ApiError, api, getScopes, type ApiContext } from './apiClient';
 import {
   adminKeyboard,
+  cleanupHelp,
+  duplicatesKeyboard,
   feedbackKeyboard,
+  helpKeyboard,
   incentiveKeyboard,
   mainKeyboard,
   openAppButton,
+  renderAlreadyLinked,
   renderCurrent,
+  renderDuplicatePrompt,
   renderHelp,
   renderHistory,
   renderLinkFailure,
   renderLinkGuide,
   renderLinkSuccess,
   renderNotLinked,
+  renderStart,
+  reportKeyboard,
+  startKeyboard,
 } from './views';
 import { peekWizard, setWizard, takeWizard } from './wizards';
 import {
@@ -90,6 +98,40 @@ async function fail(ctx: Context, error: unknown, fallback: string): Promise<voi
   await ctx.reply(message.slice(0, 900) || fallback);
 }
 
+const CHUNK_LIMIT = 4000;
+
+async function sendChunked(
+  ctx: Context,
+  text: string,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
+  if (text.length <= CHUNK_LIMIT) {
+    await ctx.reply(text, extra);
+    return;
+  }
+  const chunks: string[] = [];
+  let current = '';
+  for (const line of text.split('\n')) {
+    if (line.length > CHUNK_LIMIT) {
+      if (current) {
+        chunks.push(current);
+        current = '';
+      }
+      for (let i = 0; i < line.length; i += CHUNK_LIMIT) {
+        chunks.push(line.slice(i, i + CHUNK_LIMIT));
+      }
+      continue;
+    }
+    if (current && current.length + line.length + 1 > CHUNK_LIMIT) {
+      chunks.push(current);
+      current = '';
+    }
+    current += `${line}\n`;
+  }
+  if (current.trim()) chunks.push(current);
+  for (const chunk of chunks) await ctx.reply(chunk, extra);
+}
+
 async function showCurrent(ctx: Context): Promise<void> {
   const retry = limited(ctx);
   if (retry !== null) return void ctx.reply(rateLimitReply(retry));
@@ -132,21 +174,25 @@ async function showProfile(ctx: Context): Promise<void> {
       fullName: string;
       isLinked: boolean;
       linkedAt: string | null;
+      username: string | null;
     }>(c.telegramId, '/api/incentives/me', {}, c);
     const linkedDate = profile.linkedAt
       ? new Date(profile.linkedAt).toLocaleDateString('en-GB', {
           day: '2-digit',
-          month: 'short',
+          month: 'long',
           year: 'numeric',
         })
       : '—';
     await ctx.reply(
-      `*Your Profile*\n\n` +
-        `Name: ${profile.fullName}\n` +
-        `Name ID: \`${profile.nameId}\`\n` +
-        `Status: ${profile.isLinked ? 'Linked' : 'Not linked'}\n` +
-        `Linked on: ${linkedDate}`,
-      { parse_mode: 'Markdown' },
+      `👤 Your Profile\n\n` +
+        `📛 Full Name: ${profile.fullName}\n` +
+        `🆔 Name ID: ${profile.nameId}\n` +
+        `💬 Telegram: ${profile.username ? `@${profile.username}` : 'Not set'}\n` +
+        `🔗 Linked: ✅ Yes\n` +
+        `📅 Linked On: ${linkedDate}\n\n` +
+        'Commands you can use:\n' +
+        '💰 /current — Latest incentive\n' +
+        '📊 /history — 6-month history',
     );
   } catch (error) {
     await fail(ctx, error, 'Error fetching profile. Please try again later.');
@@ -156,18 +202,23 @@ async function showProfile(ctx: Context): Promise<void> {
 async function startLink(ctx: Context): Promise<void> {
   const c = info(ctx);
   try {
-    await api<{ nameId: string }>(c.telegramId, '/api/incentives/me', {}, c);
-    await ctx.reply('Your account is already linked! Use /profile to see your details.');
+    const profile = await api<{ nameId: string; fullName: string }>(
+      c.telegramId,
+      '/api/incentives/me',
+      {},
+      c,
+    );
+    await ctx.reply(renderAlreadyLinked(profile.fullName, profile.nameId));
     return;
   } catch {
     // not linked — continue
   }
   await setWizard(c.telegramId, 'link');
   await ctx.reply(
-    'Account Linking\n\nPlease enter your Name ID below.\n\nTip: tap the button below to see format examples first.',
+    '🔗 Account Linking\n\nPlease enter your Name ID below.\n\n💡 Tip: tap the button below to see format examples first.',
     {
       reply_markup: {
-        inline_keyboard: [[{ text: 'Show Format Guide', callback_data: 'link_guide' }]],
+        inline_keyboard: [[{ text: '📖 Show Format Guide', callback_data: 'link_guide' }]],
       },
     },
   );
@@ -266,41 +317,112 @@ async function handleText(ctx: Context): Promise<void> {
   }
 }
 
-async function showReport(ctx: Context): Promise<void> {
+type ReportKind =
+  | 'monthly'
+  | 'total'
+  | 'linking'
+  | 'top_earners'
+  | 'inactive'
+  | 'recent';
+
+async function sendReportKind(ctx: Context, kind: ReportKind): Promise<void> {
   const c = info(ctx);
   try {
-    const [monthly, total, linking] = await Promise.all([
-      api<{ text: string }>(c.telegramId, '/api/incentives/reports/monthly', {}, c),
-      api<{ text: string }>(c.telegramId, '/api/incentives/reports/total', {}, c),
-      api<{ text: string }>(c.telegramId, '/api/incentives/reports/linking', {}, c),
-    ]);
-    await ctx.reply(`${monthly.text}\n${total.text}\n${linking.text}`.slice(0, 4000));
+    if (kind === 'top_earners') {
+      const result = await api<{
+        rows: Array<{ fullName: string; total: number; months: number }>;
+      }>(c.telegramId, '/api/incentives/reports/top', {}, c);
+      if (!result.rows.length) {
+        await ctx.reply('🏆 Top Earners\n\nNo incentive data available.');
+        return;
+      }
+      let text = '🏆 Top Earners (All-Time)\n\n';
+      result.rows.forEach((row, index) => {
+        text += `${index + 1}. ${row.fullName}\n   Total: ETB ${row.total.toFixed(2)} over ${row.months} month(s)\n\n`;
+      });
+      await sendChunked(ctx, text);
+      return;
+    }
+
+    if (kind === 'inactive') {
+      const result = await api<{
+        latestMonth: string | null;
+        rows: Array<{ fullName: string; nameId: string; isLinked: boolean }>;
+      }>(c.telegramId, '/api/incentives/reports/inactive', {}, c);
+      if (!result.latestMonth) {
+        await ctx.reply('😴 Inactive Users\n\nNo data available.');
+        return;
+      }
+      if (!result.rows.length) {
+        await ctx.reply(
+          `😴 Inactive Users (${result.latestMonth})\n\n✅ All users received incentives this month!`,
+        );
+        return;
+      }
+      let text =
+        `😴 Inactive Users — ${result.latestMonth}\n` +
+        `(${result.rows.length} users with no incentive this month)\n\n`;
+      for (const row of result.rows) {
+        text += `${row.isLinked ? '🔗' : '🔓'} ${row.fullName} (${row.nameId})\n`;
+      }
+      await sendChunked(ctx, text);
+      return;
+    }
+
+    const path =
+      kind === 'monthly'
+        ? '/api/incentives/reports/monthly'
+        : kind === 'total'
+          ? '/api/incentives/reports/total'
+          : kind === 'linking'
+            ? '/api/incentives/reports/linking'
+            : '/api/incentives/reports/recent';
+    const result = await api<{ text: string }>(c.telegramId, path, {}, c);
+    const markdown = kind === 'monthly' || kind === 'total' || kind === 'linking';
+    await sendChunked(ctx, result.text, markdown ? { parse_mode: 'Markdown' } : {});
   } catch (error) {
     await fail(ctx, error, 'Error generating report.');
   }
 }
 
-async function showDuplicates(ctx: Context): Promise<void> {
+async function sendDuplicatePrompt(
+  ctx: Context,
+  index: number,
+  messageId?: number,
+): Promise<void> {
   const c = info(ctx);
   try {
     const result = await api<{
       duplicates: Array<{
-        employee1: { nameId: string; fullName: string };
-        employee2: { nameId: string; fullName: string };
+        employee1: { id: number; nameId: string; fullName: string; isLinked: boolean };
+        employee2: { id: number; nameId: string; fullName: string; isLinked: boolean };
         similarity: number;
       }>;
     }>(c.telegramId, '/api/incentives/duplicates', {}, c);
-    if (result.duplicates.length === 0) {
-      await ctx.reply('No duplicate candidates found.');
+    const reply = async (text: string, extra: Record<string, unknown> = {}) => {
+      if (messageId) {
+        await ctx.telegram
+          .editMessageText(c.chatId, messageId, undefined, text, extra)
+          .catch(() => ctx.reply(text, extra));
+      } else {
+        await ctx.reply(text, extra);
+      }
+    };
+    if (!result.duplicates.length) {
+      await reply('✅ No potential duplicates found!');
       return;
     }
-    let text = 'Potential duplicates (≥ 80% similarity):\n\n';
-    result.duplicates.slice(0, 12).forEach((d, i) => {
-      text += `${i + 1}. ${d.employee1.fullName} (${d.employee1.nameId}) — ${d.employee2.fullName} (${d.employee2.nameId}) — ${d.similarity}%\n`;
+    if (index >= result.duplicates.length) {
+      await reply("✅ You've reached the end of the duplicates list.");
+      return;
+    }
+    const duplicate = result.duplicates[index];
+    await reply(renderDuplicatePrompt(duplicate, index, result.duplicates.length), {
+      parse_mode: 'Markdown',
+      reply_markup: duplicatesKeyboard(index, duplicate).reply_markup,
     });
-    await ctx.reply(text.slice(0, 4000));
   } catch (error) {
-    await fail(ctx, error, 'Error finding duplicates.');
+    await fail(ctx, error, 'Error fetching duplicates.');
   }
 }
 
@@ -327,11 +449,12 @@ export function registerHandlers(bot: Telegraf): void {
       });
       return;
     }
-    await ctx.reply(renderHelp(admin, c.firstName), mainKeyboard(await hiddenAppIds()));
+    await ctx.reply(renderStart(admin, c.firstName), startKeyboard(admin));
   });
 
   bot.command('help', async (ctx) => {
-    await ctx.reply(renderHelp(await isAdmin(ctx), info(ctx).firstName));
+    const admin = await isAdmin(ctx);
+    await ctx.reply(renderHelp(admin, info(ctx).firstName), helpKeyboard(admin));
   });
 
   bot.command('menu', async (ctx) => {
@@ -343,21 +466,22 @@ export function registerHandlers(bot: Telegraf): void {
   bot.command('profile', showProfile);
   bot.command('link', startLink);
 
-  bot.command(['notifications', 'notification', 'recent'], async (ctx) => {
+  bot.command(['notifications', 'notification'], async (ctx) => {
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
     const c = info(ctx);
     try {
-      const rows = await api<Array<{ type: string; month: string | null; successCount: number; failCount: number; sentAt: string }>>(
+      const rows = await api<Array<{ month: string | null; processedBy: string; sentAt: string }>>(
         c.telegramId,
-        '/api/incentives/reports/notifications',
+        '/api/incentives/notifications?limit=5',
         {},
         c,
       );
-      const text = rows.length
-        ? rows
-            .map((r) => `${r.type} — ${r.month ?? '—'} — ${r.successCount} / ${r.failCount} — ${new Date(r.sentAt).toLocaleDateString('en-GB')}`)
-            .join('\n')
-        : 'No notifications sent yet.';
-      await ctx.reply(`Recent notifications\n\n${text}`.slice(0, 4000));
+      if (!rows.length) return void ctx.reply('No notification history found.');
+      let text = 'Recent Notifications:\n\n';
+      for (const row of rows) {
+        text += `${row.month ?? 'null'} - Sent on ${new Date(row.sentAt).toLocaleDateString()} by Admin ${row.processedBy}\n`;
+      }
+      await sendChunked(ctx, text);
     } catch (error) {
       await fail(ctx, error, 'Error fetching notifications.');
     }
@@ -365,60 +489,70 @@ export function registerHandlers(bot: Telegraf): void {
 
   bot.command('upload', async (ctx) => {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await setWizard(info(ctx).telegramId, 'upload');
     await ctx.reply(
-      'Send the incentive Excel workbook as a document (.xlsx or .xls). I will preview it before import.',
+      'Please upload the Excel file containing incentive data. The file should have columns: FullName and Total',
     );
   });
 
   bot.command('report', async (ctx) => {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    const arg = ctx.match?.toString().trim().toLowerCase();
-    if (!arg) {
-      await ctx.reply('Choose a report:', {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: 'Monthly', callback_data: 'increport:monthly' }, { text: 'Total', callback_data: 'increport:total' }],
-            [{ text: 'Linking', callback_data: 'increport:linking' }, { text: 'Duplicates', callback_data: 'increport:duplicates' }],
-            [{ text: 'All', callback_data: 'increport:all' }],
-          ],
-        },
-      });
-      return;
-    }
-    await showReport(ctx);
+    await ctx.reply('📊 Select Report Type:', reportKeyboard());
   });
 
-  bot.action(/^increport:(monthly|total|linking|duplicates|all)$/, async (ctx) => {
+  bot.action(/^report_(monthly|total|linking|top_earners|inactive|recent)$/, async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    const kind = ctx.match[1];
+    await sendReportKind(ctx, ctx.match[1] as ReportKind);
+  });
+
+  bot.command('recent', async (ctx) => {
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
     const c = info(ctx);
     try {
-      if (kind === 'duplicates') {
-        await showDuplicates(ctx);
-        return;
-      }
-      if (kind === 'all') {
-        await showReport(ctx);
-        return;
-      }
-      const path =
-        kind === 'monthly'
-          ? '/api/incentives/reports/monthly'
-          : kind === 'total'
-            ? '/api/incentives/reports/total'
-            : '/api/incentives/reports/linking';
-      const result = await api<{ text: string }>(c.telegramId, path, {}, c);
-      await ctx.reply(result.text.slice(0, 4000), { parse_mode: 'Markdown' });
+      const result = await api<{ text: string }>(c.telegramId, '/api/incentives/reports/recent', {}, c);
+      await sendChunked(ctx, result.text);
     } catch (error) {
-      await fail(ctx, error, 'Error generating report.');
+      await fail(ctx, error, 'Error fetching recent updates.');
     }
   });
 
   bot.command('duplicates', async (ctx) => {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await showDuplicates(ctx);
+    await ctx.reply('🔍 Searching for duplicates...');
+    await sendDuplicatePrompt(ctx, 0);
+  });
+
+  bot.action(/^skip_dup:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    await sendDuplicatePrompt(ctx, Number(ctx.match[1]), ctx.callbackQuery.message?.message_id);
+  });
+
+  bot.action(/^merge_dup:(\d+):(\d+):(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery('Merging...');
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    const target = Number(ctx.match[1]);
+    const source = Number(ctx.match[2]);
+    const index = Number(ctx.match[3]);
+    const c = info(ctx);
+    const messageId = ctx.callbackQuery.message?.message_id;
+    try {
+      if (messageId) {
+        await ctx.telegram
+          .editMessageText(c.chatId, messageId, undefined, '⏳ Merging records...')
+          .catch(() => undefined);
+      }
+      const result = await api<{ message: string }>(
+        c.telegramId,
+        '/api/incentives/merge',
+        { method: 'POST', body: { targetEmployeeId: target, sourceEmployeeId: source } },
+        c,
+      );
+      await ctx.reply(`✅ ${result.message}`);
+      await sendDuplicatePrompt(ctx, index, messageId);
+    } catch (error) {
+      await fail(ctx, error, 'Error merging records.');
+    }
   });
 
   bot.command('unlink', async (ctx) => {
@@ -445,32 +579,47 @@ export function registerHandlers(bot: Telegraf): void {
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
     const arg = ctx.match?.toString().trim().toLowerCase();
     const c = info(ctx);
+    if (arg !== 'preview' && arg !== 'run') {
+      await ctx.reply(cleanupHelp);
+      return;
+    }
     try {
-      if (arg === 'run' || arg === 'execute') {
-        await ctx.reply('Confirm cleanup? This is destructive.', {
-          reply_markup: {
-            inline_keyboard: [
-              [{ text: 'Run cleanup', callback_data: 'inc:cleanup:run' }, { text: 'Cancel', callback_data: 'inc:cleanup:cancel' }],
-            ],
-          },
-        });
+      if (arg === 'preview') {
+        await ctx.reply('🔍 Running preview — no changes will be made...');
+        const result = await api<{
+          wouldDelete?: Array<{ nameId: string; fullName: string; isLinked: boolean }>;
+          skippedReason?: string;
+        }>(c.telegramId, '/api/incentives/cleanup', { method: 'POST', body: { dryRun: true } }, c);
+        if (result.skippedReason) return void ctx.reply(`ℹ️ Cleanup skipped: ${result.skippedReason}`);
+        const rows = result.wouldDelete ?? [];
+        if (rows.length === 0) {
+          return void ctx.reply('✅ No inactive users found. Everyone is active!');
+        }
+        const header = `⚠️ ${rows.length} user(s) would be archived (and their past incentives deleted):\n\n`;
+        const body = rows
+          .map((r) => `• ${r.fullName}  (${r.nameId})  [${r.isLinked ? '🔗 linked' : '🔓 unlinked'}]`)
+          .join('\n');
+        const footer = '\n\nRun /cleanup run to proceed with archiving.';
+        await sendChunked(ctx, `${header}${body}${footer}`);
         return;
       }
+
+      await ctx.reply('⏳ Running cleanup — notifying and archiving inactive users...');
       const result = await api<{
-        wouldDelete?: Array<{ nameId: string; fullName: string }>;
         skippedReason?: string;
         deleted?: number;
-      }>(c.telegramId, '/api/incentives/cleanup', { method: 'POST', body: { dryRun: true } }, c);
-      if (result.skippedReason) return void ctx.reply(`${result.skippedReason}`);
-      const rows = result.wouldDelete ?? [];
-      await ctx.reply(
-        `Dry run: ${rows.length} inactive users\n\n${rows.slice(0, 20).map((r) => `${r.fullName} (${r.nameId})`).join('\n') || 'None'}\n\nUse /cleanup run or the button below to execute.`,
-        {
-          reply_markup: {
-            inline_keyboard: [[{ text: 'Run cleanup', callback_data: 'inc:cleanup:run' }]],
-          },
-        },
-      );
+        archived?: number;
+        notified?: number;
+        months?: string[];
+      }>(c.telegramId, '/api/incentives/cleanup', { method: 'POST', body: { dryRun: false } }, c);
+      if (result.skippedReason) return void ctx.reply(`ℹ️ Cleanup skipped: ${result.skippedReason}`);
+      if ((result.deleted ?? 0) === 0) return void ctx.reply('Nothing to clean up!');
+      let text =
+        '✅ Cleanup complete!\n\n' +
+        `🗄️ Archived: ${result.archived ?? result.deleted ?? 0} user(s) (incentives deleted to save storage)\n` +
+        `💬 Notified (notification sent): ${result.notified ?? 0}`;
+      if (result.months?.length) text += `\n📅 Based on absence in: ${result.months.join(', ')}`;
+      await ctx.reply(text);
     } catch (error) {
       await fail(ctx, error, 'Cleanup failed.');
     }
@@ -522,57 +671,100 @@ export function registerHandlers(bot: Telegraf): void {
   });
 
   bot.command('admin', async (ctx) => {
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
     const c = info(ctx);
-    const scopes = await getScopes(c.telegramId, c).catch(() => [] as string[]);
-    if (!scopes.includes(SCOPES.PLATFORM_ADMIN)) return void ctx.reply('Admin only.');
     const args = ctx.match?.toString().trim().split(/\s+/).filter(Boolean) ?? [];
     const sub = (args[0] ?? 'help').toLowerCase();
     try {
       if (sub === 'list') {
         const rows = await api<
-          Array<{ telegramId: string; scope: string; isActive: boolean; isEnvSuperAdmin?: boolean }>
-        >(c.telegramId, '/api/admin/roles', {}, c);
-        const active = rows.filter((r) => r.isActive);
-        await ctx.reply(
-          active.length
-            ? `Active roles:\n${active
-                .slice(0, 40)
-                .map((r) => `${r.telegramId} — ${r.scope}${r.isEnvSuperAdmin ? ' (env)' : ''}`)
-                .join('\n')}`.slice(0, 4000)
-            : 'No active roles found.',
-        );
+          Array<{
+            telegramId: string;
+            name: string;
+            username: string | null;
+            addedAt: string | null;
+            isEnvSuperAdmin: boolean;
+          }>
+        >(c.telegramId, '/api/incentives/admins', {}, c);
+        if (!rows.length) return void ctx.reply('No active admins found.');
+        let text = '👑 Active Admins\n\n';
+        for (const admin of rows) {
+          text += `• ${admin.name}${admin.telegramId === c.telegramId ? ' 👈 (You)' : ''}\n`;
+          text += `  👤 ${admin.username ? `@${admin.username}` : 'No username'}\n`;
+          text += `  🆔 ${admin.telegramId}\n`;
+          if (admin.addedAt) text += `  📅 ${new Date(admin.addedAt).toLocaleDateString()}\n`;
+          text += '\n';
+        }
+        text += `Total: ${rows.length} admin(s)`;
+        await sendChunked(ctx, text);
         return;
       }
+
       if (sub === 'add') {
-        const telegramId = args[1]?.replace(/^@/, '');
-        const scope = args[2] ?? SCOPES.PLATFORM_ADMIN;
-        if (!telegramId || !/^\d+$/.test(telegramId)) return void ctx.reply('Usage: /admin add <telegram_id> [scope]');
-        if (!(ADMIN_SCOPES as string[]).includes(scope)) {
-          return void ctx.reply(`Unknown scope. Use one of: ${ADMIN_SCOPES.join(', ')}`);
+        const raw = args[1];
+        if (!raw) return void ctx.reply('Usage: /admin add <@username | telegram_id>');
+        let telegramId = raw;
+        let displayName = `Admin-${raw}`;
+        if (raw.startsWith('@') || !/^\d+$/.test(raw)) {
+          try {
+            const chat = await ctx.telegram.getChat(raw);
+            telegramId = String(chat.id);
+            displayName =
+              ('first_name' in chat && chat.first_name) ||
+              ('username' in chat && chat.username) ||
+              `Admin-${chat.id}`;
+          } catch {
+            return void ctx.reply(
+              'Could not resolve that user. Use a numeric Telegram ID, or make sure the username is correct and the user has started the bot.',
+            );
+          }
         }
-        await api(c.telegramId, '/api/admin/roles', { method: 'POST', body: { telegramId, scope } }, c);
-        await ctx.reply(`Role added: ${telegramId} ${scope}`);
+        await api(c.telegramId, '/api/incentives/admins', {
+          method: 'POST',
+          body: { telegramId, name: displayName },
+        }, c);
+        await ctx.telegram
+          .sendMessage(
+            telegramId,
+            '🎉 You have been added as an administrator!\n\n' +
+              'You now have access to admin commands:\n' +
+              '/upload - Upload incentive files\n' +
+              '/report - Generate reports\n' +
+              '/unlink - Unlink user accounts\n' +
+              '/duplicates - Find and merge duplicate users\n' +
+              '/notifications - View notification history\n' +
+              '/admin list - List all admins',
+          )
+          .catch(() => undefined);
+        await ctx.reply(`✅ ${displayName} (${telegramId}) has been added as admin!`);
         return;
       }
+
       if (sub === 'remove') {
-        const telegramId = args[1]?.replace(/^@/, '');
-        const scope = args[2] ?? SCOPES.PLATFORM_ADMIN;
-        if (!telegramId || !/^\d+$/.test(telegramId)) return void ctx.reply('Usage: /admin remove <telegram_id> [scope]');
-        if (!(ADMIN_SCOPES as string[]).includes(scope)) {
-          return void ctx.reply(`Unknown scope. Use one of: ${ADMIN_SCOPES.join(', ')}`);
+        const telegramId = args[1];
+        if (!telegramId || !/^\d+$/.test(telegramId)) {
+          return void ctx.reply('Usage: /admin remove <telegram_id>');
         }
-        await api(c.telegramId, `/api/admin/roles/${telegramId}/${encodeURIComponent(scope)}`, { method: 'DELETE' }, c);
-        await ctx.reply(`Role removed: ${telegramId} ${scope}`);
+        if (telegramId === c.telegramId) {
+          return void ctx.reply('❌ You cannot remove yourself as admin.');
+        }
+        await api(c.telegramId, '/api/incentives/admins/remove', {
+          method: 'POST',
+          body: { telegramId },
+        }, c);
+        await ctx.telegram
+          .sendMessage(telegramId, '🔒 Your administrator privileges have been removed.')
+          .catch(() => undefined);
+        await ctx.reply(`✅ @${telegramId} has been removed as admin.`);
         return;
       }
+
       await ctx.reply(
         'Admin commands:\n' +
           '/admin list\n' +
-          '/admin add <telegram_id> [scope]\n' +
-          '/admin remove <telegram_id> [scope]\n' +
-          '/admin help\n\n' +
-          `Scopes: ${ADMIN_SCOPES.join(', ')}\n` +
-          'Environment super admins hold every scope and cannot be revoked.',
+          '/admin add <@username | telegram_id>\n' +
+          '/admin remove <telegram_id>\n' +
+          '/admin help',
       );
     } catch (error) {
       await fail(ctx, error, 'Admin command failed.');
@@ -642,61 +834,67 @@ export function registerHandlers(bot: Telegraf): void {
     });
   });
 
-  bot.action('inc:current', async (ctx) => {
+  bot.action(['inc:current', 'cmd_current'], async (ctx) => {
     await ctx.answerCbQuery();
     await showCurrent(ctx);
   });
-  bot.action('inc:history', async (ctx) => {
+  bot.action(['inc:history', 'cmd_history'], async (ctx) => {
     await ctx.answerCbQuery();
     await showHistory(ctx);
   });
-  bot.action('inc:profile', async (ctx) => {
+  bot.action(['inc:profile', 'cmd_profile'], async (ctx) => {
     await ctx.answerCbQuery();
     await showProfile(ctx);
   });
-  bot.action('inc:link', async (ctx) => {
+  bot.action(['inc:link', 'cmd_link'], async (ctx) => {
     await ctx.answerCbQuery();
     await startLink(ctx);
   });
-  bot.action('inc:report', async (ctx) => {
+  bot.action(['inc:report', 'cmd_report'], async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await showReport(ctx);
+    await ctx.reply('📊 Select Report Type:', reportKeyboard());
   });
-  bot.action('inc:duplicates', async (ctx) => {
+  bot.action(['inc:duplicates', 'cmd_duplicates'], async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await showDuplicates(ctx);
+    await ctx.reply('🔍 Searching for duplicates...');
+    await sendDuplicatePrompt(ctx, 0);
   });
-  bot.action('inc:notifications', async (ctx) => {
-    await ctx.answerCbQuery();
-    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await ctx.reply('Use /notifications to see the latest notification history.');
-  });
-  bot.action('inc:cleanup:dry', async (ctx) => {
+  bot.action(['inc:notifications', 'cmd_notifications'], async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
     const c = info(ctx);
     try {
-      const result = await api<{
-        wouldDelete?: Array<{ nameId: string; fullName: string }>;
-        skippedReason?: string;
-      }>(c.telegramId, '/api/incentives/cleanup', { method: 'POST', body: { dryRun: true } }, c);
-      if (result.skippedReason) return void ctx.reply(`${result.skippedReason}`);
-      const rows = result.wouldDelete ?? [];
-      await ctx.reply(
-        `Dry run: ${rows.length} inactive users\n\n${rows.slice(0, 20).map((r) => `${r.fullName} (${r.nameId})`).join('\n') || 'None'}`,
-        { reply_markup: { inline_keyboard: [[{ text: 'Run cleanup', callback_data: 'inc:cleanup:run' }]] } },
-      );
+      const rows = await api<Array<{
+        type: string;
+        month: string | null;
+        successCount: number;
+        failCount: number;
+        sentAt: string;
+        processedBy: string;
+      }>>(c.telegramId, '/api/incentives/notifications?limit=5', {}, c);
+      if (!rows.length) return void ctx.reply('No notification history found.');
+      let text = 'Recent Notifications:\n\n';
+      for (const row of rows) {
+        text += `${row.month ?? 'null'} - Sent on ${new Date(row.sentAt).toLocaleDateString()} by Admin ${row.processedBy}\n`;
+      }
+      await sendChunked(ctx, text);
     } catch (error) {
-      await fail(ctx, error, 'Cleanup failed.');
+      await fail(ctx, error, 'Error fetching notifications.');
     }
   });
-  bot.action('inc:upload:help', async (ctx) => {
+  bot.action(['inc:cleanup:dry', 'cmd_cleanup'], async (ctx) => {
     await ctx.answerCbQuery();
     if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
-    await setWizard(info(ctx).telegramId, 'upload');
-    await ctx.reply('Send the incentive Excel workbook as a document (.xlsx or .xls).');
+    await ctx.reply(cleanupHelp);
+  });
+  bot.action(['inc:upload:help', 'cmd_upload'], async (ctx) => {
+    await ctx.answerCbQuery();
+    if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    await ctx.reply(
+      'Please upload the Excel file containing incentive data. The file should have columns: FullName and Total',
+    );
   });
   bot.action('inc:admin', async (ctx) => {
     await ctx.answerCbQuery();
@@ -717,8 +915,7 @@ export function registerHandlers(bot: Telegraf): void {
       await handleFeedbackMedia(ctx, payload.anonymous, payload.categoryId);
       return;
     }
-    if (wizard?.kind === 'upload') {
-      if (!(await isAdmin(ctx))) return void ctx.reply('Admin only.');
+    if (await isAdmin(ctx)) {
       const document = ctx.message && 'document' in ctx.message ? ctx.message.document : undefined;
       if (!document) return;
       const name = document.file_name ?? 'upload.xlsx';
@@ -726,6 +923,7 @@ export function registerHandlers(bot: Telegraf): void {
         await ctx.reply('Use an Excel workbook with an .xlsx or .xls extension.');
         return;
       }
+      const status = await ctx.reply('⏳ Parsing Excel file...');
       try {
         const link = await ctx.telegram.getFileLink(document.file_id);
         const download = await fetch(link.href);
@@ -737,30 +935,118 @@ export function registerHandlers(bot: Telegraf): void {
         }
         const preview = await api<{
           month: string;
-          rows: Array<{ fullName: string; amount: number; resolution: 'create' | 'link' | 'ignore'; matchType: string; employeeId?: number; nameId?: string; reason?: string }>;
+          sheetName: string;
+          sheetSelection: { needsChoice: boolean; warning?: string };
+          rows: Array<{
+            rowNumber: number;
+            fullName: string;
+            amount: number;
+            matchType: 'AUTO_MATCH' | 'ARCHIVED_MATCH' | 'FUZZY_MATCH' | 'NEW_USER';
+            resolution: 'create' | 'link' | 'ignore';
+            user?: { id: number } | null;
+            suggestions?: Array<{ fullName: string; similarity: number }>;
+          }>;
           errors: string[];
+          ignoredStats: Array<{ name: string }>;
+          duplicates: { inFile: Array<unknown>; inDatabase: Array<unknown> };
+          summary: { ignoredStatistics: number };
         }>(
           c.telegramId,
           '/api/incentives/upload/preview',
           { method: 'POST', body: { fileName: name, contentBase64: buffer.toString('base64') } },
           c,
         );
-        await setWizard(c.telegramId, 'upload', { preview });
-        const createCount = preview.rows.filter((r) => r.resolution === 'create').length;
-        const linkCount = preview.rows.filter((r) => r.resolution === 'link').length;
-        const ignoreCount = preview.rows.filter((r) => r.resolution === 'ignore').length;
-        await ctx.reply(
-          `Preview ready for ${preview.month}.\nRows: ${preview.rows.length} (link ${linkCount}, create ${createCount}, ignore ${ignoreCount})\nErrors: ${preview.errors.length}\n\nImport this preview?`,
-          {
-            reply_markup: {
-              inline_keyboard: [
-                [{ text: 'Import preview', callback_data: 'inc:upload:import' }, { text: 'Cancel', callback_data: 'inc:upload:cancel' }],
-              ],
-            },
-          },
+
+        const flagged = preview.rows.filter(
+          (row) => row.matchType === 'FUZZY_MATCH' || row.matchType === 'ARCHIVED_MATCH',
         );
+        const blocked =
+          preview.sheetSelection.needsChoice ||
+          flagged.length > 0 ||
+          preview.duplicates.inFile.length > 0 ||
+          preview.duplicates.inDatabase.length > 0;
+
+        if (blocked) {
+          let text =
+            '⚠️ This file needs review in the dashboard. Nothing was imported.\n\n' +
+            `📅 Month: ${preview.month}\n📄 Sheet: ${preview.sheetName}\n📊 Rows: ${preview.rows.length}\n`;
+          if (preview.sheetSelection.needsChoice) {
+            text += '\n⚠️ Multiple Total worksheets — choose the right one in the dashboard.\n';
+          }
+          if (flagged.length) {
+            text += `\n❗ ${flagged.length} row(s) need a link/create/ignore decision:\n`;
+            flagged.slice(0, 5).forEach((row) => {
+              const suggestion = row.suggestions?.[0];
+              text +=
+                `• ${row.fullName}` +
+                (suggestion ? ` → closest: ${suggestion.fullName} (${suggestion.similarity}%)` : '') +
+                '\n';
+            });
+            if (flagged.length > 5) text += `… and ${flagged.length - 5} more\n`;
+          }
+          if (preview.duplicates.inFile.length) {
+            text += `\n🔁 ${preview.duplicates.inFile.length} duplicate row group(s) in the file.\n`;
+          }
+          if (preview.duplicates.inDatabase.length) {
+            text += `\n👥 ${preview.duplicates.inDatabase.length} database duplicate pair(s) affect this upload.\n`;
+          }
+          text += '\nOpen Verma Hub → Admin Console → Incentives → Upload to reconcile it.';
+          await ctx.telegram.editMessageText(c.chatId, status.message_id, undefined, text);
+          return;
+        }
+
+        const rowsToImport = preview.rows.map((row) =>
+          row.matchType === 'AUTO_MATCH' && row.user
+            ? {
+                fullName: row.fullName,
+                amount: row.amount,
+                resolution: 'link' as const,
+                employeeId: row.user.id,
+              }
+            : { fullName: row.fullName, amount: row.amount, resolution: 'create' as const },
+        );
+        await ctx.telegram.editMessageText(
+          c.chatId,
+          status.message_id,
+          undefined,
+          '⏳ Importing incentives and sending notifications...',
+        );
+        const result = await api<{
+          processed: number;
+          newUsersCreated: number;
+          errors: string[];
+          notificationResults?: { notified: number; success?: number; failed: number } | null;
+        }>(
+          c.telegramId,
+          '/api/incentives/import',
+          { method: 'POST', body: { month: preview.month, rows: rowsToImport } },
+          c,
+        );
+
+        const notified =
+          result.notificationResults?.success ?? result.notificationResults?.notified ?? 0;
+        const failed = result.notificationResults?.failed ?? 0;
+        let text =
+          '✅ File processed successfully!\n\n' +
+          `📅 Month: ${preview.month}\n📄 Sheet: ${preview.sheetName}\n` +
+          `📊 Records processed: ${result.processed}\n` +
+          `👤 New users created: ${result.newUsersCreated ?? 0}\n` +
+          `📈 Statistics rows ignored: ${preview.summary.ignoredStatistics}\n` +
+          `❌ Errors: ${result.errors.length}\n`;
+        if (result.notificationResults) {
+          text += `\n📣 Notifications: ${notified} sent, ${failed} failed\n`;
+        }
+        if (result.errors.length) {
+          text += '\nErrors:\n' + result.errors.slice(0, 5).join('\n');
+          if (result.errors.length > 5) text += `\n... and ${result.errors.length - 5} more errors`;
+        }
+        await ctx.telegram.editMessageText(c.chatId, status.message_id, undefined, text);
+        await takeWizard(c.telegramId);
       } catch (error) {
-        await fail(ctx, error, 'Upload preview failed.');
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        await ctx.telegram
+          .editMessageText(c.chatId, status.message_id, undefined, `❌ Error processing file: ${message}`)
+          .catch(() => ctx.reply(`❌ Error processing file: ${message}`));
       }
     }
   });

@@ -86,6 +86,8 @@ export interface ImportRow {
   amount: number;
   resolution: 'create' | 'link' | 'ignore';
   employeeId?: number;
+  /** Every uploaded spelling collapsed into this row (duplicate groups). */
+  aliases?: string[];
 }
 
 function previousMonthKey(now = new Date()): string {
@@ -404,12 +406,18 @@ export class IncentiveService {
     return prisma.employeeAlias.create({ data: { employeeId, alias: aliasUpper } });
   }
 
-  async importIncentives(month: string, rows: ImportRow[], processedBy: string) {
+  async importIncentives(
+    month: string,
+    rows: ImportRow[],
+    processedBy: string,
+    options: { notificationMonths?: string[] } = {},
+  ) {
     const results = {
       processed: 0,
       errors: [] as string[],
       month,
       affected: new Set<number>(),
+      affectedNameIds: new Set<string>(),
       newUsersCreated: 0,
     };
 
@@ -440,10 +448,13 @@ export class IncentiveService {
                 ? await prisma.employee.update({ where: { id: found.id }, data: { isArchived: false } })
                 : found;
 
-              const variants = generateNameIdVariants(row.fullName);
-              const primary = variants[0];
+              // Save the primary Name ID of every uploaded spelling that is
+              // not already derivable from the stored full name.
+              const spellings = new Set([row.fullName, ...(row.aliases ?? [])]);
               const existingVariants = generateNameIdVariants(employee.fullName);
-              if (primary && !existingVariants.includes(primary)) {
+              for (const spelling of spellings) {
+                const primary = generateNameIdVariants(spelling)[0];
+                if (!primary || existingVariants.includes(primary)) continue;
                 try {
                   await this.addEmployeeAlias(employee.id, primary);
                 } catch (aliasError) {
@@ -457,6 +468,7 @@ export class IncentiveService {
             await this.createOrUpdateIncentive(employee.nameId, month, row.amount);
             results.processed++;
             results.affected.add(employee.id);
+            results.affectedNameIds.add(employee.nameId);
           } catch (error) {
             results.errors.push(`Error processing "${row.fullName}": ${(error as Error).message}`);
           }
@@ -466,8 +478,11 @@ export class IncentiveService {
 
     let notificationResults: Awaited<ReturnType<IncentiveService['sendIncentiveUpdateNotification']>> | null = null;
     if (results.processed > 0) {
+      const notificationMonths = options.notificationMonths?.length
+        ? [...new Set(options.notificationMonths)]
+        : [month];
       notificationResults = await this.sendIncentiveUpdateNotification(
-        month,
+        notificationMonths,
         Array.from(results.affected),
         processedBy,
       );
@@ -501,6 +516,7 @@ export class IncentiveService {
       errors: results.errors,
       month,
       affectedEmployees: Array.from(results.affected),
+      affectedUsers: Array.from(results.affectedNameIds),
       newUsersCreated: results.newUsersCreated,
       notificationResults,
     };
@@ -569,15 +585,24 @@ export class IncentiveService {
     return { success: successCount, failed: failCount };
   }
 
-  async sendIncentiveUpdateNotification(month: string, affectedEmployeeIds: number[], processedBy: string) {
+  async sendIncentiveUpdateNotification(
+    monthOrMonths: string | string[],
+    affectedEmployeeIds: number[],
+    processedBy: string,
+  ) {
     const linked = await prisma.incentiveLink.findMany({
       where: { employeeId: { in: affectedEmployeeIds }, isLinked: true },
       select: { telegramId: true, employee: { select: { nameId: true } } },
     });
 
+    const months = Array.isArray(monthOrMonths) ? monthOrMonths : [monthOrMonths];
+    const month = months.join(', ');
     let notified = 0;
     const failedNameIds: string[] = [];
-    const message = `Good news! Your incentive for ${month} has been updated and is now available for viewing. Use /current to check your latest incentive!`;
+    const message =
+      months.length > 1
+        ? `🎉 Good news! Your incentives for ${month} have been updated and are now available for viewing. Use /current to check your latest incentive!`
+        : `🎉 Good news! Your incentive for ${month} has been updated and is now available for viewing. Use /current to check your latest incentive!`;
 
     for (const link of linked) {
       try {
@@ -612,14 +637,28 @@ export class IncentiveService {
     };
   }
 
-  async sendMergeNotification(targetEmployeeId: number, sourceFullName: string) {
+  async sendMergeNotification(
+    targetEmployeeId: number,
+    sourceFullName: string,
+    transferredMonths: string[] = [],
+    processedBy = 'SYSTEM',
+  ) {
     const link = await prisma.incentiveLink.findUnique({ where: { employeeId: targetEmployeeId } });
     if (!link || !link.isLinked) return;
+
+    if (transferredMonths.length > 0) {
+      await this.sendIncentiveUpdateNotification(
+        transferredMonths,
+        [targetEmployeeId],
+        processedBy,
+      );
+      return;
+    }
 
     await enqueue('incentive', 'MERGE_NOTICE', {
       telegramId: link.telegramId.toString(),
       message:
-        `*Account Merge Notice*\n\n` +
+        `🔀 *Account Merge Notice*\n\n` +
         `Your account has been updated by an administrator.\n\n` +
         `The record for *${sourceFullName}* has been merged into your account. ` +
         `Any incentive records from that account have been transferred to yours.\n\n` +
@@ -641,8 +680,8 @@ export class IncentiveService {
     });
 
     const duplicates: Array<{
-      employee1: (typeof all)[number];
-      employee2: (typeof all)[number];
+      employee1: (typeof all)[number] & { isLinked: boolean };
+      employee2: (typeof all)[number] & { isLinked: boolean };
       similarity: number;
     }> = [];
     const processed = new Set<string>();
@@ -655,7 +694,11 @@ export class IncentiveService {
         if (processed.has(pairKey)) continue;
         const score = calculateSimilarity(a.fullName, b.fullName);
         if (score >= 0.8) {
-          duplicates.push({ employee1: a, employee2: b, similarity: Math.round(score * 100) });
+          duplicates.push({
+            employee1: { ...a, isLinked: Boolean(a.link?.isLinked) },
+            employee2: { ...b, isLinked: Boolean(b.link?.isLinked) },
+            similarity: Math.round(score * 100),
+          });
           processed.add(pairKey);
         }
       }
@@ -673,12 +716,16 @@ export class IncentiveService {
     });
     if (!target || !source) throw new Error('One or both users not found.');
 
+    const transferredMonths: string[] = [];
     for (const incentive of source.incentives) {
       const existing = await prisma.incentive.findUnique({
         where: { employeeId_month: { employeeId: target.id, month: incentive.month } },
       });
       if (existing) await prisma.incentive.delete({ where: { id: incentive.id } });
-      else await prisma.incentive.update({ where: { id: incentive.id }, data: { employeeId: target.id } });
+      else {
+        await prisma.incentive.update({ where: { id: incentive.id }, data: { employeeId: target.id } });
+        transferredMonths.push(incentive.month);
+      }
     }
 
     await this.addEmployeeAlias(target.id, source.nameId);
@@ -714,7 +761,11 @@ export class IncentiveService {
     }
 
     await prisma.employee.delete({ where: { id: source.id } });
-    return { success: true, message: `Merged ${source.fullName} into ${target.fullName}.` };
+    return {
+      success: true,
+      message: `Merged ${source.fullName} into ${target.fullName}.`,
+      transferredMonths,
+    };
   }
 
   // ── Cleanup ───────────────────────────────────────────────────────────────
@@ -766,7 +817,7 @@ export class IncentiveService {
         await enqueue('incentive', 'FAREWELL', {
           telegramId: user.link.telegramId.toString(),
           message:
-            `Hi ${user.firstName || user.fullName},\n\n` +
+            `👋 Hi ${user.firstName || user.fullName},\n\n` +
             `We noticed you were not included in the last two incentive periods on the E-ncentives Bot.\n\n` +
             `Your account has been automatically archived.\n\n` +
             `If you receive future incentives, your account will be reactivated automatically. If you believe this is a mistake, please contact your administrator.`,
@@ -792,10 +843,10 @@ export class IncentiveService {
     });
     incentives.sort((a, b) => monthSortKey(b.month).localeCompare(monthSortKey(a.month)));
     if (incentives.length === 0) {
-      return '*Monthly Incentive Report*\n\n_No incentive data available yet._';
+      return '📊 *Monthly Incentive Report*\n\n_No incentive data available yet._';
     }
 
-    let report = '*Monthly Incentive Report*\n\n';
+    let report = '📊 *Monthly Incentive Report*\n\n';
     let grandTotal = 0;
     let totalEmployees = 0;
     for (const item of incentives) {
@@ -804,12 +855,12 @@ export class IncentiveService {
       const average = count > 0 ? (sum / count).toFixed(2) : '0';
       grandTotal += sum;
       totalEmployees += count;
-      report += `*${item.month}*\n`;
+      report += `📅 *${item.month}*\n`;
       report += `  • *Total:* ETB ${money(sum)}\n`;
       report += `  • *Employees:* ${count}\n`;
       report += `  • *Average:* ETB ${money(Number(average))}\n\n`;
     }
-    report += `*Overall Summary*\n`;
+    report += `📈 *Overall Summary*\n`;
     report += `  • *Total Payouts:* ETB ${money(grandTotal)}\n`;
     report += `  • *Total Records:* ${totalEmployees}\n`;
     return report;
@@ -820,10 +871,10 @@ export class IncentiveService {
     const totalAmount = result._sum.amount || 0;
     const totalCount = result._count.id || 0;
     const average = totalCount > 0 ? (totalAmount / totalCount).toFixed(2) : '0';
-    let report = `*Total Incentives Report*\n\n`;
-    report += `*Total Amount:* ETB ${money(totalAmount)}\n`;
-    report += `*Total Records:* ${totalCount}\n`;
-    if (totalCount > 0) report += `*Avg Per Record:* ETB ${money(Number(average))}\n`;
+    let report = `💰 *Total Incentives Report*\n\n`;
+    report += `💵 *Total Amount:* ETB ${money(totalAmount)}\n`;
+    report += `👥 *Total Records:* ${totalCount}\n`;
+    if (totalCount > 0) report += `📊 *Avg Per Record:* ETB ${money(Number(average))}\n`;
     return report;
   }
 
@@ -897,7 +948,7 @@ export class IncentiveService {
       take: limit,
       include: { employee: { select: { fullName: true, nameId: true } } },
     });
-    let report = `*Recent Incentive Updates* (last ${recent.length})\n\n`;
+    let report = `⏱️ *Recent Incentive Updates* (last ${recent.length})\n\n`;
     if (recent.length === 0) return report + '_No records found._';
 
     recent.forEach((inc, i) => {
@@ -908,7 +959,7 @@ export class IncentiveService {
         year: 'numeric',
       });
       report += `${i + 1}. ${name}\n`;
-      report += `   ${inc.month} — ETB ${money(inc.amount)}\n`;
+      report += `   📅 ${inc.month} — ETB ${money(inc.amount)}\n`;
       report += `   Added: ${date}\n\n`;
     });
     return report;
@@ -920,9 +971,9 @@ export class IncentiveService {
     const linked = active.filter((u) => u.link?.isLinked);
     const unlinked = active.filter((u) => !u.link?.isLinked);
 
-    let report = '*User Linking Status Report*\n\n';
-    report += `*Linked:* ${linked.length} users\n`;
-    report += `*Unlinked:* ${unlinked.length} users\n\n`;
+    let report = '🔗 *User Linking Status Report*\n\n';
+    report += `✅ *Linked:* ${linked.length} users\n`;
+    report += `❌ *Unlinked:* ${unlinked.length} users\n\n`;
     if (linked.length > 0) {
       report += '*Linked Users:*\n';
       linked.forEach((u) => {

@@ -32,15 +32,18 @@ describe('incentive upload flow', () => {
     expect(source).toContain("resolution: 'ignore'");
   });
 
-  it('keeps the preview compact and readable', () => {
+  it('renders the reconciliation review panel', () => {
     const ui = read('src/web/screens/admin/IncentiveAdmin.tsx');
     const css = read('src/web/styles/components.css');
     expect(ui).toContain('vh-data--scroll');
-    expect(ui).toContain('PREVIEW_LIMIT');
-    expect(ui).toContain('Import summary');
+    expect(ui).toContain('Reconcile upload');
+    expect(ui).toContain('duplicateGroups');
+    expect(ui).toContain('/api/incentives/reconciliations/');
+    expect(ui).toContain('Approve &');
     expect(ui).not.toContain('JSON.stringify(preview.errors');
     expect(css).toContain('.vh-data--scroll');
     expect(css).toContain('.vh-issue-list');
+    expect(css).toContain('.vh-dropzone');
     expect(css).toContain('min-width: 0;');
   });
 });

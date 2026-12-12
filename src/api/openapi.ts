@@ -369,6 +369,78 @@ export const openapiDocument = {
     '/api/incentives/employees': {
       get: operation(['Incentives', 'Admin'], 'List employee records'),
     },
+    '/api/incentives/employees/{id}': {
+      delete: operation(['Incentives', 'Admin'], 'Delete an employee and all incentive history', {
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer' } },
+        ],
+      }),
+    },
+    '/api/incentives/upload': {
+      post: operation(['Incentives', 'Admin'], 'Create a 24-hour reconciliation draft from an Excel upload', {
+        requestBody: jsonBody(
+          object(
+            {
+              fileName: { type: 'string' },
+              contentBase64: { type: 'string' },
+              sheetName: { type: 'string' },
+            },
+            ['fileName', 'contentBase64'],
+          ),
+        ),
+      }),
+    },
+    '/api/incentives/reconciliations/{id}': {
+      get: operation(['Incentives', 'Admin'], 'Load a pending reconciliation draft', {
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+        ],
+      }),
+      patch: operation(['Incentives', 'Admin'], 'Save row decisions or switch worksheet', {
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+        ],
+      }),
+      delete: operation(['Incentives', 'Admin'], 'Cancel a pending reconciliation draft', {
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+        ],
+      }),
+    },
+    '/api/incentives/reconciliations/{id}/merge': {
+      post: operation(['Incentives', 'Admin'], 'Merge two employees referenced by a draft', {
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+        ],
+      }),
+    },
+    '/api/incentives/reconciliations/{id}/approve': {
+      post: operation(['Incentives', 'Admin'], 'Approve server-stored rows and import incentives', {
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+        ],
+      }),
+    },
+    '/api/incentives/stats': {
+      get: operation(['Incentives', 'Admin'], 'Dashboard counts, latest month and six-month totals'),
+    },
+    '/api/incentives/notifications': {
+      get: operation(['Incentives', 'Admin'], 'Recent notification audit rows', {
+        parameters: [{ in: 'query', name: 'limit', schema: { type: 'integer', default: 20 } }],
+      }),
+    },
+    '/api/incentives/recent-incentives': {
+      get: operation(['Incentives', 'Admin'], 'Recent incentive rows with employee names', {
+        parameters: [{ in: 'query', name: 'limit', schema: { type: 'integer', default: 10 } }],
+      }),
+    },
+    '/api/incentives/admins': {
+      get: operation(['Incentives', 'Admin'], 'List active incentive admins'),
+      post: operation(['Incentives', 'Admin'], 'Grant the incentive admin scope'),
+    },
+    '/api/incentives/admins/remove': {
+      post: operation(['Incentives', 'Admin'], 'Revoke the incentive admin scope'),
+    },
     '/api/incentives/unlink': {
       post: operation(
         ['Incentives', 'Admin'],

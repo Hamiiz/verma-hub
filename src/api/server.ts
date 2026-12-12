@@ -23,7 +23,7 @@ export function createApp(mount?: (app: Express) => void) {
   app.set('json replacer', jsonReplacer);
   // Install the larger route-specific parsers first so the default limit does
   // not reject incentive workbook payloads before they reach their handlers.
-  app.use('/api/incentives/upload/preview', express.json({ limit: '16mb' }));
+  app.use('/api/incentives/upload', express.json({ limit: '16mb' }));
   app.use('/api/incentives/import', express.json({ limit: '16mb' }));
   app.use(express.json({ limit: '1mb' }));
 

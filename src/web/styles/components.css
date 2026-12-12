@@ -272,6 +272,50 @@
   border-left: 3px solid var(--vh-accent);
 }
 
+.vh-callout--warning {
+  border-left: 3px solid var(--vh-accent-strong);
+}
+
+.vh-dropzone {
+  align-items: center;
+  border: 2px dashed var(--vh-border);
+  border-radius: var(--vh-radius-md);
+  cursor: pointer;
+  display: grid;
+  gap: var(--vh-gap-1);
+  justify-items: center;
+  padding: var(--vh-space-4) var(--vh-space-2);
+  text-align: center;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.vh-dropzone:hover,
+.vh-dropzone--over {
+  background: var(--vh-accent-soft);
+  border-color: var(--vh-accent);
+}
+
+.vh-dropzone__title {
+  font-weight: 600;
+}
+
+.vh-visually-hidden {
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  width: 1px;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.vh-pre-wrap {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .vh-issue-list {
   display: grid;
   gap: var(--vh-gap-1);
