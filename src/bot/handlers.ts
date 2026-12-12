@@ -453,7 +453,8 @@ export function registerHandlers(bot: Telegraf): void {
 
   bot.command('help', async (ctx) => {
     const admin = await isAdmin(ctx);
-    await ctx.reply(renderHelp(admin, info(ctx).firstName), helpKeyboard(admin));
+    const hidden = await hiddenAppIds();
+    await ctx.reply(renderHelp(admin, info(ctx).firstName, hidden), helpKeyboard(hidden));
   });
 
   bot.command('menu', async (ctx) => {
@@ -824,7 +825,8 @@ export function registerHandlers(bot: Telegraf): void {
   });
   bot.action('menu:help', async (ctx) => {
     await ctx.answerCbQuery();
-    await ctx.reply(renderHelp(await isAdmin(ctx), info(ctx).firstName));
+    const hidden = await hiddenAppIds();
+    await ctx.reply(renderHelp(await isAdmin(ctx), info(ctx).firstName, hidden), helpKeyboard(hidden));
   });
   bot.action('menu:timeoff', async (ctx) => {
     await ctx.answerCbQuery();

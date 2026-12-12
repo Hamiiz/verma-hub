@@ -47,6 +47,10 @@ interface OvertimeAdminProps {
 const DAY_LIST = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const CLASSES = ['TOPLIST', 'IB', 'DIALER', 'SUPERVISOR'];
 
+/** Preset slots offered by the original OTLock bot: weekdays 2/4, weekends 8/10/12. */
+const presetSlots = (day: string) =>
+  ['Saturday', 'Sunday'].includes(day) ? [8, 10, 12] : [2, 4];
+
 interface PendingAction {
   path: string;
   method: string;
@@ -62,7 +66,9 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
 
   const [title, setTitle] = useState('');
   const [eventDays, setEventDays] = useState<string[]>([]);
-  const [slotInputs, setSlotInputs] = useState<Record<string, string>>({});
+  const [slotSelections, setSlotSelections] = useState<Record<string, number[]>>({});
+  const [customSlotInputs, setCustomSlotInputs] = useState<Record<string, string>>({});
+  const [customSlotOpen, setCustomSlotOpen] = useState<Record<string, boolean>>({});
   const [maxAgents, setMaxAgents] = useState('');
   const [deadline, setDeadline] = useState('');
   const [allowedClasses, setAllowedClasses] = useState<string[]>(CLASSES);
@@ -91,21 +97,55 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
     void load();
   }, [load]);
 
-  const slotInputValid = eventDays.every((day) => {
-    const value = slotInputs[day]?.trim();
-    return (
-      !value ||
-      value.split(',').every((part) => {
-        const hours = Number(part.trim());
-        return Number.isFinite(hours) && hours > 0;
-      })
-    );
-  });
+  const slotSelectionValid = eventDays.every((day) => (slotSelections[day] ?? []).length > 0);
+
+  const toggleDay = (day: string) => {
+    if (eventDays.includes(day)) {
+      setEventDays(eventDays.filter((value) => value !== day));
+      setSlotSelections((old) => {
+        const next = { ...old };
+        delete next[day];
+        return next;
+      });
+      setCustomSlotOpen((old) => ({ ...old, [day]: false }));
+      return;
+    }
+    setEventDays([...eventDays, day]);
+    // Default to the bot's preset slots for the day.
+    setSlotSelections((old) => ({ ...old, [day]: presetSlots(day) }));
+  };
+
+  const toggleSlot = (day: string, hours: number) =>
+    setSlotSelections((old) => {
+      const current = old[day] ?? [];
+      const next = current.includes(hours)
+        ? current.filter((value) => value !== hours)
+        : [...current, hours];
+      return { ...old, [day]: next };
+    });
+
+  const addCustomSlot = (day: string) => {
+    const hours = Number((customSlotInputs[day] ?? '').trim());
+    if (!Number.isFinite(hours) || hours <= 0) return;
+    setSlotSelections((old) => {
+      const current = old[day] ?? [];
+      return current.includes(hours) ? old : { ...old, [day]: [...current, hours] };
+    });
+    setCustomSlotInputs((old) => ({ ...old, [day]: '' }));
+    setCustomSlotOpen((old) => ({ ...old, [day]: false }));
+  };
+
+  const customSlotDraftValid = (day: string) => {
+    const hours = Number((customSlotInputs[day] ?? '').trim());
+    return Number.isFinite(hours) && hours > 0;
+  };
 
   const resetForm = () => {
     setTitle('');
     setEventDays([]);
-    setSlotInputs({});
+    setSlotSelections({});
+    setCustomSlotInputs({});
+    setCustomSlotOpen({});
     setMaxAgents('');
     setDeadline('');
     setAllowedClasses(CLASSES);
@@ -117,14 +157,7 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
     if (!title.trim() || eventDays.length === 0 || allowedClasses.length === 0) return;
     await action.run(async () => {
       const timeSlots = Object.fromEntries(
-        eventDays.map((day) => {
-          const defaults = ['Saturday', 'Sunday'].includes(day) ? [8, 10, 12] : [2, 4];
-          const values = slotInputs[day]
-            ?.split(',')
-            .map((value) => Number(value.trim()))
-            .filter((value) => Number.isFinite(value) && value > 0);
-          return [day, values?.length ? values : defaults];
-        }),
+        eventDays.map((day) => [day, [...(slotSelections[day] ?? [])].sort((a, b) => a - b)]),
       );
       await api(editingId ? `/api/overtime/admin/events/${editingId}` : '/api/overtime/admin/events', {
         method: editingId ? 'PATCH' : 'POST',
@@ -147,9 +180,13 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
     setEditingId(row.id);
     setTitle(row.title);
     setEventDays(row.days);
-    setSlotInputs(
-      Object.fromEntries(row.days.map((day) => [day, (row.timeSlots[day] ?? []).join(', ')])),
+    setSlotSelections(
+      Object.fromEntries(
+        row.days.map((day) => [day, [...(row.timeSlots[day] ?? presetSlots(day))].sort((a, b) => a - b)]),
+      ),
     );
+    setCustomSlotInputs({});
+    setCustomSlotOpen({});
     setMaxAgents(row.maxAgents?.toString() ?? '');
     setAllowedClasses(row.allowedClasses.length ? row.allowedClasses : CLASSES);
     if (row.deadline) {
@@ -207,11 +244,7 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
               <Button
                 aria-pressed={eventDays.includes(day)}
                 key={day}
-                onClick={() =>
-                  setEventDays((old) =>
-                    old.includes(day) ? old.filter((value) => value !== day) : [...old, day],
-                  )
-                }
+                onClick={() => toggleDay(day)}
                 variant="ghost"
               >
                 {day}
@@ -219,24 +252,71 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
             ))}
           </div>
         </Field>
-        {eventDays.map((day) => (
-          <Field
-            hint="Enter hours separated by commas"
-            htmlFor={`ot-admin-slots-${day}`}
-            key={day}
-            label={`${day} hour options`}
-          >
-            <Input
-              id={`ot-admin-slots-${day}`}
-              inputMode="decimal"
-              onChange={(event) =>
-                setSlotInputs((old) => ({ ...old, [day]: event.target.value }))
-              }
-              placeholder={['Saturday', 'Sunday'].includes(day) ? '8, 10, 12' : '2, 4'}
-              value={slotInputs[day] ?? ''}
-            />
-          </Field>
-        ))}
+        {eventDays.map((day) => {
+          const presets = presetSlots(day);
+          const selected = slotSelections[day] ?? [];
+          const custom = selected.filter((value) => !presets.includes(value));
+          return (
+            <Field
+              hint={`Weekend presets are 8, 10, 12 hours; weekdays are 2 and 4. Pick any or add a custom amount.`}
+              key={day}
+              label={`${day} hour options`}
+            >
+              <div className="vh-hours-picker">
+                <div className="vh-choice" role="group" aria-label={`${day} hour options`}>
+                  {presets.map((hours) => (
+                    <Button
+                      aria-pressed={selected.includes(hours)}
+                      key={hours}
+                      onClick={() => toggleSlot(day, hours)}
+                      variant="ghost"
+                    >
+                      {hours} hrs
+                    </Button>
+                  ))}
+                  {custom.map((hours) => (
+                    <Button
+                      key={`custom-${hours}`}
+                      onClick={() => toggleSlot(day, hours)}
+                      title={`Remove ${hours} hrs`}
+                      variant="ghost"
+                    >
+                      {hours} hrs ✕
+                    </Button>
+                  ))}
+                </div>
+                {customSlotOpen[day] ? (
+                  <div className="vh-hours-picker__custom">
+                    <Field htmlFor={`ot-admin-custom-${day}`} label="Custom hours">
+                      <Input
+                        id={`ot-admin-custom-${day}`}
+                        inputMode="decimal"
+                        onChange={(event) =>
+                          setCustomSlotInputs((old) => ({ ...old, [day]: event.target.value }))
+                        }
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            addCustomSlot(day);
+                          }
+                        }}
+                        placeholder="e.g. 6 or 3.5"
+                        value={customSlotInputs[day] ?? ''}
+                      />
+                    </Field>
+                    <Button disabled={!customSlotDraftValid(day)} onClick={() => addCustomSlot(day)}>
+                      Add
+                    </Button>
+                  </div>
+                ) : (
+                  <Button onClick={() => setCustomSlotOpen((old) => ({ ...old, [day]: true }))} variant="ghost">
+                    + Add custom hours
+                  </Button>
+                )}
+              </div>
+            </Field>
+          );
+        })}
         <Field hint="Leave empty for unlimited" htmlFor="ot-admin-capacity" label="Capacity">
           <Input
             id="ot-admin-capacity"
@@ -275,7 +355,7 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
         {!reviewEvent ? (
           <div className="vh-form-actions">
             <Button
-              disabled={!title.trim() || eventDays.length === 0 || allowedClasses.length === 0 || !slotInputValid}
+              disabled={!title.trim() || eventDays.length === 0 || allowedClasses.length === 0 || !slotSelectionValid}
               onClick={() => setReviewEvent(true)}
               variant="primary"
             >
@@ -291,9 +371,7 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
             </p>
             {eventDays.map((day) => (
               <p key={day}>
-                {day}:{' '}
-                {slotInputs[day] || (['Saturday', 'Sunday'].includes(day) ? '8, 10, 12' : '2, 4')}{' '}
-                hours
+                {day}: {(slotSelections[day] ?? []).join(', ')} hours
               </p>
             ))}
             <p>Capacity: {maxAgents || 'Unlimited'}</p>

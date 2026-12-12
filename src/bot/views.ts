@@ -127,41 +127,79 @@ export function openAppButton(label: string, screen = 'home') {
   return Markup.button.webApp(label, miniAppUrl(screen));
 }
 
-export function renderHelp(isAdmin: boolean, firstName: string): string {
-  const user =
-    '📊 User Commands:\n' +
-    '/current - Check your latest incentive\n' +
-    '/history - View 6-month history\n' +
-    '/profile - View your profile\n' +
-    '/link - Link your account';
-  if (!isAdmin) {
-    return `${firstName ? `Hi ${firstName}!\n\n` : ''}${user}`;
+export function renderHelp(
+  isAdmin: boolean,
+  firstName: string,
+  hiddenAppIds: readonly string[] = [],
+): string {
+  const visible = (id: string) => !hiddenAppIds.includes(id);
+  const sections = [
+    '🏠 Verma Hub:\n' +
+      '/start - Choose an app\n' +
+      '/menu - Show all apps\n' +
+      '/profile - View your profile\n' +
+      '/help - This message\n' +
+      '/cancel - Cancel the current action',
+  ];
+
+  if (visible('incentives')) {
+    sections.push(
+      '💰 Incentives:\n' +
+        '/current - Check your latest incentive\n' +
+        '/history - View 6-month history\n' +
+        '/link - Link your account',
+    );
   }
-  return (
-    `${firstName ? `Hi ${firstName}!\n\n` : ''}${user}\n\n` +
-    '👑 Admin Commands:\n' +
-    '/upload - Upload incentive Excel file\n' +
-    '/report - Generate reports\n' +
-    '/recent - Recent incentive updates\n' +
-    '/unlink NAMEID - Unlink user account\n' +
-    '/notifications - View notification history\n' +
-    '/duplicates - Find and merge duplicate users\n' +
-    '/cleanup preview - See who would be archived\n' +
-    '/cleanup run - Archive inactive users\n' +
-    '/webhook_info - Webhook diagnostics\n' +
-    '/admin list - List all admins\n' +
-    '/admin add ID - Add new admin\n' +
-    '/admin remove ID - Remove admin'
-  );
+
+  if (visible('overtime')) {
+    sections.push('⏱️ Overtime:\n' + '/myot - Your OT signups and status');
+  }
+
+  if (visible('feedback')) {
+    sections.push(
+      '💬 Feedback:\n' + '/feedback - Send feedback\n' + '/myanon - Toggle anonymous mode',
+    );
+  }
+
+  if (visible('timeoff')) {
+    sections.push('🕒 Time off:\n' + 'Open Time Off from /menu or the Mini App');
+  }
+
+  if (isAdmin) {
+    sections.push(
+      '👑 Incentive admin:\n' +
+        '/upload - Upload incentive Excel file\n' +
+        '/report - Generate reports\n' +
+        '/recent - Recent incentive updates\n' +
+        '/unlink NAMEID - Unlink user account\n' +
+        '/notifications - View notification history\n' +
+        '/duplicates - Find and merge duplicate users\n' +
+        '/cleanup preview - See who would be archived\n' +
+        '/cleanup run - Archive inactive users\n' +
+        '/webhook_info - Webhook diagnostics\n' +
+        '/admin list - List all admins\n' +
+        '/admin add ID - Add new admin\n' +
+        '/admin remove ID - Remove admin',
+    );
+  }
+
+  return `${firstName ? `Hi ${firstName}!\n\n` : ''}${sections.join('\n\n')}`;
 }
 
-export const helpKeyboard = (isAdmin: boolean) =>
-  isAdmin
-    ? adminKeyboard()
-    : Markup.inlineKeyboard([
-        [Markup.button.callback('💰 Latest Incentive', 'cmd_current')],
-        [Markup.button.callback('📊 View History', 'cmd_history')],
-      ]);
+export const helpKeyboard = (hiddenAppIds: readonly string[] = []) => {
+  const visible = (id: string) => !hiddenAppIds.includes(id);
+  const rows: Array<Array<ReturnType<typeof Markup.button.callback>>> = [];
+  const apps = [];
+  if (visible('incentives')) apps.push(Markup.button.callback('💰 Incentives', 'menu:incentives'));
+  if (visible('overtime')) apps.push(Markup.button.callback('⏱️ Overtime', 'menu:ot'));
+  if (apps.length) rows.push(apps);
+  const more = [];
+  if (visible('feedback')) more.push(Markup.button.callback('💬 Feedback', 'menu:feedback'));
+  if (visible('timeoff')) more.push(Markup.button.callback('🕒 Time off', 'menu:timeoff'));
+  if (more.length) rows.push(more);
+  rows.push([Markup.button.callback('« Main menu', 'menu:main')]);
+  return Markup.inlineKeyboard(rows);
+};
 
 type MenuButton =
   | ReturnType<typeof Markup.button.callback>
