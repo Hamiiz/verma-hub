@@ -34,6 +34,20 @@ interface AdminEvent {
   signups?: SignupRow[];
 }
 
+interface CleanupEvent {
+  id: number;
+  title: string;
+  signupCount: number;
+  basis: string;
+  basisLabel: 'closed' | 'deadline' | 'created';
+}
+
+interface CleanupPreview {
+  days: number;
+  events: CleanupEvent[];
+  totalSignups: number;
+}
+
 interface OtAdmin {
   telegramId: string;
   telegramUsername: string | null;
@@ -76,6 +90,9 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
   const [reviewEvent, setReviewEvent] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [newAdminId, setNewAdminId] = useState('');
+  const [cleanupDays, setCleanupDays] = useState('30');
+  const [cleanupPreview, setCleanupPreview] = useState<CleanupPreview | null>(null);
+  const [confirmCleanup, setConfirmCleanup] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -111,8 +128,8 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
       return;
     }
     setEventDays([...eventDays, day]);
-    // Default to the bot's preset slots for the day.
-    setSlotSelections((old) => ({ ...old, [day]: presetSlots(day) }));
+    // Start empty so admins explicitly opt in to the hours they need.
+    setSlotSelections((old) => ({ ...old, [day]: [] }));
   };
 
   const toggleSlot = (day: string, hours: number) =>
@@ -211,6 +228,33 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
     if (!pendingAction) return;
     const current = pendingAction;
     void runAction(current.path, current.method).then(() => setPendingAction(null));
+  };
+
+  const previewCleanup = () =>
+    action.run(async () => {
+      const days = Number(cleanupDays);
+      const preview = await api<CleanupPreview>(`/api/overtime/admin/cleanup?days=${days}`);
+      setCleanupPreview(preview);
+      setConfirmCleanup(false);
+    }, 'Cleanup preview loaded.');
+
+  const runCleanup = () => {
+    if (!cleanupPreview) return;
+    void action
+      .run(async () => {
+        await api('/api/overtime/admin/cleanup', {
+          method: 'POST',
+          body: JSON.stringify({
+            days: cleanupPreview.days,
+            eventIds: cleanupPreview.events.map((event) => event.id),
+          }),
+        });
+        setCleanupPreview(null);
+        setConfirmCleanup(false);
+        await load();
+        onChanged?.();
+      }, 'Old overtime events deleted.')
+      .finally(() => setConfirmCleanup(false));
   };
 
   if (!loaded) return <LoadingState />;
@@ -490,6 +534,85 @@ export function OvertimeAdmin({ onChanged }: OvertimeAdminProps) {
             ) : null}
           </Card>
         ))}
+      </Card>
+
+      <Card className="vh-stack">
+        <div className="vh-section__head">
+          <h2 className="vh-section__title">Clean up old events</h2>
+        </div>
+        <p className="vh-muted">
+          Delete closed events older than a number of days, including their signups. Agents and
+          Telegram group messages are kept.
+        </p>
+        <div className="vh-inline-form">
+          <Field hint="1–3650 days" htmlFor="ot-admin-cleanup-days" label="Older than (days)">
+            <Input
+              id="ot-admin-cleanup-days"
+              min={1}
+              onChange={(event) => {
+                setCleanupDays(event.target.value);
+                setCleanupPreview(null);
+                setConfirmCleanup(false);
+              }}
+              type="number"
+              value={cleanupDays}
+            />
+          </Field>
+          <Button
+            disabled={
+              !/^\d+$/.test(cleanupDays) ||
+              Number(cleanupDays) < 1 ||
+              Number(cleanupDays) > 3650
+            }
+            loading={action.busy}
+            onClick={() => void previewCleanup()}
+          >
+            Preview cleanup
+          </Button>
+        </div>
+        {cleanupPreview ? (
+          cleanupPreview.events.length === 0 ? (
+            <p className="vh-muted">
+              No closed events older than {cleanupPreview.days} days. Nothing to clean.
+            </p>
+          ) : (
+            <div className="vh-stack">
+              <p>
+                Delete <strong>{cleanupPreview.events.length}</strong> event(s) and{' '}
+                <strong>{cleanupPreview.totalSignups}</strong> signup(s)? This cannot be undone.
+              </p>
+              {cleanupPreview.events.slice(0, 15).map((event) => (
+                <div className="vh-row vh-row--between" key={event.id}>
+                  <span>
+                    {event.title} · {event.signupCount} signup(s)
+                  </span>
+                  <span className="vh-muted">
+                    {event.basisLabel} {new Date(event.basis).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
+              {cleanupPreview.events.length > 15 ? (
+                <p className="vh-muted">
+                  …and {cleanupPreview.events.length - 15} more event(s).
+                </p>
+              ) : null}
+              <div className="vh-form-actions">
+                {confirmCleanup ? (
+                  <>
+                    <Button loading={action.busy} onClick={runCleanup} variant="danger">
+                      Confirm delete
+                    </Button>
+                    <Button onClick={() => setConfirmCleanup(false)}>Cancel</Button>
+                  </>
+                ) : (
+                  <Button onClick={() => setConfirmCleanup(true)} variant="danger">
+                    Delete old events
+                  </Button>
+                )}
+              </div>
+            </div>
+          )
+        ) : null}
       </Card>
 
       <Card className="vh-stack">

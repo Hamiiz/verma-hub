@@ -135,6 +135,7 @@
 .vh-field {
   display: grid;
   gap: var(--vh-gap-2);
+  min-width: 0;
 }
 
 .vh-field__label {
@@ -151,7 +152,9 @@
   border-radius: var(--vh-radius-md);
   color: var(--vh-text);
   font-size: 16px;
+  max-width: 100%;
   min-height: 48px;
+  min-width: 0;
   padding: var(--vh-space-2);
   width: 100%;
 }
@@ -387,11 +390,10 @@
 }
 
 .vh-choice .vh-button[aria-pressed='true'] {
-  background: var(--vh-accent);
+  background: color-mix(in srgb, var(--vh-accent) 16%, transparent);
   border-color: var(--vh-accent);
-  color: var(--vh-on-accent);
-  font-weight: 700;
-  box-shadow: 0 0 0 1px var(--vh-accent);
+  color: var(--vh-text);
+  font-weight: 600;
 }
 
 .vh-hours-picker {
@@ -429,9 +431,11 @@
 }
 
 .vh-metric__value {
-  font-family: var(--vh-font-display);
-  font-size: var(--vh-type-h3-size);
-  letter-spacing: -0.02em;
+  font-family: var(--vh-font-body);
+  font-size: var(--vh-type-h5-size);
+  font-weight: 600;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
 }
 
 .vh-metric__label {

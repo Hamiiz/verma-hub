@@ -7,7 +7,7 @@ import { logger } from '../../infra/logger';
 import { prisma } from '../../infra/prisma';
 import {
   addDynamicAdmin, countDistinctAgents, createEvent, createSignupAtomic,
-  deleteScopedSignup, getActiveSignupsForAgent, getAgent, getClosedSignupsForAgent,
+  deleteOldClosedEvents, deleteScopedSignup, findOldClosedEvents, getActiveSignupsForAgent, getAgent, getClosedSignupsForAgent,
   getDaysTakenInOtherOpenEvents, getDynamicAdmins, getEvent, getEventRow, isEventFull,
   getSignups, getSignedDays, removeDynamicAdmin, setDisabledDays, updateEvent,
   upsertAgent,
@@ -134,8 +134,27 @@ overtimeRouter.post('/signup', asyncRoute(async (req, res) => {
 
 // Admin event and signup management.
 overtimeRouter.get('/admin/events', admin, asyncRoute(async (_req, res) => {
-  const rows = await prisma.oTLockEvent.findMany({ orderBy: { createdAt: 'desc' } });
+  // Posted final lists are finished; only open or awaiting-post events are actionable here.
+  const rows = await prisma.oTLockEvent.findMany({
+    where: { finalListPostedAt: null },
+    orderBy: { createdAt: 'desc' },
+  });
   res.json(safeJson(await Promise.all(rows.map(async (event) => ({ ...event, signups: await getSignups(event.id) })))));
+}));
+
+overtimeRouter.get('/admin/cleanup', admin, asyncRoute(async (req, res) => {
+  const days = z.coerce.number().int().min(1).max(3650).default(30).parse(req.query.days);
+  const events = await findOldClosedEvents(days);
+  const totalSignups = events.reduce((sum, event) => sum + event.signupCount, 0);
+  res.json(safeJson({ days, events, totalSignups }));
+}));
+
+overtimeRouter.post('/admin/cleanup', admin, asyncRoute(async (req, res) => {
+  const body = z.object({
+    days: z.coerce.number().int().min(1).max(3650).default(30),
+    eventIds: z.array(eventIdSchema).min(1),
+  }).parse(req.body);
+  res.json(await deleteOldClosedEvents(body.eventIds, body.days));
 }));
 
 overtimeRouter.post('/admin/events', admin, asyncRoute(async (req, res) => {

@@ -131,8 +131,22 @@ export const openapiDocument = {
       },
     },
     '/api/overtime/admin/events': {
-      get: { tags: ['Overtime'], security: bearer, summary: 'List OT events and signup details (overtime admin)', responses: ok('Events and signups') },
+      get: { tags: ['Overtime'], security: bearer, summary: 'List OT events and signup details, excluding posted final lists (overtime admin)', responses: ok('Events and signups') },
       post: { tags: ['Overtime'], security: bearer, summary: 'Create and announce an OT event (overtime admin)', responses: ok('Created event') },
+    },
+    '/api/overtime/admin/cleanup': {
+      get: {
+        tags: ['Overtime'], security: bearer,
+        summary: 'Preview closed OT events older than N days, with signup counts (overtime admin)',
+        parameters: [{ in: 'query', name: 'days', schema: { type: 'integer', default: 30, minimum: 1, maximum: 3650 } }],
+        responses: ok('Days, matching events and total signups'),
+      },
+      post: {
+        tags: ['Overtime'], security: bearer,
+        summary: 'Delete the previewed closed OT events and their signups (overtime admin)',
+        requestBody: jsonBody(object({ days: { type: 'integer' }, eventIds: { type: 'array', items: { type: 'integer' } } }, ['eventIds'])),
+        responses: ok('Number of deleted events and signups'),
+      },
     },
     '/api/incentives/current': {
       get: {
