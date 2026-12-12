@@ -25,7 +25,6 @@ import {
   renderNotLinked,
   renderStart,
   reportKeyboard,
-  startKeyboard,
 } from './views';
 import { peekWizard, setWizard, takeWizard } from './wizards';
 import {
@@ -449,7 +448,7 @@ export function registerHandlers(bot: Telegraf): void {
       });
       return;
     }
-    await ctx.reply(renderStart(admin, c.firstName), startKeyboard(admin));
+    await ctx.reply(renderStart(c.firstName, admin), mainKeyboard(await hiddenAppIds()));
   });
 
   bot.command('help', async (ctx) => {

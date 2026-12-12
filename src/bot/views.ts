@@ -7,53 +7,17 @@ export interface IncentiveRow {
   currency: string;
 }
 
-export function renderStart(isAdmin: boolean, firstName: string): string {
-  if (!isAdmin) {
-    return (
-      `👋 Welcome ${firstName || 'there'}!\n\n` +
-      'I can help you check your incentives.\n' +
-      'Use the buttons below or type commands directly.\n\n' +
-      '💡 Tip: Use /profile to see your account details.'
-    );
-  }
+export function renderStart(firstName: string, isAdmin: boolean): string {
   return (
-    `👑 Welcome Admin ${firstName || 'there'}!\n\n` +
-    '📊 User Commands:\n' +
+    `👋 Welcome to Verma Hub${firstName ? `, ${firstName}` : ''}!\n\n` +
+    'Choose an app below, or open the Mini App for the full workspace.\n\n' +
+    'Common commands:\n' +
+    '/menu - Show all apps\n' +
     '/profile - View your profile\n' +
-    '/current - Check your latest incentive\n' +
-    '/history - View 6-month history\n' +
-    '/link - Link your account\n\n' +
-    '👑 Admin Commands:\n' +
-    '/upload - Upload incentive Excel file\n' +
-    '/report - Generate reports\n' +
-    '/unlink NAMEID - Unlink user account\n' +
-    '/notifications - View notification history\n' +
-    '/admin list - List all admins\n' +
-    '/admin add ID - Add new admin\n' +
-    '/admin remove ID - Remove admin\n' +
-    '/cleanup - Manage inactive users'
+    '/help - Commands and help' +
+    (isAdmin ? '\n/admin - Open the admin console' : '')
   );
 }
-
-export const startKeyboard = (isAdmin: boolean) =>
-  isAdmin
-    ? Markup.inlineKeyboard([
-        [
-          Markup.button.callback('📤 Upload File', 'cmd_upload'),
-          Markup.button.callback('📊 Report', 'cmd_report'),
-        ],
-        [
-          Markup.button.callback('🔔 Notifications', 'cmd_notifications'),
-          Markup.button.callback('🗑️ Cleanup', 'cmd_cleanup'),
-        ],
-      ])
-    : Markup.inlineKeyboard([
-        [Markup.button.callback('💰 Check Latest Incentive', 'cmd_current')],
-        [
-          Markup.button.callback('📊 View History', 'cmd_history'),
-          Markup.button.callback('🔗 Link Account', 'cmd_link'),
-        ],
-      ]);
 
 export function renderCurrent(incentive: IncentiveRow | null, firstName: string): string {
   if (incentive) {

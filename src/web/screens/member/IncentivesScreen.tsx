@@ -17,6 +17,7 @@ import { useAdminAction } from '../../hooks/useAdminAction';
 import { ApiError, api } from '../../lib/api';
 import { COPY } from '../../lib/copy';
 import { telegramWebApp } from '../../lib/telegram';
+import { hasScope, SCOPES } from '../../lib/session';
 import type { Session } from '../../lib/api';
 
 interface Profile {
@@ -168,6 +169,7 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
   const suggestions = lookup?.exact.length
     ? lookup.exact
     : lookup?.suggestions ?? [];
+  const canUnlink = hasScope(session, SCOPES.INCENTIVE_ADMIN);
 
   if (!loaded) {
     return (
@@ -335,7 +337,7 @@ export function IncentivesScreen({ session, onHome }: IncentivesScreenProps) {
               ) : null}
             </div>
           ) : null}
-          {profile ? (
+          {profile && canUnlink ? (
             <div className="vh-form-actions">
               <Button loading={action.busy} onClick={() => setConfirmUnlink(true)} variant="danger">
                 Unlink This Account

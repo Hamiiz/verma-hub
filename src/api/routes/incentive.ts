@@ -7,7 +7,11 @@ import { z } from 'zod';
 import { SCOPES } from '../../domain/scopes';
 import { envSuperAdminIds, isEnvSuperAdmin } from '../../domain/appAccess';
 import { ensureUser } from '../../domain/users';
-import { closestNameIds, parseFullName } from '../../domain/incentive/nameId';
+import {
+  closestNameIds,
+  generateNameIdVariants,
+  parseFullName,
+} from '../../domain/incentive/nameId';
 import {
   UploadParseError,
   incentiveService,
@@ -93,24 +97,34 @@ incentiveRouter.post(
 incentiveRouter.get(
   '/lookup',
   asyncRoute(async (req, res) => {
-    const input = z.string().min(2).parse(req.query.nameId);
+    const input = z.string().min(2).parse(req.query.nameId).trim();
+    const upper = input.toUpperCase();
+    const lower = input.toLowerCase();
+
+    // Match stored Name IDs, full names and every generated Name ID variant
+    // (primary, father-name and grandfather-name formats). The legacy bot
+    // lookup was variant-aware; the web dashboard must be too so two-part and
+    // alternate-format Name IDs link correctly.
     const employees = await prisma.employee.findMany({
-      where: {
-        OR: [
-          { nameId: { contains: input.toUpperCase() } },
-          { fullName: { contains: input, mode: 'insensitive' } },
-        ],
-      },
-      take: 20,
       select: { id: true, nameId: true, fullName: true, isArchived: true },
     });
-    const candidates = employees.map((e) => ({
-      nameId: e.nameId,
-      fullName: e.fullName,
-    }));
+    const exact = employees
+      .filter(
+        (employee) =>
+          employee.nameId.includes(upper) ||
+          employee.fullName.toLowerCase().includes(lower) ||
+          generateNameIdVariants(employee.fullName).includes(upper),
+      )
+      .slice(0, 20);
+    const candidates = employees.flatMap((employee) => [
+      { nameId: employee.nameId, fullName: employee.fullName },
+      ...generateNameIdVariants(employee.fullName)
+        .filter((variant) => variant !== employee.nameId)
+        .map((variant) => ({ nameId: variant, fullName: employee.fullName })),
+    ]);
     res.json({
-      exact: employees,
-      suggestions: closestNameIds(input.toUpperCase(), candidates, 5),
+      exact,
+      suggestions: closestNameIds(upper, candidates, 5),
     });
   }),
 );
@@ -125,19 +139,6 @@ incentiveRouter.get(
       select: { id: true, alias: true },
     });
     res.json({ aliases });
-  }),
-);
-
-incentiveRouter.post(
-  '/me/unlink',
-  asyncRoute(async (req, res) => {
-    const profile = await incentiveService.getProfile(claimsOf(req).telegramId);
-    try {
-      await incentiveService.unlinkAccount(profile.employee.nameId);
-    } catch (error) {
-      throw new HttpError(400, (error as Error).message, 'UNLINK_REJECTED');
-    }
-    res.json({ linked: false, nameId: profile.employee.nameId });
   }),
 );
 
@@ -158,6 +159,20 @@ incentiveRouter.post(
 // ── Admin endpoints ─────────────────────────────────────────────────────────
 
 incentiveRouter.use(requireScope(SCOPES.INCENTIVE_ADMIN));
+
+// Admins can release their own Telegram link from the member screen too.
+incentiveRouter.post(
+  '/me/unlink',
+  asyncRoute(async (req, res) => {
+    const profile = await incentiveService.getProfile(claimsOf(req).telegramId);
+    try {
+      await incentiveService.unlinkAccount(profile.employee.nameId);
+    } catch (error) {
+      throw new HttpError(400, (error as Error).message, 'UNLINK_REJECTED');
+    }
+    res.json({ linked: false, nameId: profile.employee.nameId });
+  }),
+);
 
 function saveTemporaryUpload(fileName: string, contentBase64: string): string {
   const buffer = Buffer.from(contentBase64, 'base64');
