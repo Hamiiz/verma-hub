@@ -222,8 +222,9 @@ export function findDatabaseDuplicates(
     }
   }
 
-  // Expand through duplicate keys so two records that collided on a Name ID,
-  // alias, variant or full name are compared even if only one was referenced.
+  // Expand through duplicate keys only when a referenced agent participates in
+  // one, so the preview stays scoped to this upload instead of listing every
+  // duplicate pair in the database.
   for (const key of index.duplicateKeys) {
     const type = key.slice(0, key.indexOf(':'));
     const value = key.slice(key.indexOf(':') + 1);
@@ -235,7 +236,9 @@ export function findDatabaseDuplicates(
           : type === 'variant'
             ? index.byGeneratedVariant
             : index.byNameKey;
-    for (const user of map.get(value) ?? []) referenced.set(user.id, user);
+    const users = map.get(value) ?? [];
+    if (!users.some((user) => referenced.has(user.id))) continue;
+    for (const user of users) referenced.set(user.id, user);
   }
 
   const users = [...referenced.values()];

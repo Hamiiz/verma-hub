@@ -38,7 +38,11 @@ export function Button({
       disabled={disabled || loading}
       type={type}
     >
-      {loading ? 'Working' : children}
+      {loading ? <span aria-hidden="true" className="vh-button__spinner" /> : null}
+      <span className={loading ? 'vh-button__label vh-button__label--busy' : 'vh-button__label'}>
+        {children}
+      </span>
+      {loading ? <span className="vh-visually-hidden">Working</span> : null}
     </button>
   );
 }

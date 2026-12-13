@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, DataTable, Field, Input, Select, Textarea, Toast } from '../../components';
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  Field,
+  Input,
+  LoadingState,
+  Select,
+  Textarea,
+  Toast,
+} from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api } from '../../lib/api';
 import { COPY } from '../../lib/copy';
@@ -29,6 +40,7 @@ export function FeedbackAdmin() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [routes, setRoutes] = useState<ReplyRoute[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const [categoryName, setCategoryName] = useState('');
   const [removeName, setRemoveName] = useState('');
   const [banId, setBanId] = useState('');
@@ -49,12 +61,18 @@ export function FeedbackAdmin() {
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  if (!loaded) {
+    return <LoadingState />;
+  }
 
   return (
     <div className="vh-stack">

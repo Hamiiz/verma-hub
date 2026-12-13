@@ -1,7 +1,7 @@
 /**
- * Ported verbatim from legacy/incentivize/src/services/userService.js.
+ * Ported from legacy/incentivize/src/services/userService.js.
  * Name ID derivation, variants and similarity heuristics are business rules
- * and must not be changed.
+ * mirrored from incentivize's SPECIFICATION.md §7.1–§7.2; keep them in sync.
  */
 
 export interface ParsedName {
@@ -87,9 +87,17 @@ export function calculateSimilarity(nameA: string, nameB: string): number {
   const fullNameA = partsA.join(' ');
   const fullNameB = partsB.join(' ');
 
+  // Empty names must never be treated as matches.
+  if (!fullNameA || !fullNameB) return 0.0;
+
   if (fullNameA === fullNameB) return 1.0;
 
+  // Same first + father name, with a missing or different grandfather name.
   if (partsA[0] === partsB[0] && partsA[1] === partsB[1]) return 0.9;
+
+  // Two-part names sharing a first name may be the same person with a corrected
+  // surname, so surface them for review rather than treating them as unrelated.
+  if (partsA.length === 2 && partsB.length === 2 && partsA[0] === partsB[0]) return 0.85;
 
   const maxLen = Math.max(fullNameA.length, fullNameB.length);
   if (maxLen === 0) return 0.0;

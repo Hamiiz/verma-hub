@@ -8,6 +8,7 @@ import {
   getAgentMatchIndex,
   normalizeName,
   resolveUploadNameByIndex,
+  toMatchUser,
   type DatabaseDuplicatePair,
   type MatchSuggestion,
   type MatchUser,
@@ -534,10 +535,26 @@ export class ReconciliationService {
     }
 
     const result = await incentiveService.mergeUsers(targetUserId, sourceUserId);
+    const target = await prisma.employee.findUnique({
+      where: { id: targetUserId },
+      select: {
+        id: true,
+        nameId: true,
+        fullName: true,
+        isArchived: true,
+        link: { select: { isLinked: true } },
+      },
+    });
+    const targetUser = toMatchUser(target);
     const rows = (draft.rowsJson as unknown as StoredRow[]).map((row) => {
       let next = row;
       if (row.user?.id === sourceUserId) {
-        next = { ...next, user: { ...row.user, id: targetUserId }, employeeId: targetUserId };
+        next = {
+          ...next,
+          ...(targetUser ? { user: targetUser } : {}),
+          employeeId: targetUserId,
+          matchType: 'AUTO_MATCH' as const,
+        };
       } else if (row.employeeId === sourceUserId) {
         next = { ...next, employeeId: targetUserId };
       }
@@ -545,19 +562,34 @@ export class ReconciliationService {
         .filter((suggestion) => suggestion.id !== sourceUserId)
         .map((suggestion) =>
           suggestion.id === targetUserId
-            ? { ...suggestion, id: targetUserId }
+            ? targetUser
+              ? { ...targetUser, similarity: 100 }
+              : suggestion
             : suggestion,
         );
       return { ...next, suggestions };
     });
+
+    // Keep the admin's row decisions but point links at the surviving record.
+    // Duplicate-group ids may change, so those decisions are cleared.
+    const existingDecisions = (draft.decisionsJson as unknown as Decisions | null) ?? {};
+    const decisions: Decisions = {
+      ...existingDecisions,
+      rows: (existingDecisions.rows ?? []).map((decision) =>
+        decision.resolution === 'link' && decision.employeeId === sourceUserId
+          ? { ...decision, employeeId: targetUserId }
+          : decision,
+      ),
+      duplicateGroups: [],
+    };
 
     const summaryJson = draft.summaryJson as unknown as StoredSummary;
     const mergedTransferredMonths = [
       ...new Set([...(summaryJson.mergedTransferredMonths ?? []), ...(result.transferredMonths ?? [])]),
     ];
     const index = await getAgentMatchIndex();
-    const resolved = effectiveRows(rows, {});
-    const inFile = buildInFileDuplicates(resolved, {});
+    const resolved = effectiveRows(rows, decisions);
+    const inFile = buildInFileDuplicates(resolved, decisions);
     const inDatabase = findDatabaseDuplicates(resolved, index);
     const nextSummary: StoredSummary = {
       ...summaryJson,
@@ -574,7 +606,7 @@ export class ReconciliationService {
       data: {
         rowsJson: rows as unknown as Prisma.InputJsonValue,
         summaryJson: nextSummary as unknown as Prisma.InputJsonValue,
-        decisionsJson: Prisma.DbNull,
+        decisionsJson: decisions as unknown as Prisma.InputJsonValue,
       },
     });
 
@@ -692,12 +724,29 @@ export class ReconciliationService {
 
     for (const [groupId, groupRows] of groupedRowNumbers) {
       const action = actions.get(groupId)!;
-      if (action === 'skip') {
+      const candidates = groupRows.filter((row) => row.resolution !== 'ignore');
+      if (action === 'skip' || candidates.length === 0) {
         for (const row of groupRows) skippedGroupRows.add(row.rowNumber);
         continue;
       }
-      const first = groupRows[0];
-      const chosen = action === 'last' ? groupRows[groupRows.length - 1] : first;
+
+      const chosen = action === 'last' ? candidates[candidates.length - 1] : candidates[0];
+      if (action === 'sum') {
+        // Summing implies a single target; otherwise the admin must choose
+        // first/last or skip so no row is silently dropped.
+        const conflict = candidates.some(
+          (row) =>
+            row.resolution !== chosen.resolution ||
+            (row.resolution === 'link' && row.employeeId !== chosen.employeeId),
+        );
+        if (conflict) {
+          throw new ReconciliationError(
+            409,
+            `Duplicate group for ${groupRows.map((row) => row.fullName).join(', ')} resolves to different employees. Use "first", "last" or "skip" instead of "sum".`,
+          );
+        }
+      }
+
       const amount =
         action === 'sum'
           ? groupRows.reduce((sum, row) => sum + row.amount, 0)
@@ -705,7 +754,7 @@ export class ReconciliationService {
       const aliases = [...new Set(groupRows.map((row) => row.fullName))];
       if (chosen.resolution === 'link' && chosen.employeeId) {
         importRows.push({
-          fullName: first.fullName,
+          fullName: groupRows[0].fullName,
           amount,
           resolution: 'link',
           employeeId: chosen.employeeId,
@@ -713,7 +762,7 @@ export class ReconciliationService {
         });
       } else {
         importRows.push({
-          fullName: first.fullName,
+          fullName: groupRows[0].fullName,
           amount,
           resolution: 'create',
           aliases,
@@ -741,14 +790,13 @@ export class ReconciliationService {
       }
     }
 
-    const notificationMonths = [
-      ...new Set([draft.month, ...(summaryJson.mergedTransferredMonths ?? [])]),
-    ];
+    // Only the draft month is notified here. Months transferred by a merge in
+    // this draft were already notified by the merge endpoint.
     const results = await incentiveService.importIncentives(
       draft.month,
       importRows,
       processedBy,
-      { notificationMonths },
+      { notificationMonths: [draft.month] },
     );
 
     const importedAt = new Date().toISOString();
@@ -775,6 +823,7 @@ export class ReconciliationService {
       newUsersCreated: results.newUsersCreated,
       notificationResults: results.notificationResults,
       affectedEmployees: results.affectedEmployees,
+      affectedUsers: results.affectedUsers,
       ignoredRows: rows.filter((row) => row.resolution === 'ignore').length + skippedGroupRows.size,
       duplicateGroups,
       duplicateRows: groups.reduce((sum, group) => sum + group.count, 0),

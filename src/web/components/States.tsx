@@ -38,18 +38,53 @@ export function ErrorState({ title = COPY.error, body, onRetry }: ErrorStateProp
   );
 }
 
-export function Skeleton({ width = '100%' }: { width?: string }) {
-  return <div aria-hidden="true" className="vh-skeleton" style={{ width }} />;
+export interface SkeletonProps {
+  width?: string;
+  height?: string;
+  radius?: string;
+  className?: string;
+}
+
+export function Skeleton({ width = '100%', height, radius, className = '' }: SkeletonProps) {
+  return (
+    <div
+      aria-hidden="true"
+      className={['vh-skeleton', className].filter(Boolean).join(' ')}
+      style={{ width, height, borderRadius: radius }}
+    />
+  );
+}
+
+/** Skeleton block shaped like a data table header plus rows. */
+export function SkeletonTable({ rows = 3 }: { rows?: number }) {
+  return (
+    <div aria-hidden="true" className="vh-skeleton-table">
+      <Skeleton height="12px" width="30%" />
+      {Array.from({ length: rows }, (_, index) => (
+        <div className="vh-skeleton-table__row" key={index}>
+          <Skeleton height="14px" width={`${72 - index * 8}%`} />
+          <Skeleton height="14px" width="18%" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function LoadingState() {
   return (
-    <div className="vh-state" role="status">
-      <div className="vh-state__title">{COPY.loading}</div>
-      <div className="vh-state__body vh-stack">
-        <Skeleton />
-        <Skeleton width="70%" />
-        <Skeleton width="45%" />
+    <div aria-busy="true" className="vh-loading" role="status">
+      <span className="vh-visually-hidden">{COPY.loading}</span>
+      <div aria-hidden="true" className="vh-loading__row">
+        {[0, 1, 2].map((index) => (
+          <div className="vh-loading__metric" key={index}>
+            <Skeleton height="18px" width={index === 1 ? '78%' : '54%'} />
+            <Skeleton height="10px" width="38%" />
+          </div>
+        ))}
+      </div>
+      <div aria-hidden="true" className="vh-loading__panel">
+        <Skeleton height="14px" width="34%" />
+        <SkeletonTable rows={3} />
       </div>
     </div>
   );

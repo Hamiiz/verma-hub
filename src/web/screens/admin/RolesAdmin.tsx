@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Card, DataTable, Field, Input, Select, Toast } from '../../components';
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  Field,
+  Input,
+  LoadingState,
+  Select,
+  Toast,
+} from '../../components';
 import { useAdminAction } from '../../hooks/useAdminAction';
 import { api } from '../../lib/api';
 import { COPY } from '../../lib/copy';
@@ -34,6 +44,7 @@ export function RolesAdmin() {
   const [telegramId, setTelegramId] = useState('');
   const [scope, setScope] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -48,12 +59,18 @@ export function RolesAdmin() {
       setLoadError('');
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : COPY.error);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  if (!loaded) {
+    return <LoadingState />;
+  }
 
   return (
     <div className="vh-stack">

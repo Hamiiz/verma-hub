@@ -57,6 +57,15 @@ describe('similarity heuristics — frozen 0.80 threshold', () => {
     expect(calculateSimilarity('Abebe Kebede Tesfaye', 'Abebe Kebede Ali')).toBe(0.9);
   });
 
+  it('surfaces two-part names with the same first name at 0.85', () => {
+    expect(calculateSimilarity('John Smith', 'John Brown')).toBe(0.85);
+  });
+
+  it('never matches empty names', () => {
+    expect(calculateSimilarity('', '')).toBe(0);
+    expect(calculateSimilarity(' ', 'John Smith')).toBe(0);
+  });
+
   it('applies the single-typo 0.85 floor', () => {
     expect(calculateSimilarity('John Smith', 'John Smiht')).toBeGreaterThanOrEqual(0.85);
   });
